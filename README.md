@@ -1,87 +1,110 @@
-# Hex
+<img src="docs/images/icon.png" width="96" alt="Hex EU+ app icon">
+
+# Hex EU+
 
 <a href="https://opencode.ai"><picture><source media="(prefers-color-scheme: dark)" srcset="https://opencode.ai/brand/badges/opencode-built-with-g-dark-20.svg"><img alt="Built with OpenCode" src="https://opencode.ai/brand/badges/opencode-built-with-g-light-20.svg" height="20" /></picture></a>
 
-Hex is local voice dictation for Mac, Windows and Linux. Hold a key, speak, and
-it pastes.
+Hex EU+ is local voice dictation and meeting transcription for the Mac. Hold a
+key, speak, and it pastes. It is a fork of [Hex](https://github.com/anomalyco/hex),
+changed so that using it at work in the EU is easier to defend under the GDPR.
+
+## What's different from Hex
+
+- **Only your voice until everyone agrees.** A meeting starts with just your
+  microphone. The other participants are added after you confirm that everyone
+  agreed, and *Someone objects* removes them again.
+- **Notices to copy.** One for the calendar invitation and one for the call's
+  chat, plus a consent record in every transcript.
+- **No meeting audio is kept.** The recording is deleted once the final
+  transcript is written.
+- **Meetings expire.** After 7, 30, 90, 180 or 365 days (90 by default) they are
+  deleted for good, including their exported Markdown.
+- **Seven speech models,** all of them running on your computer.
+- **No update checks,** and no features that send your content to a hosted model
+  on their own. Annotate and Meeting radar are gone.
+
+[**EU-PRIVACY.md**](EU-PRIVACY.md) explains each change, why it helps, and where
+it stops helping. It is not legal advice, and it does not make any particular
+recording lawful.
 
 ## How it works
 
 - hold the shortcut, speak, then let go
-- Hex transcribes on your device and pastes into whatever app you're in
-- the first run downloads a speech model; after that nothing leaves your machine
+- Hex EU+ transcribes on your device and pastes into whatever app you're in
+- the first run downloads a speech model; transcription then runs without the
+  internet
 - experimental features live in Labs, at the bottom of the sidebar
 
 ## What it does
 
 - hold the shortcut to dictate, or set Shortcut mode to Tap to start and stop
   with a press
-- the text lands at the cursor in whatever app you're in
-- Option-Shift-V pastes the last dictation again (Ctrl-Alt-V on Windows and Linux)
+- Option-Shift-V pastes the last dictation again
 - History keeps your dictations, searchable, for 7 days by default
+- Statistics shows how much you dictate
 - Output runs every dictation through steps you choose (word replacements,
   built-in cleanups, your own scripts, an optional OpenCode rewrite), with
   different steps per app or website
-- Vocabulary is one list of names Hex should know; Whisper and Qwen3-ASR read
-  it while transcribing, Parakeet models read it with Labs › Vocabulary help
-  on, and the OpenCode rewrite uses it
+- Vocabulary is one list of names Hex EU+ should know; Qwen3-ASR reads it while
+  transcribing, Parakeet models read it with Labs › Vocabulary help on, and the
+  OpenCode rewrite uses it
+- Meetings records a call and writes the transcript (off by default)
 - an authenticated local API and the [TypeScript SDK](sdk/typescript/README.md)
   transcribe with the same model, for your own tools
-- Meetings records a call and writes the transcript on macOS, Windows and Linux (off by default)
+
+The OpenCode rewrite, meeting notes written by OpenCode, and your own scripts are
+off until you turn them on. They can send text to whatever service you point them
+at.
 
 Output and History:
 
-<img src="docs/images/output.png" width="600" alt="Hex output: the steps every dictation runs, a Try box, and different steps per app">
+<img src="docs/images/output.png" width="600" alt="Hex EU+ output: the steps every dictation runs, a Try box, and different steps per app">
 
-<img src="docs/images/history.png" width="600" alt="Hex history: past dictations, a search field, and one entry's raw transcript, app, processing and model">
+<img src="docs/images/history.png" width="600" alt="Hex EU+ history: past dictations, a search field, and one entry's raw transcript, app, processing and model">
 
 ## Speech models
 
-Hex downloads one model the first time it runs and transcribes with it on your
-machine from then on. On an English system that's Parakeet Unified English: it
-writes while you talk, so the text is ready when you let go. Other languages
-start with the model recommended for them. That model also serves meetings and
-`hex transcribe`.
+Hex EU+ downloads one model the first time it runs. On an English system that's
+Parakeet Unified English; other languages start with the model recommended for
+them. The same model serves dictation, meetings and `hex transcribe`.
 
-Settings' picker offers more, among others:
-
-- Parakeet v3: 25 European languages, and it hears which one you speak
-- Cohere Transcribe 2: the fewest wrong words, in 14 languages, with auto-detect and word timing
-- Whisper large-v3-turbo: almost any language, and it reads your vocabulary
-- Qwen3-ASR 0.6B: Chinese and 29 more, and it reads your vocabulary
-- Nemotron 3.5 ASR: writes while you talk, in 27 languages
-- Granite Speech 5.0: IBM's model, seven languages, with punctuation
-- one-language models: ivrit.ai Whisper for Hebrew, GigaAM v3 for Russian,
-  NB-Whisper for Norwegian, KB-Whisper for Swedish, QwenCleo-ASR for Egyptian
-  Arabic
-- more English models: Parakeet v2 and Underdog Bark 3.0
+| Model | Languages | Download | Good to know |
+| --- | --- | --- | --- |
+| Parakeet Unified English | English | 731 MB | writes while you talk |
+| Parakeet v3 | 25 European | 739 MB | hears which language you speak |
+| Orukeet | 25 European | 739 MB | hears which language you speak |
+| Fluid Speech Pro | 25 European | 741 MB | hears which language you speak |
+| Qwen3-ASR 0.6B | 30, including Chinese | 850 MB | reads your vocabulary |
+| Cohere Transcribe 2 | 14 | 2.4 GB | the largest download |
+| Cohere Transcribe 2 Nano | 14 | 527 MB | the smallest download |
 
 Add a GGUF model of your own with "Add model file…" in the picker.
 
-## Downloads
+## Install
 
-Stable is the current release. Dev is the newest build of `dev` and updates
-itself from the dev channel. The [changelog](https://anoma.ly/hex/changelog)
-says what each release changed.
+There are no ready-made downloads of Hex EU+. The DMG, Homebrew and other
+installers for Hex give you the original app, without the changes above.
 
-| Platform | Stable | Dev |
-| --- | --- | --- |
-| macOS (Apple silicon) | [DMG](https://anoma.ly/hex/download/macos-arm64-dmg) | [DMG](https://anoma.ly/hex/download/dev/macos-arm64-dmg) |
-| Windows x64 | [Installer](https://anoma.ly/hex/download/windows-x64-setup) | [Installer](https://anoma.ly/hex/download/dev/windows-x64-setup) |
-| Windows ARM64 | [Installer](https://anoma.ly/hex/download/windows-arm64-setup) | [Installer](https://anoma.ly/hex/download/dev/windows-arm64-setup) |
-| Linux x86_64 | [Executable](https://anoma.ly/hex/download/linux-x64) | [Executable](https://anoma.ly/hex/download/dev/linux-x64) |
-| Linux x86_64 (Debian, Ubuntu) | [.deb](https://anoma.ly/hex/download/linux-x64-deb) | [.deb](https://anoma.ly/hex/download/dev/linux-x64-deb) |
-| Linux x86_64 (Fedora, openSUSE) | [.rpm](https://anoma.ly/hex/download/linux-x64-rpm) | [.rpm](https://anoma.ly/hex/download/dev/linux-x64-rpm) |
-| Linux ARM64 | [Executable](https://anoma.ly/hex/download/linux-arm64) | [Executable](https://anoma.ly/hex/download/dev/linux-arm64) |
-| Linux ARM64 (Debian, Ubuntu) | [.deb](https://anoma.ly/hex/download/linux-arm64-deb) | [.deb](https://anoma.ly/hex/download/dev/linux-arm64-deb) |
-| Linux ARM64 (Fedora, openSUSE) | [.rpm](https://anoma.ly/hex/download/linux-arm64-rpm) | [.rpm](https://anoma.ly/hex/download/dev/linux-arm64-rpm) |
+Build it on an Apple silicon Mac with macOS 15 or later. You need Xcode 26,
+CMake and [Rust](https://rustup.rs):
 
-Or install with:
+```sh
+git clone https://github.com/arnoulR/hex-eu-plus.git
+cd hex-eu-plus
+HEX_LOCAL_BUILD=1 HEX_RELEASE_UNSIGNED=1 ./scripts/build-app.sh
+```
 
-- Homebrew: `brew install --cask anomalyco/tap/hex`
-- AUR: `yay -S hex-bin`
-- install script (Linux): `curl -fsSL https://anoma.ly/hex/install-linux.sh | sh`
-- Nix (Linux): `nix profile add github:anomalyco/hex`
+The app is then at `target/app/Hex EU+.app`; drag it to Applications. This build
+has no developer signature, so macOS asks for the Microphone and Accessibility
+permissions again after every rebuild. Signing it with your own certificate
+avoids that.
+
+Hex EU+ keeps its settings, history and meetings apart from Hex, so both can be
+installed. It never updates itself: to update, pull and build again.
+
+The Windows and Linux code is still here, but Hex EU+ is not packaged or tested
+there. See [`docs/windows.md`](docs/windows.md) and
+[`docs/linux.md`](docs/linux.md) for source builds.
 
 ## Command line
 
@@ -91,20 +114,17 @@ MP4/M4A/MOV, including a video's soundtrack. The same `hex` controls the
 running app (`hex status`, `hex dictation`, `hex settings`); see
 [`docs/cli.md`](docs/cli.md).
 
-On macOS the CLI is inside the app. Homebrew links it for you; otherwise link
-it somewhere on your `PATH` that you own:
+The command is inside the app. Link it somewhere on your `PATH` that you own:
 
 ```sh
-ln -s /Applications/Hex.app/Contents/MacOS/hex ~/.local/bin/hex
+ln -s "/Applications/Hex EU+.app/Contents/MacOS/hex" ~/.local/bin/hex
 ```
-
-Linux and Windows installs put `hex` on your `PATH`.
 
 ## MCP server
 
-Hex includes a built-in local Model Context Protocol (MCP) server. `hex mcp`
-speaks MCP over stdio and serves the meetings Hex recorded on this machine,
-read-only. It runs against Hex's local data without launching the app, needs no
+Hex EU+ includes a built-in local Model Context Protocol (MCP) server. `hex mcp`
+speaks MCP over stdio and serves the meetings Hex EU+ recorded on this machine,
+read-only. It runs against its local data without launching the app, needs no
 API key, and sends no audio or text anywhere. Its tools are:
 
 - `list_meetings`: recorded meetings, newest first
@@ -125,16 +145,15 @@ metadata, notes, and transcript as Markdown. Point an MCP client at it:
 ```
 
 The tools share their queries with `hex meetings`; see
-[`docs/transcript-cli.md`](docs/transcript-cli.md) and
-[anoma.ly/hex/mcp](https://anoma.ly/hex/mcp).
+[`docs/transcript-cli.md`](docs/transcript-cli.md).
 
-More docs are in [`docs/`](docs/README.md).
+More docs are in [`docs/`](docs/README.md). Most are written for the original Hex,
+so some describe features or downloads that Hex EU+ doesn't have.
 
-## Contributing
+## Credits
 
-We don't take pull requests. [Open an issue](https://github.com/anomalyco/hex/issues/new/choose)
-describing the bug or idea, and our agents usually turn it around fast.
-Diagnoses, redacted logs, or diff snippets are welcome in the issue; if your
-analysis shapes the fix, we credit you in the pull request that lands it.
+Hex EU+ is built on [Hex](https://github.com/anomalyco/hex) by its authors and
+contributors. They don't maintain this fork, so please don't report Hex EU+
+problems to them.
 
-MIT licensed.
+MIT licensed; see [LICENSE](LICENSE).
