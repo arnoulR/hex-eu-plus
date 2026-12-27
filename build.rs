@@ -218,7 +218,7 @@ fn x86_baseline() {
         assert!(
             arguments.contains(flag),
             "HEX_X86_BASELINE={name} needs `{flag}` in TRANSCRIBE_CMAKE_ARGS, or ggml keeps \
-             its previous CPU baseline: Hex would crash on the processor this build is for, or \
+             its previous CPU baseline: Hex EU+ would crash on the processor this build is for, or \
              crawl on it.\n\
              Set TRANSCRIBE_CMAKE_ARGS=\"{recommended}\""
         );
@@ -364,8 +364,8 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Hex"
-      VALUE "ProductName", "Hex"
+      VALUE "FileDescription", "Hex EU+"
+      VALUE "ProductName", "Hex EU+"
       VALUE "FileVersion", "{version}"
       VALUE "ProductVersion", "{version}"
       VALUE "OriginalFilename", "hex.exe"

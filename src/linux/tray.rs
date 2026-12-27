@@ -66,7 +66,9 @@ pub(crate) fn start(
     };
     // Before the tray exists: Plasma reads the name when the item registers.
     let symbolic = crate::linux::icons::install_tray_symbolic(light)
-        .inspect_err(|error| tracing::warn!(%error, "could not install Hex's symbolic tray icon"))
+        .inspect_err(
+            |error| tracing::warn!(%error, "could not install Hex EU+'s symbolic tray icon"),
+        )
         .unwrap_or_default();
     if symbolic.wrote
         && let (Some(runtime), Some(bus)) = (runtime.as_ref(), bus.as_ref())
@@ -74,7 +76,7 @@ pub(crate) fn start(
         reload_icons(runtime, bus);
     }
     let icon = rune::TrayIcon::rgba(tray_icon::SIZE, tray_icon::SIZE, tray_icon::pixels(light));
-    let mut spec = rune::TraySpec::new("hex", "Hex", icon)
+    let mut spec = rune::TraySpec::new("hex", "Hex EU+", icon)
         .tooltip(view.tooltip())
         .menu(view.menu());
     if symbolic.present {
@@ -99,7 +101,7 @@ pub(crate) fn start(
         _ => {}
     });
     let tray = tray
-        .inspect_err(|error| tracing::warn!(%error, "Hex has no tray icon"))
+        .inspect_err(|error| tracing::warn!(%error, "Hex EU+ has no tray icon"))
         .ok()
         .map(Arc::new)?;
     if let (Some(runtime), Some(bus)) = (runtime, bus) {
@@ -196,14 +198,16 @@ async fn apply_appearance(bus: &Connection, tray: &Weak<rune::Tray>, light: bool
         return false;
     };
     let symbolic = crate::linux::icons::install_tray_symbolic(light)
-        .inspect_err(|error| tracing::warn!(%error, "could not update Hex's symbolic tray icon"))
+        .inspect_err(
+            |error| tracing::warn!(%error, "could not update Hex EU+'s symbolic tray icon"),
+        )
         .unwrap_or_default();
     if symbolic.wrote {
         log_reload_result(tokio::time::timeout(RELOAD_TIMEOUT, emit_icon_changed(bus)).await);
     }
     let icon = rune::TrayIcon::rgba(tray_icon::SIZE, tray_icon::SIZE, tray_icon::pixels(light));
     if let Err(error) = tray.set_icon(icon) {
-        tracing::warn!(%error, "could not update Hex's tray icon");
+        tracing::warn!(%error, "could not update Hex EU+'s tray icon");
     }
     true
 }

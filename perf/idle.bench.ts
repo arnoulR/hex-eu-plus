@@ -25,7 +25,7 @@ export default bench({
   targets: {
     // The Settings window open on General. Needs an unlocked session. A block
     // on another screen (a first-run dialog, another pane) is refused.
-    window: native("hex", { expect: { title: "Hex", heading: "General" } }),
+    window: native("hex", { expect: { title: "Hex EU+", heading: "General" } }),
     // A login launch: the tray only, no window. Runs on a locked session too.
     tray: native("hex", { args: ["--hidden"], window: false }),
   },

@@ -164,7 +164,7 @@ const GRADUATED: [(&str, &str); 45] = [
     ),
     (
         "more-call-apps",
-        "more-call-apps graduated: Hex always offers to record calls in every call app and website it knows now",
+        "more-call-apps graduated: Hex EU+ always offers to record calls in every call app and website it knows now",
     ),
     (
         "meeting-notes-vocabulary",
@@ -232,7 +232,7 @@ const GRADUATED: [(&str, &str); 45] = [
     ),
     (
         "quit-closes-window",
-        "quit-closes-window was removed: ⌘Q quits Hex",
+        "quit-closes-window was removed: ⌘Q quits Hex EU+",
     ),
     (
         "api-browser-access",
@@ -308,7 +308,7 @@ const GRADUATED: [(&str, &str); 45] = [
     ),
     (
         "meeting-radar",
-        "meeting-radar was removed: HexS sends no meeting transcript to a remote service",
+        "meeting-radar was removed: Hex EU+ sends no meeting transcript to a remote service",
     ),
     (
         "sidebar-search",
@@ -328,7 +328,7 @@ pub(super) fn resolve(name: &str, reaches: impl Fn(Feature) -> bool + Copy) -> R
         .filter(|feature| feature.on_this_os() && reaches(*feature))
         .ok_or_else(|| {
             eyre!(
-                "unknown Labs feature {name:?}; this Hex has: {}",
+                "unknown Labs feature {name:?}; this Hex EU+ has: {}",
                 Feature::available_where(reaches)
                     .map(Feature::name)
                     .collect::<Vec<_>>()

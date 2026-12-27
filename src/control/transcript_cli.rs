@@ -900,7 +900,7 @@ fn meetings_to(
         | MeetingsCommand::Delete { .. }
         | MeetingsCommand::Retranscribe { .. }
         | MeetingsCommand::RestoreTranscript { .. }
-        | MeetingsCommand::Import { .. } => Err(eyre!("this command needs the running Hex")),
+        | MeetingsCommand::Import { .. } => Err(eyre!("this command needs the running Hex EU+")),
     }
 }
 

@@ -223,7 +223,7 @@ pub struct CalendarMeeting {
     pub end_ms: i64,
     pub attendees: Vec<String>,
     pub link: Option<CallLink>,
-    /// HexS: the invitation announces the recording with
+    /// Hex EU+: the invitation announces the recording with
     /// [`crate::meeting::consent::INVITATION_MARKER`].
     pub announced: bool,
 }

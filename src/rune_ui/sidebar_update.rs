@@ -20,9 +20,9 @@ pub(super) enum MeetingHold {
 impl MeetingHold {
     fn reason(self) -> &'static str {
         match self {
-            Self::Recording => tr("Hex is recording a meeting. You can restart once it ends."),
+            Self::Recording => tr("Hex EU+ is recording a meeting. You can restart once it ends."),
             Self::Finishing => {
-                tr("Hex is finishing the recording. You can restart when it’s done.")
+                tr("Hex EU+ is finishing the recording. You can restart when it’s done.")
             }
         }
     }
@@ -324,7 +324,7 @@ mod tests {
         press_update(&mut rt, DesktopAction::OpenUpdate);
     }
 
-    // The held-update footer only shows with the updater; HexS builds leave
+    // The held-update footer only shows with the updater; Hex EU+ builds leave
     // it off, so the Statistics item may take that room at the smallest size.
     #[cfg(feature = "updater")]
     #[test]

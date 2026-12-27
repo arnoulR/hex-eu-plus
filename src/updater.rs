@@ -519,7 +519,7 @@ impl Updater {
         let method = platform::method();
         let disabled = if option_env!("HEX_TEST_BUILD") == Some("1") || updates_off_by_env() {
             Some(DesktopUpdateStatus::Unavailable)
-        // HexS is a fork: the upstream channel ships `Hex`, which would
+        // Hex EU+ is a fork: the upstream channel ships `Hex`, which would
         // replace it, so it never checks for updates.
         } else if crate::app_paths::is_local_build() || cfg!(not(test)) {
             Some(DesktopUpdateStatus::SourceBuild)
@@ -706,7 +706,7 @@ impl Updater {
             _ => return,
         };
         if let Err(error) = crate::desktop::opencode_catalog::open_url(&url) {
-            tracing::warn!(%error, "could not open the Hex download");
+            tracing::warn!(%error, "could not open the Hex EU+ download");
         }
     }
 
@@ -966,7 +966,7 @@ fn check(
             .and_then(|console| platform::stage(&file, console.as_deref(), &version));
             #[cfg(not(target_os = "windows"))]
             let staged = platform::stage(&file, &version);
-            let staged = staged.wrap_err_with(|| format!("could not stage Hex {version}"))?;
+            let staged = staged.wrap_err_with(|| format!("could not stage Hex EU+ {version}"))?;
             // A quit installs the staged update itself (`install_on_quit`)
             // under the same lock, so a release that lands afterwards is
             // discarded instead of replacing the installed one.
@@ -1567,7 +1567,7 @@ mod tests {
             core.restart = Restart::Requested;
             assert!(
                 core.finish_restart(Phase::Staged, None, false),
-                "the quit already installed the update; Hex still quits"
+                "the quit already installed the update; Hex EU+ still quits"
             );
             assert!(matches!(core.restart, Restart::Done(Ok(()))));
             assert!(matches!(core.phase, Phase::Applied));

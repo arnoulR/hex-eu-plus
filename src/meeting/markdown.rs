@@ -114,10 +114,10 @@ pub(super) fn render_document(manifest: &MeetingManifest, entries: &[TranscriptE
     super::tags::with_frontmatter(markdown, manifest)
 }
 
-/// HexS's consent record under a meeting's metadata: whether its invitation
+/// Hex EU+'s consent record under a meeting's metadata: whether its invitation
 /// announced the recording, and when the others agreed or objected. A
 /// recording no one confirmed says the others were left out; an imported
-/// file has nobody else to ask, and a recording from before HexS's gate
+/// file has nobody else to ask, and a recording from before Hex EU+'s gate
 /// has no record, so both say nothing.
 fn consent_lines(manifest: &MeetingManifest) -> String {
     use super::consent::OthersConsent;

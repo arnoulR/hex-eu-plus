@@ -47,7 +47,7 @@ pub(super) fn reconcile_lab(lab: bool) {
 /// Whether a packet from `source` goes silent: every source while paused,
 /// the microphone alone while it is left out (muted by hand, or a dictation
 /// under Labs › Leave dictation out of meetings), and the call's audio
-/// alone while the other participants are left out (HexS's consent,
+/// alone while the other participants are left out (Hex EU+'s consent,
 /// [`super::consent`]).
 pub(super) fn silences(
     source: super::MeetingSource,

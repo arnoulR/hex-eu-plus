@@ -185,7 +185,7 @@ pub(super) const KEYS: &[Key] = &[
         "cancel_hotkey",
         Kind::Shortcut(HotkeySlot::Cancel),
         "Toggle mode's cancel shortcut, Escape by default: discards the recording, \
-         nothing pasted or saved. Hex takes the key only while a toggled recording runs, \
+         nothing pasted or saved. Hex EU+ takes the key only while a toggled recording runs, \
          and in every trigger mode with labs.cancel_any_mode on",
     ),
     optional(
@@ -254,7 +254,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "show_dock_icon",
         Kind::Bool,
-        "Keep Hex in the Dock when Settings is closed (macOS)",
+        "Keep Hex EU+ in the Dock when Settings is closed (macOS)",
     ),
     read_only(
         "transcription.model",
@@ -292,13 +292,13 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "learn_from_corrections",
         Kind::Bool,
-        "Add names corrected in text Hex just pasted to Vocabulary, watching only that field for up to 5 minutes; on by default, nothing leaves this Mac (macOS)",
+        "Add names corrected in text Hex EU+ just pasted to Vocabulary, watching only that field for up to 5 minutes; on by default, nothing leaves this Mac (macOS)",
     ),
     read_only(
         "transcription_recents",
         Kind::Json,
         "Recently used models, each with its language",
-        "Hex records these as you switch models",
+        "Hex EU+ records these as you switch models",
     ),
     key(
         "vocabulary_boost",
@@ -343,7 +343,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_api_status",
         Kind::Bool,
-        "Labs: apps using Hex's local API can read a recording meeting's microphone and system \
+        "Labs: apps using Hex EU+'s local API can read a recording meeting's microphone and system \
          levels (GET /meetings/active/levels) and the final transcript's progress in status",
     ),
     key(
@@ -469,7 +469,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.airpods_stereo",
         Kind::Bool,
-        "Labs: keep supported AirPods in 48 kHz stereo with faster microphone startup while Hex uses them to dictate, instead of switching to call-quality mono (macOS)",
+        "Labs: keep supported AirPods in 48 kHz stereo with faster microphone startup while Hex EU+ uses them to dictate, instead of switching to call-quality mono (macOS)",
     ),
     key(
         "labs.keep_on_clipboard",
@@ -683,17 +683,17 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.hide_menu_bar_icon",
         Kind::Bool,
-        "Labs: hide Hex's menu bar icon while nothing records; shortcuts keep working, and opening Hex again from Finder or Spotlight shows Settings (macOS)",
+        "Labs: hide Hex EU+'s menu bar icon while nothing records; shortcuts keep working, and opening Hex EU+ again from Finder or Spotlight shows Settings (macOS)",
     ),
     key(
         "labs.start_in_menu_bar",
         Kind::Bool,
-        "Labs: Hex starts with its window closed and opens it only from the menu bar icon, even          with the Dock icon shown (macOS)",
+        "Labs: Hex EU+ starts with its window closed and opens it only from the menu bar icon, even          with the Dock icon shown (macOS)",
     ),
     key(
         "labs.caps_lock_dictation",
         Kind::Bool,
-        "Labs: a Caps Lock press starts and stops dictation hands-free, and its light shows when Hex records and transcribes; Caps Lock stays off so typing is unchanged (macOS)",
+        "Labs: a Caps Lock press starts and stops dictation hands-free, and its light shows when Hex EU+ records and transcribes; Caps Lock stays off so typing is unchanged (macOS)",
     ),
     key(
         "labs.middle_mouse_dictation",
@@ -746,12 +746,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.liquid_glass_hud",
         Kind::Bool,
-        "Labs: give the dictation HUD and Hex's other floating panels one smoked Liquid Glass shell with a hairline edge, show the HUD at once when recording starts, and add a hover control that locks a held dictation hands-free and submits it once locked; processing stays stock (macOS)",
+        "Labs: give the dictation HUD and Hex EU+'s other floating panels one smoked Liquid Glass shell with a hairline edge, show the HUD at once when recording starts, and add a hover control that locks a held dictation hands-free and submits it once locked; processing stays stock (macOS)",
     ),
     key(
         "labs.classic_indicator",
         Kind::Bool,
-        "Labs: draw the dictation indicator as Hex's classic slim red recording bar, morphing into a small blue or violet orb while transcribing and processing; off, Dot scope draws as usual",
+        "Labs: draw the dictation indicator as Hex EU+'s classic slim red recording bar, morphing into a small blue or violet orb while transcribing and processing; off, Dot scope draws as usual",
     ),
     key(
         "labs.rise_and_fall_sounds",
@@ -786,12 +786,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_exclude_dictation",
         Kind::Bool,
-        "Labs: while a meeting records, Hex's microphone goes silent in the recording while you dictate and comes back when the dictation ends; a microphone muted by hand stays muted, and the call's own audio keeps recording (macOS and Windows)",
+        "Labs: while a meeting records, Hex EU+'s microphone goes silent in the recording while you dictate and comes back when the dictation ends; a microphone muted by hand stays muted, and the call's own audio keeps recording (macOS and Windows)",
     ),
     key(
         "labs.meeting_microphone_mute",
         Kind::Bool,
-        "Labs: while a meeting records, Mute microphone leaves Hex's microphone out of the recording and Unmute microphone puts it back; the call's own audio keeps recording and transcribing (macOS)",
+        "Labs: while a meeting records, Mute microphone leaves Hex EU+'s microphone out of the recording and Unmute microphone puts it back; the call's own audio keeps recording and transcribing (macOS)",
     ),
     key(
         "labs.meeting_pause",
@@ -801,12 +801,12 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meet_app_speaker_names",
         Kind::Bool,
-        "Labs: with meetings.speaker_names on, while a meeting records a call in the installed Google Meet app, Hex reads who the app's window shows speaking, through UI Automation, and names remote speakers in the transcript; browser tabs are never read (Windows)",
+        "Labs: with meetings.speaker_names on, while a meeting records a call in the installed Google Meet app, Hex EU+ reads who the app's window shows speaking, through UI Automation, and names remote speakers in the transcript; browser tabs are never read (Windows)",
     ),
     key(
         "labs.hide_meeting_menu_bar_timer",
         Kind::Bool,
-        "Labs: while a meeting records, hide the elapsed-time timer beside Hex's icon in the menu bar; the recording icon and the timer inside the menu stay (macOS)",
+        "Labs: while a meeting records, hide the elapsed-time timer beside Hex EU+'s icon in the menu bar; the recording icon and the timer inside the menu stay (macOS)",
     ),
     key(
         "labs.output_fixes",
@@ -821,7 +821,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.k_quant_models",
         Kind::Bool,
-        "Labs: add your own speech model files that use Q6_K, Q5_K, or Q4_K weights (macOS); they are smaller than Q8_0 but Hex hasn't verified them",
+        "Labs: add your own speech model files that use Q6_K, Q5_K, or Q4_K weights (macOS); they are smaller than Q8_0 but Hex EU+ hasn't verified them",
     ),
     key(
         "labs.picker_downloaded",
@@ -831,7 +831,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.windows_proxy_sign_in",
         Kind::Bool,
-        "Labs: when a proxy asks for a sign-in (Negotiate or NTLM), Hex signs in to it with your Windows account, so model downloads get through; only the proxy sees the sign-in (Windows)",
+        "Labs: when a proxy asks for a sign-in (Negotiate or NTLM), Hex EU+ signs in to it with your Windows account, so model downloads get through; only the proxy sees the sign-in (Windows)",
     ),
     key(
         "labs.yolo_mode",
@@ -848,7 +848,7 @@ pub(super) const KEYS: &[Key] = &[
         "labs.drop_transcribe",
         Kind::Bool,
         "Labs: a WAV, MP3, AAC, M4A, MP4, MOV, AIFF, CAF, FLAC, OGG, Opus, WebM, or MKV file \
-         dropped on the Hex window is transcribed with the selected dictation model and saved \
+         dropped on the Hex EU+ window is transcribed with the selected dictation model and saved \
          as a text file next to it",
     ),
     key(
@@ -860,20 +860,20 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.api_processing",
         Kind::Bool,
-        "Labs: apps using Hex's local API can ask for transcripts with Global mode's corrections, \
+        "Labs: apps using Hex EU+'s local API can ask for transcripts with Global mode's corrections, \
          rewrite, and transformations applied (process=global)",
     ),
     key(
         "labs.api_timestamps",
         Kind::Bool,
-        "Labs: apps using Hex's local API can ask for each segment's or word's start and end times \
+        "Labs: apps using Hex EU+'s local API can ask for each segment's or word's start and end times \
          in a transcript, as the speech model heard them (timestamps=segment|word)",
     ),
     key(
         "labs.speakers_only",
         Kind::Bool,
         "Labs: While dictating applies only while the default output is speakers; headphones are \
-         left alone, and outputs Hex can't classify count as speakers",
+         left alone, and outputs Hex EU+ can't classify count as speakers",
     ),
     key(
         "labs.calendar_menu",
@@ -892,7 +892,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.pause_menu",
         Kind::Bool,
-        "Labs: the menu bar offers Pause Hex, which makes every capture shortcut inert until \
+        "Labs: the menu bar offers Pause Hex EU+, which makes every capture shortcut inert until \
          Resume; a restart starts unpaused (macOS)",
     ),
     key(
@@ -941,7 +941,7 @@ pub(super) const KEYS: &[Key] = &[
         "labs.signature_text",
         Kind::Text,
         "Labs: the line added to each normal dictation, one line of at most 200 characters; \
-         \"Sent from Hex\" by default, and empty adds nothing",
+         \"Sent from Hex EU+\" by default, and empty adds nothing",
     ),
     key(
         "labs.signature_same_line",
@@ -992,7 +992,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "labs.meeting_import_cli",
         Kind::Bool,
-        "Labs: hex meetings import <file> hands an audio file to the running Hex, which transcribes, summarizes, and exports it as a meeting as Meetings › Import audio… does (macOS)",
+        "Labs: hex meetings import <file> hands an audio file to the running Hex EU+, which transcribes, summarizes, and exports it as a meeting as Meetings › Import audio… does (macOS)",
     ),
     key(
         "labs.meeting_retranscribe",
@@ -1072,12 +1072,12 @@ pub(super) const KEYS: &[Key] = &[
     optional(
         "meetings.retention",
         Kind::Choice(&["week", "month", "quarter", "half_year", "year"]),
-        "How long finished meetings are kept before HexS deletes them and their exported Markdown for good (7, 30, 90, 180 or 365 days); none keeps 90 days",
+        "How long finished meetings are kept before Hex EU+ deletes them and their exported Markdown for good (7, 30, 90, 180 or 365 days); none keeps 90 days",
     ),
     optional(
         "meetings.audio_retention",
         Kind::Choice(&["week", "month", "quarter", "half_year", "year"]),
-        "Kept so older settings load; HexS deletes a meeting's audio once its final transcript is written, whatever this says",
+        "Kept so older settings load; Hex EU+ deletes a meeting's audio once its final transcript is written, whatever this says",
     ),
     key(
         "meetings.speaker_names",
@@ -1092,7 +1092,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "meetings.stop_when_call_ends",
         Kind::Bool,
-        "A meeting recording Hex started on its own stops 30 s after its call app leaves the microphone and goes quiet, unless you keep recording",
+        "A meeting recording Hex EU+ started on its own stops 30 s after its call app leaves the microphone and goes quiet, unless you keep recording",
     ),
     key(
         "meetings.export.descriptive_filenames",
@@ -1168,7 +1168,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "enable_on_launch",
         Kind::Bool,
-        "Start listening when Hex opens (Windows and Linux)",
+        "Start listening when Hex EU+ opens (Windows and Linux)",
     ),
     key(
         "paste_with_shift",
@@ -1178,7 +1178,7 @@ pub(super) const KEYS: &[Key] = &[
     key(
         "gnome_keyboard_shortcuts",
         Kind::Bool,
-        "Hex's own GNOME custom keyboard shortcuts, for GNOME without a shortcuts portal (Linux)",
+        "Hex EU+'s own GNOME custom keyboard shortcuts, for GNOME without a shortcuts portal (Linux)",
     ),
     key(
         "share_dictation_shortcut",

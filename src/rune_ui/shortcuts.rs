@@ -51,7 +51,7 @@ const GROUPS: &[&str] = &[
     "Paste and recover text",
     "Meetings",
     "Meeting capsule",
-    "In Hex",
+    "In Hex EU+",
     "Lists and dialogs",
     "Recording a shortcut",
 ];

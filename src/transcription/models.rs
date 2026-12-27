@@ -257,7 +257,7 @@ pub(crate) fn choices_for_runtime(language: &str) -> Vec<ModelChoice> {
     use TranscriptionModelId::{
         CohereTranscribe2, CohereTranscribe2Nano, ParakeetUnifiedEnglish, ParakeetV3, Qwen3Asr06B,
     };
-    // HexS offers only Parakeet v3, Parakeet Unified English, Orukeet, Fluid
+    // Hex EU+ offers only Parakeet v3, Parakeet Unified English, Orukeet, Fluid
     // Speech Pro, Cohere Transcribe 2 (and Nano), and Qwen3-ASR 0.6B
     // (`definitions::hexs_offers`), so its badges pick among those.
     let cohere = COHERE_LANGUAGES.contains(&language);
@@ -1156,7 +1156,7 @@ mod tests {
             supports_language_detection: true,
             ..(*definition(TranscriptionModelId::WhisperLargeV3Turbo)).clone()
         };
-        // HexS lists no Norwegian, so both come after the listed languages.
+        // Hex EU+ lists no Norwegian, so both come after the listed languages.
         assert_eq!(import.language_choices(), [AUTO_LANGUAGE, "en", "nn", "no"]);
         assert_eq!(language_name("nn"), "Norwegian Nynorsk");
         assert!(
@@ -1706,7 +1706,7 @@ mod tests {
                 .runtime_language_hint(&selection.language),
             Some("pt")
         );
-        // HexS recommends Parakeet v3 for Auto, where it detects the language.
+        // Hex EU+ recommends Parakeet v3 for Auto, where it detects the language.
         assert!(
             choices_for_runtime(AUTO_LANGUAGE)
                 .iter()

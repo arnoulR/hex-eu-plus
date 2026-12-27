@@ -75,7 +75,7 @@ mod tests {
             vec!["Save a meeting name or tag", "Cancel editing"]
         );
         assert_eq!(
-            actions_in(&rows, "In Hex"),
+            actions_in(&rows, "In Hex EU+"),
             vec![
                 "Find a setting",
                 "Focus search",
@@ -83,8 +83,8 @@ mod tests {
                 "Open Settings",
                 "Close the window",
                 "Minimize",
-                "Hide Hex",
-                "Quit Hex",
+                "Hide Hex EU+",
+                "Quit Hex EU+",
             ]
         );
         let lists = actions_in(&rows, "Lists and dialogs");
@@ -119,8 +119,8 @@ mod tests {
             keys::parts(&["⌘", "W"])
         );
         assert_eq!(entry(&rows, "Minimize").keys, keys::parts(&["⌘", "M"]));
-        assert_eq!(entry(&rows, "Hide Hex").keys, keys::parts(&["⌘", "H"]));
-        assert_eq!(entry(&rows, "Quit Hex").keys, keys::parts(&["⌘", "Q"]));
+        assert_eq!(entry(&rows, "Hide Hex EU+").keys, keys::parts(&["⌘", "H"]));
+        assert_eq!(entry(&rows, "Quit Hex EU+").keys, keys::parts(&["⌘", "Q"]));
 
         ui.platform.caps = crate::rune_ui::platform::Capabilities::LINUX;
         let rows = catalogue(&ui);
@@ -128,8 +128,16 @@ mod tests {
             entry(&rows, "Find a setting").keys,
             keys::parts(&["Ctrl", "K"])
         );
-        assert_eq!(entry(&rows, "Quit Hex").keys, keys::parts(&["Ctrl", "Q"]));
-        for hidden in ["Open Settings", "Close the window", "Minimize", "Hide Hex"] {
+        assert_eq!(
+            entry(&rows, "Quit Hex EU+").keys,
+            keys::parts(&["Ctrl", "Q"])
+        );
+        for hidden in [
+            "Open Settings",
+            "Close the window",
+            "Minimize",
+            "Hide Hex EU+",
+        ] {
             assert!(
                 rows.iter().all(|entry| entry.action != hidden),
                 "{hidden} should be hidden on Linux"
@@ -146,8 +154,8 @@ mod tests {
             "Open Settings",
             "Close the window",
             "Minimize",
-            "Hide Hex",
-            "Quit Hex",
+            "Hide Hex EU+",
+            "Quit Hex EU+",
         ] {
             assert!(
                 rows.iter().all(|entry| entry.action != hidden),
@@ -199,7 +207,7 @@ mod tests {
                 "Paste and recover text",
                 "Meetings",
                 "Meeting capsule",
-                "In Hex",
+                "In Hex EU+",
                 "Lists and dialogs",
                 "Recording a shortcut",
             ]

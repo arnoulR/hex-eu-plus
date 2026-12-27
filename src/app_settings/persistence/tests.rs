@@ -200,13 +200,13 @@ fn a_retired_playground_switch_loads_cleanly_without_backup() {
         br#"{"labs":{"failure_notices":false,"confirm_long_cancels":true,"meeting_indicator_display":true,"calendar_bulk_select":false}}"#.as_slice(),
         br#"{"labs":{"paste_last_picker":true,"keep_cancelled_words":false}}"#.as_slice(),
         br#"{"labs":{"paste_last_picker":false}}"#.as_slice(),
-        // HexS removed Meeting radar.
+        // Hex EU+ removed Meeting radar.
         br#"{"labs":{"meeting_radar":true,"meeting_radar_terms":["Alex","Phoenix"]}}"#.as_slice(),
-        // HexS graduated Statistics from Labs.
+        // Hex EU+ graduated Statistics from Labs.
         br#"{"labs":{"statistics":true}}"#.as_slice(),
-        // HexS moved Live text to General.
+        // Hex EU+ moved Live text to General.
         br#"{"labs":{"live_text":true}}"#.as_slice(),
-        // HexS removed Annotate, Screenshots, and Screen recording.
+        // Hex EU+ removed Annotate, Screenshots, and Screen recording.
         br#"{"capture":{"enabled":true,"hotkey":{"key":null}},"screenshots":{"record_save_file":true},"labs":{"screenshots":true,"screen_recording":true,"unified_capture":true,"annotate_replay":true,"copy_capture_zip":false,"gnome_annotate":true}}"#.as_slice(),
         // A development build's switch that never shipped.
         br#"{"labs":{"clean_up_on_auto":true}}"#.as_slice(),
@@ -1088,7 +1088,7 @@ fn malformed_json_uses_defaults_and_refuses_to_be_replaced() {
     assert!(message.contains("isn't valid JSON"), "{message}");
     assert!(message.contains("line 4 column 1"), "{message}");
     assert!(
-        message.contains("Fix or remove it, then restart Hex"),
+        message.contains("Fix or remove it, then restart Hex EU+"),
         "{message}"
     );
     assert!(message.contains("Nothing was saved"), "{message}");
@@ -1101,11 +1101,11 @@ fn malformed_json_uses_defaults_and_refuses_to_be_replaced() {
     let error = modified.write_to(&file.path).unwrap_err();
     let message = format!("{error:#}");
     assert!(
-        message.contains("couldn't be read when Hex loaded it"),
+        message.contains("couldn't be read when Hex EU+ loaded it"),
         "{message}"
     );
     assert!(
-        message.contains("Restart Hex to load the fixed file"),
+        message.contains("Restart Hex EU+ to load the fixed file"),
         "{message}"
     );
     assert_eq!(fs::read(&file.path).unwrap(), b"{}");
@@ -1136,11 +1136,11 @@ fn stale_defaults_cannot_replace_a_file_fixed_while_the_process_runs() {
     let error = stale.write_to(&file.path).unwrap_err();
     let message = format!("{error:#}");
     assert!(
-        message.contains("couldn't be read when Hex loaded it"),
+        message.contains("couldn't be read when Hex EU+ loaded it"),
         "{message}"
     );
     assert!(
-        message.contains("Restart Hex to load the fixed file"),
+        message.contains("Restart Hex EU+ to load the fixed file"),
         "{message}"
     );
     assert_eq!(fs::read(&file.path).unwrap(), fixed);
@@ -1153,7 +1153,7 @@ fn stale_defaults_cannot_replace_a_file_fixed_while_the_process_runs() {
     let (read, _) = AppSettings::read_from(&file.path).unwrap();
     assert_eq!(read.sound_effect_volume, 0.37);
     let error = stale.write_to(&file.path).unwrap_err();
-    assert!(format!("{error:#}").contains("couldn't be read when Hex loaded it"));
+    assert!(format!("{error:#}").contains("couldn't be read when Hex EU+ loaded it"));
     assert_eq!(fs::read(&file.path).unwrap(), fixed);
     assert!(file.backups().is_empty());
 
@@ -1175,7 +1175,7 @@ fn non_object_json_uses_defaults_and_refuses_to_be_replaced() {
         let message = format!("{error:#}");
         assert!(message.contains("must be a JSON object"), "{message}");
         assert!(
-            message.contains("Fix or remove it, then restart Hex"),
+            message.contains("Fix or remove it, then restart Hex EU+"),
             "{message}"
         );
         assert_eq!(fs::read(&file.path).unwrap(), original);
@@ -1189,7 +1189,7 @@ fn a_broken_settings_file_is_named_at_launch_with_its_parse_error() {
     let note = launch_note(&file.path).unwrap();
     assert!(note.contains("started with defaults"), "{note}");
     assert!(note.contains("Your file wasn't changed"), "{note}");
-    assert!(note.contains("then restart Hex"), "{note}");
+    assert!(note.contains("then restart Hex EU+"), "{note}");
     assert!(note.contains("line 4 column 1"), "{note}");
 
     let file = SettingsFile::new(b"[]");

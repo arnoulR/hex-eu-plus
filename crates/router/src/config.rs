@@ -551,7 +551,7 @@ mod tests {
         assert!(imported.smart_routing);
     }
 
-    /// HexS removed Jev routing: an old config's `jevRouting`, `jevApiKey` and experiment load
+    /// Hex EU+ removed Jev routing: an old config's `jevRouting`, `jevApiKey` and experiment load
     /// without error and change nothing.
     #[test]
     fn old_jev_settings_are_ignored() {

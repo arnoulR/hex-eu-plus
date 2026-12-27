@@ -23,7 +23,7 @@ use super::artifacts::{
 use super::languages::LANGUAGES;
 use super::models::TranscriptionModelId;
 
-/// The catalog models HexS offers. Every other catalog model stays defined,
+/// The catalog models Hex EU+ offers. Every other catalog model stays defined,
 /// so settings that name one still load and fall back to the default, but it
 /// is never listed, downloaded, or run.
 pub(crate) fn hexs_offers(id: TranscriptionModelId) -> bool {

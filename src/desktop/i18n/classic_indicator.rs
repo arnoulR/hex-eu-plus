@@ -7,7 +7,7 @@
 #[rustfmt::skip]
 pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Classic indicator", ["Klasyczny wskaźnik", "经典指示器", "クラシックインジケータ", "Klassische Anzeige", "Indicador clásico", "Класичний індикатор"]),
-    ("Show Hex's classic slim red recording bar instead of the dot indicator", ["Pokazuj klasyczny wąski czerwony pasek nagrywania Hex zamiast wskaźnika kropkowego", "显示 Hex 经典的细长红色录音条，而不是点阵指示器", "ドットインジケータの代わりに Hex のクラシックな細い赤い録音バーを表示します", "Zeige den klassischen schmalen roten Aufnahmebalken von Hex statt der Punktanzeige", "Muestra la clásica barra roja delgada de grabación de Hex en lugar del indicador de puntos", "Показувати класичну вузьку червону смужку запису Hex замість точкового індикатора"]),
+    ("Show Hex EU+'s classic slim red recording bar instead of the dot indicator", ["Pokazuj klasyczny wąski czerwony pasek nagrywania Hex EU+ zamiast wskaźnika kropkowego", "显示 Hex EU+ 经典的细长红色录音条，而不是点阵指示器", "ドットインジケータの代わりに Hex EU+ のクラシックな細い赤い録音バーを表示します", "Zeige den klassischen schmalen roten Aufnahmebalken von Hex EU+ statt der Punktanzeige", "Muestra la clásica barra roja delgada de grabación de Hex EU+ en lugar del indicador de puntos", "Показувати класичну вузьку червону смужку запису Hex EU+ замість точкового індикатора"]),
     ("Show recording time", ["Pokazuj czas nagrania", "显示录音时长", "録音時間を表示", "Aufnahmezeit anzeigen", "Mostrar tiempo de grabación", "Показувати час запису"]),
     ("A clock beside the recording indicator counts up while you dictate", ["Zegar obok wskaźnika nagrywania odlicza czas dyktowania", "录音指示器旁的计时器会在你听写时计时", "音声入力中、録音インジケータの横で時計がカウントアップします", "Eine Uhr neben der Aufnahmeanzeige zählt mit, während du diktierst", "Un reloj junto al indicador de grabación cuenta mientras dictas", "Годинник біля індикатора запису рахує час, поки ви диктуєте"]),
     ("Show live transcript", ["Pokazuj transkrypcję na żywo", "显示实时转写", "ライブ文字起こしを表示", "Live-Transkript anzeigen", "Mostrar transcripción en vivo", "Показувати транскрипцію наживо"]),
@@ -17,8 +17,8 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
 pub(super) const FRENCH: &[(&str, &str)] = &[
     ("Classic indicator", "Indicateur classique"),
     (
-        "Show Hex's classic slim red recording bar instead of the dot indicator",
-        "Affichez la fine barre rouge d'enregistrement classique de Hex au lieu de l'indicateur à points",
+        "Show Hex EU+'s classic slim red recording bar instead of the dot indicator",
+        "Affichez la fine barre rouge d'enregistrement classique de Hex EU+ au lieu de l'indicateur à points",
     ),
     ("Show recording time", "Afficher la durée d'enregistrement"),
     (
@@ -38,8 +38,8 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
 pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("Classic indicator", "Indicador clássico"),
     (
-        "Show Hex's classic slim red recording bar instead of the dot indicator",
-        "Mostre a clássica barra vermelha fina de gravação do Hex em vez do indicador de pontos",
+        "Show Hex EU+'s classic slim red recording bar instead of the dot indicator",
+        "Mostre a clássica barra vermelha fina de gravação do Hex EU+ em vez do indicador de pontos",
     ),
     ("Show recording time", "Mostrar tempo de gravação"),
     (
@@ -56,8 +56,8 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
 pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("Classic indicator", "Классический индикатор"),
     (
-        "Show Hex's classic slim red recording bar instead of the dot indicator",
-        "Показывать классическую узкую красную полоску записи Hex вместо точечного индикатора",
+        "Show Hex EU+'s classic slim red recording bar instead of the dot indicator",
+        "Показывать классическую узкую красную полоску записи Hex EU+ вместо точечного индикатора",
     ),
     ("Show recording time", "Показывать время записи"),
     (
@@ -77,8 +77,8 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
 pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("Classic indicator", "Klasszikus jelző"),
     (
-        "Show Hex's classic slim red recording bar instead of the dot indicator",
-        "A pontjelző helyett a Hex klasszikus keskeny piros felvételi sávját jeleníti meg",
+        "Show Hex EU+'s classic slim red recording bar instead of the dot indicator",
+        "A pontjelző helyett a Hex EU+ klasszikus keskeny piros felvételi sávját jeleníti meg",
     ),
     ("Show recording time", "Felvételi idő mutatása"),
     (
@@ -95,8 +95,8 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
 pub(super) const TURKISH: &[(&str, &str)] = &[
     ("Classic indicator", "Klasik gösterge"),
     (
-        "Show Hex's classic slim red recording bar instead of the dot indicator",
-        "Nokta göstergesi yerine Hex'in klasik ince kırmızı kayıt çubuğunu gösterin",
+        "Show Hex EU+'s classic slim red recording bar instead of the dot indicator",
+        "Nokta göstergesi yerine Hex EU+'nın klasik ince kırmızı kayıt çubuğunu gösterin",
     ),
     ("Show recording time", "Kayıt süresini göster"),
     (

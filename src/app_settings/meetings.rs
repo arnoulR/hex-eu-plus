@@ -182,7 +182,7 @@ impl Default for MeetingSummaries {
 
 /// How long a finished meeting is kept, counted from when it ended.
 ///
-/// HexS offers 7, 30, 90, 180, and 365 days and keeps nothing for good: a
+/// Hex EU+ offers 7, 30, 90, 180, and 365 days and keeps nothing for good: a
 /// saved `forever` from Hex still loads and acts as a year
 /// ([`MeetingRetention::offered`]); a saved `day` acts as a week.
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -218,7 +218,7 @@ impl MeetingRetention {
         }
     }
 
-    /// The choice HexS acts on: a saved Hex `forever` keeps a year, so every
+    /// The choice Hex EU+ acts on: a saved Hex `forever` keeps a year, so every
     /// meeting expires, and `day` a week, its shortest choice.
     pub const fn offered(self) -> Self {
         match self {
