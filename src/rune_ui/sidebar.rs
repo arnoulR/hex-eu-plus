@@ -422,7 +422,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
     let status = ui.view.as_ref().map(|view| &view.update_status);
     // The refresh button stands in for "Check for updates" while nothing
     // else is happening; a check already running can't be asked for again.
-    // HexS without the `updater` feature never shows it.
+    // Hex EU+ without the `updater` feature never shows it.
     let check = match status.filter(|_| cfg!(feature = "updater")) {
         Some(DesktopUpdateStatus::Current | DesktopUpdateStatus::Failed) => {
             Some(check_button(p, true))
@@ -441,7 +441,7 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
         // Only a check the person asked for says how it went (#1120); the
         // hourly check alone shows nothing.
         Some(DesktopUpdateStatus::Current) if ui.update_asked => {
-            Some(status_line(tr("Hex is up to date"), c.text_muted))
+            Some(status_line(tr("Hex EU+ is up to date"), c.text_muted))
         }
         Some(DesktopUpdateStatus::Failed) if ui.update_asked => {
             Some(status_line(tr("Couldn't check for updates"), c.text_muted))
@@ -535,9 +535,9 @@ fn footer(ui: &Ui, p: Paint, cx: &Cx<Ui>) -> El {
             .center_y()
             .child(version)
             .child(
-                line("quit", tr("Quit Hex"), c.text_muted)
+                line("quit", tr("Quit Hex EU+"), c.text_muted)
                     .role("button")
-                    .label(tr("Quit Hex"))
+                    .label(tr("Quit Hex EU+"))
                     .hover(c.hover)
                     .press(c.pressed)
                     .focusable(true)

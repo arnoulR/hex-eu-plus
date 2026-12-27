@@ -39,12 +39,12 @@ fn permission_copy(
         PermissionKind::Microphone => (
             "permission-microphone",
             tr("Microphone"),
-            tr("Hex cannot record dictation until microphone access is restored."),
+            tr("Hex EU+ cannot record dictation until microphone access is restored."),
         ),
         PermissionKind::Accessibility => (
             "permission-accessibility",
             accessibility_name(accessibility_renamed, accessibility_drag),
-            tr("Hex cannot recognize the dictation shortcut or paste into other apps."),
+            tr("Hex EU+ cannot recognize the dictation shortcut or paste into other apps."),
         ),
         PermissionKind::SystemAudio => (
             "permission-system-audio",
@@ -54,7 +54,7 @@ fn permission_copy(
         PermissionKind::ScreenRecording => (
             "permission-screen-recording",
             tr("Screen Recording"),
-            tr("Lets Hex see the window you dictate into"),
+            tr("Lets Hex EU+ see the window you dictate into"),
         ),
     }
 }
@@ -105,11 +105,11 @@ pub(super) fn permissions_section(ui: &Ui, p: Paint) -> Option<El> {
                     p,
                     key,
                     name,
-                    Some(tr("Turns on when Hex restarts")),
+                    Some(tr("Turns on when Hex EU+ restarts")),
                     row_button(
                         p,
                         &format!("{key}-restart"),
-                        tr("Restart Hex"),
+                        tr("Restart Hex EU+"),
                         ButtonKind::Secondary,
                         |ui: &mut Ui, _| {
                             ui.ask(PlatformRequest::Permission(PermissionAction::Restart))
@@ -125,9 +125,9 @@ pub(super) fn permissions_section(ui: &Ui, p: Paint) -> Option<El> {
             let restart =
                 stale && ui.platform.accessibility_split && !ui.platform.accessibility_restart_done;
             let description = if restart {
-                tr("Turns on when Hex restarts")
+                tr("Turns on when Hex EU+ restarts")
             } else if stale {
-                tr("An older Hex entry can keep this off")
+                tr("An older Hex EU+ entry can keep this off")
             } else {
                 description
             };
@@ -196,9 +196,9 @@ fn paste_permission(ui: &Ui, p: Paint) -> Option<El> {
         .paste
         .filter(|paste| *paste != PasteAccess::Allowed)?;
     let description = if paste == PasteAccess::Declined {
-        tr("Without it, Hex copies your words and you press Ctrl+V.")
+        tr("Without it, Hex EU+ copies your words and you press Ctrl+V.")
     } else {
-        tr("Hex only sends the paste keystroke. It never sees your screen.")
+        tr("Hex EU+ only sends the paste keystroke. It never sees your screen.")
     };
     let control = permission_control(
         p,
@@ -509,7 +509,7 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
             Some(if permitted {
                 tr("Captures the other participants' audio")
             } else if stale {
-                tr("An older Hex entry can keep this off")
+                tr("An older Hex EU+ entry can keep this off")
             } else {
                 tr("Required to hear the other participants")
             }),
@@ -610,7 +610,7 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
             ));
         }
         after.extend(summaries_rows(ui, p, layer));
-        // HexS: the notice that announces a recording in an invitation.
+        // Hex EU+: the notice that announces a recording in an invitation.
         recording.push(invitation_notice_row(p).into());
         after.push(retention_row(ui, p, layer).into());
         export.push(
@@ -725,8 +725,8 @@ fn retention_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     )
 }
 
-/// HexS: the line to paste into a calendar invitation, so everyone knows
-/// beforehand; its [`crate::meeting::consent::INVITATION_MARKER`] lets HexS
+/// Hex EU+: the line to paste into a calendar invitation, so everyone knows
+/// beforehand; its [`crate::meeting::consent::INVITATION_MARKER`] lets Hex EU+
 /// see the meeting was announced.
 pub(crate) fn invitation_notice() -> String {
     let retention = crate::app_settings::meeting_retention()
@@ -736,7 +736,7 @@ pub(crate) fn invitation_notice() -> String {
         "{} {}",
         crate::meeting::consent::INVITATION_MARKER,
         tr_fill(
-            "I'd like to transcribe this meeting locally with HexS. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
+            "I'd like to transcribe this meeting locally with Hex EU+. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
             tr(retention.label()),
         )
     )
@@ -749,7 +749,7 @@ fn invitation_notice_row(p: Paint) -> El {
         &icons::CALENDAR,
         tr("Invitation notice"),
         Some(tr(
-            "Paste it into invitations so everyone knows beforehand. HexS notices the [HexS] marker.",
+            "Paste it into invitations so everyone knows beforehand. Hex EU+ notices the [Hex EU+] marker.",
         )),
         row_button(
             p,
@@ -831,7 +831,7 @@ pub(super) fn summary_model_shown(ui: &Ui) -> bool {
 /// use, such as one typed with `hex settings`; `None` when it can.
 pub(super) fn summary_model_problem(saved: &str) -> Option<&'static str> {
     (!saved.trim().is_empty() && crate::meeting::generator::parse_model(saved).is_none()).then(|| {
-        tr("Write it as provider/model, such as openai/gpt-5.4-mini. Until then, Hex uses OpenCode's default model")
+        tr("Write it as provider/model, such as openai/gpt-5.4-mini. Until then, Hex EU+ uses OpenCode's default model")
     })
 }
 
@@ -906,7 +906,7 @@ fn calendar_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>, rows: &mut Vec<El>) {
             &icons::CALENDAR,
             tr("Calendar access is off"),
             Some(tr(
-                "Allow Hex under Privacy & Security › Calendars to get meeting reminders",
+                "Allow Hex EU+ under Privacy & Security › Calendars to get meeting reminders",
             )),
             row_button(
                 p,

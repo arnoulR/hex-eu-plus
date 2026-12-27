@@ -24,7 +24,7 @@ pub fn app_name() -> &'static str {
     if is_macos_test_build() {
         "Hex Test"
     } else {
-        "HexS"
+        "Hex EU+"
     }
 }
 
@@ -37,7 +37,7 @@ pub fn support_dir() -> Result<PathBuf> {
     let folder = if is_macos_test_build() {
         "hex-test"
     } else {
-        // HexS keeps its settings, models, and history apart from the
+        // Hex EU+ keeps its settings, models, and history apart from the
         // original Hex so both can run side by side.
         "hexs"
     };

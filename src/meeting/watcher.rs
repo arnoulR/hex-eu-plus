@@ -78,7 +78,7 @@ pub(crate) enum ControllerCommand {
     /// Pause the recording under way, leaving both tracks out until Resume,
     /// or resume it (Labs › Pause meeting recordings, macOS).
     SetRecordingPaused(bool),
-    /// HexS: the person recording confirmed that everyone agreed, or that
+    /// Hex EU+: the person recording confirmed that everyone agreed, or that
     /// someone objected ([`meeting::consent`]).
     SetOthersConsent(meeting::consent::OthersConsent),
     Summarize(String),
@@ -1130,7 +1130,7 @@ fn poll_recording(
                 publication::discarded(manifest, events);
             }
             Ok(manifest) => {
-                // HexS keeps the text alone: the WAVs go once it is written.
+                // Hex EU+ keeps the text alone: the WAVs go once it is written.
                 if manifest.status == meeting::MeetingStatus::Complete {
                     meeting::delete_finished_audio(&manifest.id);
                 }

@@ -69,13 +69,13 @@ impl Ineligible {
     fn message(self) -> &'static str {
         match self {
             Self::NotInstalled => {
-                "This copy of Hex can't update itself because the Hex installer didn't install it. Install Hex from anoma.ly/hex to get updates in the app."
+                "This copy of Hex EU+ can't update itself because the Hex EU+ installer didn't install it. Install Hex EU+ from anoma.ly/hex to get updates in the app."
             }
             Self::OutsideProfile => {
-                "This copy of Hex can't update itself because it's installed outside your user folder. Reinstall Hex from anoma.ly/hex to get updates in the app."
+                "This copy of Hex EU+ can't update itself because it's installed outside your user folder. Reinstall Hex EU+ from anoma.ly/hex to get updates in the app."
             }
             Self::Receipt => {
-                "This copy of Hex can't update itself because its install record is from another installer. Reinstall Hex from anoma.ly/hex to get updates in the app."
+                "This copy of Hex EU+ can't update itself because its install record is from another installer. Reinstall Hex EU+ from anoma.ly/hex to get updates in the app."
             }
         }
     }

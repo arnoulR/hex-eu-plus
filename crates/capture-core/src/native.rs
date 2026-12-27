@@ -70,7 +70,7 @@ impl Recorder {
                 .is_some_and(|plan| plan.encoder != Encoder::System)
         {
             return Err(Error::ConfigureRecording(
-                "a movie Hex encodes holds video only".into(),
+                "a movie Hex EU+ encodes holds video only".into(),
             ));
         }
         check_dir(&dir, names.all().chain([names.manifest_name()]))?;

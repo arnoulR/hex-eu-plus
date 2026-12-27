@@ -203,7 +203,7 @@ impl ProcessTapSource {
 
     fn open(&mut self, recorded: Recorded) -> Result<()> {
         self.close();
-        // HexS: call playback is never muted to the user's ears.
+        // Hex EU+: call playback is never muted to the user's ears.
         let muted = false;
         let callbacks = Arc::new(AtomicU64::new(0));
         let format_error = Arc::new(AtomicBool::new(false));

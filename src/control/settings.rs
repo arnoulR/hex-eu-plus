@@ -158,7 +158,7 @@ fn unknown(name: &str) -> ControlError {
     if name == "labs.settings_search" {
         return ControlError::new(
             "unknown-setting",
-            "Settings search no longer needs a lab. Use Cmd+K (Ctrl+K off macOS) in the Hex window.",
+            "Settings search no longer needs a lab. Use Cmd+K (Ctrl+K off macOS) in the Hex EU+ window.",
         );
     }
     if name == "labs.transcript_edits" {
@@ -200,7 +200,7 @@ fn unknown(name: &str) -> ControlError {
     if matches!(name, "labs.meeting_radar" | "labs.meeting_radar_terms") {
         return ControlError::new(
             "unknown-setting",
-            "Meeting radar was removed: HexS sends no meeting transcript to a remote service.",
+            "Meeting radar was removed: Hex EU+ sends no meeting transcript to a remote service.",
         );
     }
     if name.starts_with("capture.")
@@ -225,7 +225,7 @@ fn unknown(name: &str) -> ControlError {
     {
         return ControlError::new(
             "unknown-setting",
-            "Annotate, Screenshots, and Screen recording were removed from HexS.",
+            "Annotate, Screenshots, and Screen recording were removed from Hex EU+.",
         );
     }
     if name == "labs.live_text" {
@@ -1170,12 +1170,12 @@ mod tests {
         let change = apply(
             &change.settings,
             "labs.signature_text",
-            "  Dax, from Hex ",
+            "  Dax, from Hex EU+ ",
             &rules(),
         )
         .unwrap();
         assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex",
+            change.settings.labs.signature_text, "Dax, from Hex EU+",
             "a saved signature is trimmed"
         );
         let error = apply(
@@ -1188,7 +1188,7 @@ mod tests {
         assert_eq!(error.code, "invalid-value");
         assert!(error.message.contains("one line"), "{}", error.message);
         assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex",
+            change.settings.labs.signature_text, "Dax, from Hex EU+",
             "a refused draft leaves the saved signature"
         );
         let change = apply(&change.settings, "labs.signature_text", "", &rules()).unwrap();
@@ -2075,7 +2075,7 @@ mod tests {
             assert!(apply_all(&settings, &values(refused), &rules()).is_err());
         }
 
-        // HexS never offers Parakeet Ultra, even with its lab on.
+        // Hex EU+ never offers Parakeet Ultra, even with its lab on.
         let ultra = r#"{"transcription.model": "parakeet_ultra"}"#;
         assert!(apply_all(&settings, &values(ultra), &rules()).is_err());
         let change = apply_all(

@@ -14,7 +14,7 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Installed at {}", ["Zainstalowano w {}", "已安装到 {}", "{} にインストール済み", "Installiert unter {}", "Instalado en {}", "Встановлено в {}"]),
     ("Owned by another program", ["Należy do innego programu", "属于另一个程序", "別のプログラムが所有", "Gehört zu einem anderen Programm", "Pertenece a otro programa", "Належить іншій програмі"]),
     ("{} isn't on your PATH", ["{} nie ma w PATH", "{} 不在你的 PATH 中", "{} が PATH にありません", "{} ist nicht in deinem PATH", "{} no está en tu PATH", "{} немає у вашому PATH"]),
-    ("Move Hex to Applications first", ["Najpierw przenieś Hex do Aplikacji", "请先把 Hex 移到“应用程序”", "先に Hex をアプリケーションに移動してください", "Verschiebe Hex zuerst in den Ordner „Programme“", "Mueve Hex a Aplicaciones primero", "Спершу перемістіть Hex до «Програм»"]),
+    ("Move Hex EU+ to Applications first", ["Najpierw przenieś Hex EU+ do Aplikacji", "请先把 Hex EU+ 移到“应用程序”", "先に Hex EU+ をアプリケーションに移動してください", "Verschiebe Hex EU+ zuerst in den Ordner „Programme“", "Mueve Hex EU+ a Aplicaciones primero", "Спершу перемістіть Hex EU+ до «Програм»"]),
     ("Couldn't install the skill: {}", ["Nie udało się zainstalować umiejętności: {}", "无法安装技能：{}", "スキルをインストールできませんでした: {}", "Der Skill konnte nicht installiert werden: {}", "No se pudo instalar la habilidad: {}", "Не вдалося встановити навичку: {}"]),
     ("Couldn't link the command-line tool: {}", ["Nie udało się dodać narzędzia wiersza poleceń: {}", "无法链接命令行工具：{}", "コマンドラインツールをリンクできませんでした: {}", "Das Befehlszeilenwerkzeug konnte nicht verlinkt werden: {}", "No se pudo enlazar la herramienta de línea de comandos: {}", "Не вдалося додати інструмент командного рядка: {}"]),
 ];
@@ -31,7 +31,7 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("Installed at {}", "Instalado em {}"),
     ("Owned by another program", "Pertence a outro programa"),
     ("{} isn't on your PATH", "{} não está no seu PATH"),
-    ("Move Hex to Applications first", "Mova o Hex para Aplicativos primeiro"),
+    ("Move Hex EU+ to Applications first", "Mova o Hex EU+ para Aplicativos primeiro"),
     ("Couldn't install the skill: {}", "Não foi possível instalar a habilidade: {}"),
     ("Couldn't link the command-line tool: {}", "Não foi possível vincular a ferramenta de linha de comando: {}"),
 ];
@@ -48,7 +48,7 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
     ("Installed at {}", "Installé dans {}"),
     ("Owned by another program", "Appartient à un autre programme"),
     ("{} isn't on your PATH", "{} n'est pas dans votre PATH"),
-    ("Move Hex to Applications first", "Déplacez d'abord Hex dans Applications"),
+    ("Move Hex EU+ to Applications first", "Déplacez d'abord Hex EU+ dans Applications"),
     ("Couldn't install the skill: {}", "Impossible d'installer la compétence : {}"),
     ("Couldn't link the command-line tool: {}", "Impossible de lier l'outil en ligne de commande : {}"),
 ];
@@ -65,7 +65,7 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("Installed at {}", "Установлено в {}"),
     ("Owned by another program", "Принадлежит другой программе"),
     ("{} isn't on your PATH", "{} нет в вашем PATH"),
-    ("Move Hex to Applications first", "Сначала переместите Hex в «Программы»"),
+    ("Move Hex EU+ to Applications first", "Сначала переместите Hex EU+ в «Программы»"),
     ("Couldn't install the skill: {}", "Не удалось установить навык: {}"),
     ("Couldn't link the command-line tool: {}", "Не удалось связать инструмент командной строки: {}"),
 ];
@@ -82,7 +82,7 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("Installed at {}", "Telepítve: {}"),
     ("Owned by another program", "Egy másik program tulajdona"),
     ("{} isn't on your PATH", "{} nincs benne a PATH-ban"),
-    ("Move Hex to Applications first", "Először helyezze át a Hexet az Alkalmazások mappába"),
+    ("Move Hex EU+ to Applications first", "Először helyezze át a Hex EU+-t az Alkalmazások mappába"),
     ("Couldn't install the skill: {}", "Nem sikerült telepíteni a készséget: {}"),
     ("Couldn't link the command-line tool: {}", "Nem sikerült összekapcsolni a parancssori eszközt: {}"),
 ];
@@ -98,7 +98,7 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
     ("Installed at {}", "Yüklendiği yer: {}"),
     ("Owned by another program", "Başka bir programa ait"),
     ("{} isn't on your PATH", "PATH'te yok: {}"),
-    ("Move Hex to Applications first", "Önce Hex'i Uygulamalar klasörüne taşıyın"),
+    ("Move Hex EU+ to Applications first", "Önce Hex EU+'yı Uygulamalar klasörüne taşıyın"),
     ("Couldn't install the skill: {}", "Beceri yüklenemedi: {}"),
     ("Couldn't link the command-line tool: {}", "Komut satırı aracı bağlanamadı: {}"),
 ];

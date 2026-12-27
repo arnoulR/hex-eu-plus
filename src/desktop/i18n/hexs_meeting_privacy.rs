@@ -1,4 +1,4 @@
-//! HexS: the recording capsule's consent rows and notices, the chat and
+//! Hex EU+: the recording capsule's consent rows and notices, the chat and
 //! invitation notices, and the retention choices and hint (see
 //! `docs/hexs-eu-privacy.md`).
 //!
@@ -13,10 +13,10 @@ pub(super) const TRANSLATIONS: &[(&str, [&str; 6])] = &[
     ("Only your voice until everyone agrees", ["Tylko twój głos, dopóki wszyscy się nie zgodzą", "在所有人同意前仅录入你的声音", "全員が同意するまで自分の声のみ", "Nur deine Stimme, bis alle zustimmen", "Solo tu voz hasta que todos estén de acuerdo", "Лише ваш голос, доки всі не погодяться"]),
     ("Announced in the invite · ask everyone", ["Zapowiedziane w zaproszeniu · zapytaj wszystkich", "已在邀请中告知 · 请询问所有人", "招待で告知済み · 全員に確認", "In der Einladung angekündigt · alle fragen", "Anunciado en la invitación · pregunta a todos", "Оголошено в запрошенні · запитайте всіх"]),
     ("Others left out after an objection", ["Inni pominięci po sprzeciwie", "有人反对后已排除其他人", "反対があったため他の参加者を除外", "Andere nach Widerspruch ausgelassen", "Los demás quedan fuera tras una objeción", "Інших вилучено після заперечення"]),
-    ("Note: I'm transcribing this meeting locally with HexS. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.", ["Uwaga: transkrybuję to spotkanie lokalnie za pomocą HexS. Zachowywany jest tylko tekst, najwyżej przez {}, i nikt inny nie jest nagrywany bez zgody wszystkich. Daj znać, jeśli się nie zgadzasz.", "提示：我正在用 HexS 在本地转写本次会议。只保留文字，最多 {}，除非所有人同意，否则不会录入其他人。如不同意请告诉我。", "お知らせ：この会議は HexS でローカルに文字起こししています。保存するのは文字だけで、最長 {} です。全員が同意しない限り他の人は記録されません。同意しない場合はお知らせください。", "Hinweis: Ich transkribiere dieses Meeting lokal mit HexS. Gespeichert wird nur der Text, höchstens {}, und niemand sonst wird aufgenommen, solange nicht alle zustimmen. Bitte sagt Bescheid, wenn ihr nicht einverstanden seid.", "Aviso: estoy transcribiendo esta reunión localmente con HexS. Solo se guarda el texto, como máximo {}, y no se graba a nadie más salvo que todos estén de acuerdo. Dilo si no lo estás.", "Увага: я локально транскрибую цю зустріч за допомогою HexS. Зберігається лише текст, не довше ніж {}, і нікого іншого не записують без згоди всіх. Скажіть, якщо ви не згодні."]),
-    ("I'd like to transcribe this meeting locally with HexS. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.", ["Chciałbym transkrybować to spotkanie lokalnie za pomocą HexS. Zachowywany jest tylko tekst, najwyżej przez {}. Jeśli się nie zgadzasz, powiedz mi przed spotkaniem lub na jego początku.", "我想用 HexS 在本地转写本次会议。只保留文字，最多 {}。如不同意，请在会前或开始时告诉我。", "この会議を HexS でローカルに文字起こししたいと思います。保存するのは文字だけで、最長 {} です。同意しない場合は、事前または開始時にお知らせください。", "Ich möchte dieses Meeting lokal mit HexS transkribieren. Gespeichert wird nur der Text, höchstens {}. Wenn du nicht einverstanden bist, sag mir bitte vorher oder zu Beginn Bescheid.", "Me gustaría transcribir esta reunión localmente con HexS. Solo se guarda el texto, como máximo {}. Si no estás de acuerdo, dímelo antes o al comienzo.", "Я хотів би локально транскрибувати цю зустріч за допомогою HexS. Зберігається лише текст, не довше ніж {}. Якщо ви не згодні, скажіть мені заздалегідь або на початку."]),
+    ("Note: I'm transcribing this meeting locally with Hex EU+. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.", ["Uwaga: transkrybuję to spotkanie lokalnie za pomocą Hex EU+. Zachowywany jest tylko tekst, najwyżej przez {}, i nikt inny nie jest nagrywany bez zgody wszystkich. Daj znać, jeśli się nie zgadzasz.", "提示：我正在用 Hex EU+ 在本地转写本次会议。只保留文字，最多 {}，除非所有人同意，否则不会录入其他人。如不同意请告诉我。", "お知らせ：この会議は Hex EU+ でローカルに文字起こししています。保存するのは文字だけで、最長 {} です。全員が同意しない限り他の人は記録されません。同意しない場合はお知らせください。", "Hinweis: Ich transkribiere dieses Meeting lokal mit Hex EU+. Gespeichert wird nur der Text, höchstens {}, und niemand sonst wird aufgenommen, solange nicht alle zustimmen. Bitte sagt Bescheid, wenn ihr nicht einverstanden seid.", "Aviso: estoy transcribiendo esta reunión localmente con Hex EU+. Solo se guarda el texto, como máximo {}, y no se graba a nadie más salvo que todos estén de acuerdo. Dilo si no lo estás.", "Увага: я локально транскрибую цю зустріч за допомогою Hex EU+. Зберігається лише текст, не довше ніж {}, і нікого іншого не записують без згоди всіх. Скажіть, якщо ви не згодні."]),
+    ("I'd like to transcribe this meeting locally with Hex EU+. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.", ["Chciałbym transkrybować to spotkanie lokalnie za pomocą Hex EU+. Zachowywany jest tylko tekst, najwyżej przez {}. Jeśli się nie zgadzasz, powiedz mi przed spotkaniem lub na jego początku.", "我想用 Hex EU+ 在本地转写本次会议。只保留文字，最多 {}。如不同意，请在会前或开始时告诉我。", "この会議を Hex EU+ でローカルに文字起こししたいと思います。保存するのは文字だけで、最長 {} です。同意しない場合は、事前または開始時にお知らせください。", "Ich möchte dieses Meeting lokal mit Hex EU+ transkribieren. Gespeichert wird nur der Text, höchstens {}. Wenn du nicht einverstanden bist, sag mir bitte vorher oder zu Beginn Bescheid.", "Me gustaría transcribir esta reunión localmente con Hex EU+. Solo se guarda el texto, como máximo {}. Si no estás de acuerdo, dímelo antes o al comienzo.", "Я хотів би локально транскрибувати цю зустріч за допомогою Hex EU+. Зберігається лише текст, не довше ніж {}. Якщо ви не згодні, скажіть мені заздалегідь або на початку."]),
     ("Invitation notice", ["Informacja w zaproszeniu", "邀请提示", "招待の案内", "Hinweis für Einladungen", "Aviso para invitaciones", "Повідомлення для запрошень"]),
-    ("Paste it into invitations so everyone knows beforehand. HexS notices the [HexS] marker.", ["Wklej do zaproszeń, aby wszyscy wiedzieli wcześniej. HexS rozpoznaje znacznik [HexS].", "粘贴到邀请中，让所有人提前知道。HexS 会识别 [HexS] 标记。", "招待に貼り付けて全員に事前に知らせます。HexS は [HexS] の印を認識します。", "In Einladungen einfügen, damit alle es vorher wissen. HexS erkennt die Markierung [HexS].", "Pégalo en las invitaciones para que todos lo sepan de antemano. HexS reconoce la marca [HexS].", "Вставте в запрошення, щоб усі знали заздалегідь. HexS розпізнає позначку [HexS]."]),
+    ("Paste it into invitations so everyone knows beforehand. Hex EU+ notices the [Hex EU+] marker.", ["Wklej do zaproszeń, aby wszyscy wiedzieli wcześniej. Hex EU+ rozpoznaje znacznik [Hex EU+].", "粘贴到邀请中，让所有人提前知道。Hex EU+ 会识别 [Hex EU+] 标记。", "招待に貼り付けて全員に事前に知らせます。Hex EU+ は [Hex EU+] の印を認識します。", "In Einladungen einfügen, damit alle es vorher wissen. Hex EU+ erkennt die Markierung [Hex EU+].", "Pégalo en las invitaciones para que todos lo sepan de antemano. Hex EU+ reconoce la marca [Hex EU+].", "Вставте в запрошення, щоб усі знали заздалегідь. Hex EU+ розпізнає позначку [Hex EU+]."]),
     ("Deletes meetings and their exported Markdown for good. Audio is deleted once the transcript is done.", ["Trwale usuwa spotkania i ich wyeksportowany Markdown. Dźwięk jest usuwany po ukończeniu transkrypcji.", "永久删除会议及其导出的 Markdown。转写完成后即删除音频。", "会議とエクスポートした Markdown を完全に削除します。音声は文字起こしの完了後に削除されます。", "Löscht Meetings samt exportiertem Markdown endgültig. Audio wird gelöscht, sobald das Transkript fertig ist.", "Elimina definitivamente las reuniones y su Markdown exportado. El audio se elimina cuando termina la transcripción.", "Остаточно видаляє зустрічі та їхній експортований Markdown. Аудіо видаляється, щойно транскрипцію завершено."]),
     ("90 days", ["90 dni", "90 天", "90 日間", "90 Tage", "90 días", "90 днів"]),
     ("180 days", ["180 dni", "180 天", "180 日間", "180 Tage", "180 días", "180 днів"]),
@@ -40,17 +40,17 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
         "Les autres exclus après une opposition",
     ),
     (
-        "Note: I'm transcribing this meeting locally with HexS. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
-        "Info : je transcris cette réunion en local avec HexS. Seul le texte est conservé, {} au plus, et personne d’autre n’est enregistré sans l’accord de tous. Dites-le si vous n’êtes pas d’accord.",
+        "Note: I'm transcribing this meeting locally with Hex EU+. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
+        "Info : je transcris cette réunion en local avec Hex EU+. Seul le texte est conservé, {} au plus, et personne d’autre n’est enregistré sans l’accord de tous. Dites-le si vous n’êtes pas d’accord.",
     ),
     (
-        "I'd like to transcribe this meeting locally with HexS. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
-        "J’aimerais transcrire cette réunion en local avec HexS. Seul le texte est conservé, {} au plus. Si vous n’êtes pas d’accord, dites-le-moi avant ou au début.",
+        "I'd like to transcribe this meeting locally with Hex EU+. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
+        "J’aimerais transcrire cette réunion en local avec Hex EU+. Seul le texte est conservé, {} au plus. Si vous n’êtes pas d’accord, dites-le-moi avant ou au début.",
     ),
     ("Invitation notice", "Avis pour les invitations"),
     (
-        "Paste it into invitations so everyone knows beforehand. HexS notices the [HexS] marker.",
-        "Collez-le dans les invitations pour prévenir tout le monde. HexS reconnaît la marque [HexS].",
+        "Paste it into invitations so everyone knows beforehand. Hex EU+ notices the [Hex EU+] marker.",
+        "Collez-le dans les invitations pour prévenir tout le monde. Hex EU+ reconnaît la marque [Hex EU+].",
     ),
     (
         "Deletes meetings and their exported Markdown for good. Audio is deleted once the transcript is done.",
@@ -78,17 +78,17 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
         "Outros excluídos após uma objeção",
     ),
     (
-        "Note: I'm transcribing this meeting locally with HexS. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
-        "Aviso: estou transcrevendo esta reunião localmente com o HexS. Só o texto é guardado, por no máximo {}, e ninguém mais é gravado sem que todos concordem. Avise se não concordar.",
+        "Note: I'm transcribing this meeting locally with Hex EU+. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
+        "Aviso: estou transcrevendo esta reunião localmente com o Hex EU+. Só o texto é guardado, por no máximo {}, e ninguém mais é gravado sem que todos concordem. Avise se não concordar.",
     ),
     (
-        "I'd like to transcribe this meeting locally with HexS. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
-        "Gostaria de transcrever esta reunião localmente com o HexS. Só o texto é guardado, por no máximo {}. Se não concordar, avise antes ou no início.",
+        "I'd like to transcribe this meeting locally with Hex EU+. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
+        "Gostaria de transcrever esta reunião localmente com o Hex EU+. Só o texto é guardado, por no máximo {}. Se não concordar, avise antes ou no início.",
     ),
     ("Invitation notice", "Aviso para convites"),
     (
-        "Paste it into invitations so everyone knows beforehand. HexS notices the [HexS] marker.",
-        "Cole nos convites para que todos saibam antes. O HexS reconhece a marca [HexS].",
+        "Paste it into invitations so everyone knows beforehand. Hex EU+ notices the [Hex EU+] marker.",
+        "Cole nos convites para que todos saibam antes. O Hex EU+ reconhece a marca [Hex EU+].",
     ),
     (
         "Deletes meetings and their exported Markdown for good. Audio is deleted once the transcript is done.",
@@ -119,17 +119,17 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
         "Остальные исключены после возражения",
     ),
     (
-        "Note: I'm transcribing this meeting locally with HexS. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
-        "Внимание: я локально транскрибирую эту встречу с помощью HexS. Сохраняется только текст, не дольше {}, и никто другой не записывается без согласия всех. Скажите, если вы не согласны.",
+        "Note: I'm transcribing this meeting locally with Hex EU+. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
+        "Внимание: я локально транскрибирую эту встречу с помощью Hex EU+. Сохраняется только текст, не дольше {}, и никто другой не записывается без согласия всех. Скажите, если вы не согласны.",
     ),
     (
-        "I'd like to transcribe this meeting locally with HexS. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
-        "Я хотел бы локально транскрибировать эту встречу с помощью HexS. Сохраняется только текст, не дольше {}. Если вы не согласны, скажите мне заранее или в начале.",
+        "I'd like to transcribe this meeting locally with Hex EU+. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
+        "Я хотел бы локально транскрибировать эту встречу с помощью Hex EU+. Сохраняется только текст, не дольше {}. Если вы не согласны, скажите мне заранее или в начале.",
     ),
     ("Invitation notice", "Уведомление для приглашений"),
     (
-        "Paste it into invitations so everyone knows beforehand. HexS notices the [HexS] marker.",
-        "Вставьте в приглашения, чтобы все знали заранее. HexS распознаёт метку [HexS].",
+        "Paste it into invitations so everyone knows beforehand. Hex EU+ notices the [Hex EU+] marker.",
+        "Вставьте в приглашения, чтобы все знали заранее. Hex EU+ распознаёт метку [Hex EU+].",
     ),
     (
         "Deletes meetings and their exported Markdown for good. Audio is deleted once the transcript is done.",
@@ -157,17 +157,17 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
         "Tiltakozás után a többiek kihagyva",
     ),
     (
-        "Note: I'm transcribing this meeting locally with HexS. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
-        "Megjegyzés: ezt a megbeszélést helyben átírom a HexS-szel. Csak a szöveg marad meg, legfeljebb {}, és senki mást nem rögzítek, hacsak mindenki bele nem egyezik. Szólj, ha nem értesz egyet.",
+        "Note: I'm transcribing this meeting locally with Hex EU+. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
+        "Megjegyzés: ezt a megbeszélést helyben átírom a Hex EU+-szal. Csak a szöveg marad meg, legfeljebb {}, és senki mást nem rögzítek, hacsak mindenki bele nem egyezik. Szólj, ha nem értesz egyet.",
     ),
     (
-        "I'd like to transcribe this meeting locally with HexS. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
-        "Szeretném ezt a megbeszélést helyben átírni a HexS-szel. Csak a szöveg marad meg, legfeljebb {}. Ha nem értesz egyet, szólj előtte vagy az elején.",
+        "I'd like to transcribe this meeting locally with Hex EU+. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
+        "Szeretném ezt a megbeszélést helyben átírni a Hex EU+-szal. Csak a szöveg marad meg, legfeljebb {}. Ha nem értesz egyet, szólj előtte vagy az elején.",
     ),
     ("Invitation notice", "Értesítés meghívókhoz"),
     (
-        "Paste it into invitations so everyone knows beforehand. HexS notices the [HexS] marker.",
-        "Illeszd be a meghívókba, hogy mindenki előre tudjon róla. A HexS felismeri a [HexS] jelölést.",
+        "Paste it into invitations so everyone knows beforehand. Hex EU+ notices the [Hex EU+] marker.",
+        "Illeszd be a meghívókba, hogy mindenki előre tudjon róla. A Hex EU+ felismeri a [Hex EU+] jelölést.",
     ),
     (
         "Deletes meetings and their exported Markdown for good. Audio is deleted once the transcript is done.",
@@ -195,17 +195,17 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
         "İtirazdan sonra diğerleri dışarıda",
     ),
     (
-        "Note: I'm transcribing this meeting locally with HexS. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
-        "Not: Bu toplantıyı HexS ile yerel olarak yazıya döküyorum. Yalnızca metin saklanır, en fazla {}, ve herkes kabul etmedikçe başka kimse kaydedilmez. Kabul etmiyorsan lütfen söyle.",
+        "Note: I'm transcribing this meeting locally with Hex EU+. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
+        "Not: Bu toplantıyı Hex EU+ ile yerel olarak yazıya döküyorum. Yalnızca metin saklanır, en fazla {}, ve herkes kabul etmedikçe başka kimse kaydedilmez. Kabul etmiyorsan lütfen söyle.",
     ),
     (
-        "I'd like to transcribe this meeting locally with HexS. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
-        "Bu toplantıyı HexS ile yerel olarak yazıya dökmek istiyorum. Yalnızca metin saklanır, en fazla {}. Kabul etmiyorsan lütfen önceden veya başta söyle.",
+        "I'd like to transcribe this meeting locally with Hex EU+. Only the text is kept, for {} at most. If you don't agree, please tell me before or at the start.",
+        "Bu toplantıyı Hex EU+ ile yerel olarak yazıya dökmek istiyorum. Yalnızca metin saklanır, en fazla {}. Kabul etmiyorsan lütfen önceden veya başta söyle.",
     ),
     ("Invitation notice", "Davet bildirimi"),
     (
-        "Paste it into invitations so everyone knows beforehand. HexS notices the [HexS] marker.",
-        "Herkes önceden bilsin diye davetlere yapıştır. HexS [HexS] işaretini tanır.",
+        "Paste it into invitations so everyone knows beforehand. Hex EU+ notices the [Hex EU+] marker.",
+        "Herkes önceden bilsin diye davetlere yapıştır. Hex EU+ [Hex EU+] işaretini tanır.",
     ),
     (
         "Deletes meetings and their exported Markdown for good. Audio is deleted once the transcript is done.",

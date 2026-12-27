@@ -1,4 +1,4 @@
-//! HexS builds without the `updater` Cargo feature: no worker, no manifest,
+//! Hex EU+ builds without the `updater` Cargo feature: no worker, no manifest,
 //! no release notes, and no request to the Anomaly release service. Every
 //! install reports [`DesktopUpdateStatus::Unavailable`], so the window, tray,
 //! and menu bar offer no update control. New versions are built and
@@ -90,7 +90,7 @@ pub(crate) mod notes {
     }
 }
 
-/// HexS never adopts upstream 2.3.1 installs.
+/// Hex EU+ never adopts upstream 2.3.1 installs.
 #[cfg(any(target_os = "linux", target_os = "windows"))]
 pub mod legacy {
     pub fn take_over() -> bool {

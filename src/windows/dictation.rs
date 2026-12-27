@@ -373,7 +373,7 @@ pub fn run(
     // first dictation finds it loaded.
     crate::dictation::cleanup::prepare();
     println!(
-        "Hex is ready on {}. Hold {} to dictate, release to paste; Ctrl-C stops.",
+        "Hex EU+ is ready on {}. Hold {} to dictate, release to paste; Ctrl-C stops.",
         device_label, hotkey_label
     );
 

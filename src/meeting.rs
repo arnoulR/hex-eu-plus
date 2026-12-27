@@ -156,7 +156,7 @@ pub struct MeetingCalendar {
     pub title: String,
     #[serde(default)]
     pub attendees: Vec<String>,
-    /// HexS: its invitation announced the recording beforehand.
+    /// Hex EU+: its invitation announced the recording beforehand.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub announced: bool,
 }
@@ -186,7 +186,7 @@ pub fn toggle_from_shortcut() {
     }
     #[cfg(target_os = "macos")]
     let result = crate::macos_rune::runtime()
-        .ok_or_else(|| "Hex's runtime is not running".to_owned())
+        .ok_or_else(|| "Hex EU+'s runtime is not running".to_owned())
         .and_then(|runtime| runtime.meeting(MeetingRequest::Toggle));
     #[cfg(not(target_os = "macos"))]
     let result = runtime::request(MeetingRequest::Toggle);
@@ -315,11 +315,11 @@ pub struct MeetingManifest {
     /// Settings › Keep audio); the transcript, notes, and Markdown stay.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub audio_removed_at_ms: Option<u64>,
-    /// HexS: who agreed to the other participants being transcribed, and
+    /// Hex EU+: who agreed to the other participants being transcribed, and
     /// any objection, in order (`consent`). Left out while empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub consent: Vec<consent::ConsentEvent>,
-    /// HexS recorded this meeting behind its consent gate, so its export
+    /// Hex EU+ recorded this meeting behind its consent gate, so its export
     /// names the consent record, empty or not.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub consent_gated: bool,
@@ -489,7 +489,7 @@ pub fn record(
     updates: Option<SyncSender<RecordingUpdate>>,
 ) -> Result<MeetingManifest> {
     if crate::desktop::process_exit::quitting() {
-        return Err(eyre!("Hex is quitting"));
+        return Err(eyre!("Hex EU+ is quitting"));
     }
     let (_, transcription_selection) = crate::app_settings::transcription_selection();
     let transcription_model = crate::transcription::models::validate(&transcription_selection)?;
@@ -511,7 +511,7 @@ pub fn record(
     if crate::desktop::process_exit::quitting() {
         drop(_active);
         recovery::discard_refused_start(&meeting_dir);
-        return Err(eyre!("Hex is quitting"));
+        return Err(eyre!("Hex EU+ is quitting"));
     }
     // Held until this recording returns: a quit or a restart to update can
     // see it and wait for the audio to be finalised.
@@ -695,7 +695,7 @@ pub fn record(
         manifest.system = stats.system;
         manifest.microphone = stats.microphone;
         manifest.microphone.warning = microphone_warnings.persisted();
-        // HexS: keep who agreed, and after an objection drop what the call's
+        // Hex EU+: keep who agreed, and after an objection drop what the call's
         // track held before it, so the final pass hears none of the others.
         manifest.consent = consent::take_events();
         manifest.consent_gated = true;
@@ -720,7 +720,7 @@ pub fn record(
             write_manifest(&meeting_dir, &manifest)?;
             tracing::info!(
                 meeting = manifest.id,
-                "Hex quit while recording; the transcript finishes at the next launch"
+                "Hex EU+ quit while recording; the transcript finishes at the next launch"
             );
             return Ok(manifest);
         }
@@ -761,7 +761,7 @@ pub fn record(
                 tracing::info!(
                     meeting = manifest.id,
                     %error,
-                    "Hex quit during final transcription; the transcript finishes at the next launch"
+                    "Hex EU+ quit during final transcription; the transcript finishes at the next launch"
                 );
                 return Ok(manifest);
             }

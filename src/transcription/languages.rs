@@ -50,7 +50,7 @@ pub const LANGUAGES: &[(&str, &str)] = &[
 /// Settings lists only for a model that declares them (an import), after
 /// [`LANGUAGES`].
 pub(crate) const OTHER_LANGUAGES: &[(&str, &str)] = &[
-    // Listed by Hex for Whisper; HexS offers no model that hears them.
+    // Listed by Hex for Whisper; Hex EU+ offers no model that hears them.
     ("bn", "Bangla"),
     ("no", "Norwegian"),
     ("he", "Hebrew"),

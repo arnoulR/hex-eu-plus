@@ -2,7 +2,7 @@
 //! or Resume (Labs › Pause meeting recordings, #4161), Mute or Unmute the
 //! microphone (Labs › Mute the microphone while recording). Each row shows
 //! only while its lab is on.
-//! HexS adds its consent rows to every recording ([`crate::meeting::consent`]):
+//! Hex EU+ adds its consent rows to every recording ([`crate::meeting::consent`]):
 //! Everyone agreed and Copy notice for the chat until someone confirms, then
 //! Someone objects, and none once someone did.
 
@@ -183,7 +183,7 @@ fn toggle_pause(capsule: &mut Capsule, tx: &mut Tx) {
     capsule.stir(tx);
 }
 
-/// What the capsule says while HexS leaves the others out: until everyone
+/// What the capsule says while Hex EU+ leaves the others out: until everyone
 /// agreed (named as announced when the invitation said so), or after an
 /// objection.
 pub(super) fn consent_notice() -> Option<Notice> {
@@ -212,14 +212,14 @@ fn answer_consent(capsule: &mut Capsule, tx: &mut Tx, consent: OthersConsent) {
     capsule.stir(tx);
 }
 
-/// The note to paste into the call's chat, naming how long HexS keeps the
+/// The note to paste into the call's chat, naming how long Hex EU+ keeps the
 /// text.
 pub(crate) fn chat_notice() -> String {
     let retention = crate::app_settings::meeting_retention()
         .unwrap_or(crate::app_settings::MeetingRetention::DEFAULT)
         .offered();
     tr_fill(
-        "Note: I'm transcribing this meeting locally with HexS. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
+        "Note: I'm transcribing this meeting locally with Hex EU+. Only the text is kept, for {} at most, and nobody else is recorded unless everyone agrees. Please say if you don't.",
         tr(retention.label()),
     )
 }

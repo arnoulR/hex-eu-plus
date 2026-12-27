@@ -1,4 +1,4 @@
-//! HexS: the other participants stay out of a meeting until the person
+//! Hex EU+: the other participants stay out of a meeting until the person
 //! recording confirms that everyone agreed.
 //!
 //! Hex hears the call through the computer's audio, outside the call app, so
@@ -179,13 +179,19 @@ pub(super) fn silence_track(path: &Path) -> Result<()> {
 
 /// The invitation's marker that announces a recording beforehand, as the
 /// copied notice writes it.
-pub const INVITATION_MARKER: &str = "[HexS]";
+pub const INVITATION_MARKER: &str = "[Hex EU+]";
+
+/// The marker from before the app was renamed, still in invitations people
+/// have already sent.
+const FORMER_INVITATION_MARKER: &str = "[HexS]";
 
 /// Whether an invitation's text announces the recording with
-/// [`INVITATION_MARKER`], in any case.
+/// [`INVITATION_MARKER`] or [`FORMER_INVITATION_MARKER`], in any case.
 pub fn announces(text: &str) -> bool {
-    text.to_ascii_lowercase()
-        .contains(&INVITATION_MARKER.to_ascii_lowercase())
+    let text = text.to_ascii_lowercase();
+    [INVITATION_MARKER, FORMER_INVITATION_MARKER]
+        .iter()
+        .any(|marker| text.contains(&marker.to_ascii_lowercase()))
 }
 
 /// Turns the consent gate on for this test process.
@@ -254,8 +260,9 @@ mod tests {
 
     #[test]
     fn an_invitation_announces_the_recording_with_its_marker() {
-        assert!(announces("Agenda\n[HexS] This meeting is transcribed."));
-        assert!(announces("[hexs]"));
-        assert!(!announces("HexS is a tool"));
+        assert!(announces("Agenda\n[Hex EU+] This meeting is transcribed."));
+        assert!(announces("[hex eu+]"));
+        assert!(announces("[HexS] sent before the rename"));
+        assert!(!announces("Hex EU+ is a tool"));
     }
 }

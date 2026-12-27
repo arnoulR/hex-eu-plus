@@ -1304,7 +1304,7 @@ mod tests {
         let mut s = Onboard::new(Flow::FirstRun);
         s.jump_to_try();
         assert_eq!(s.step(), Step::Try);
-        s.practice.text = "Testing live dictation in Hex.".into();
+        s.practice.text = "Testing live dictation in Hex EU+.".into();
         let mut tx = Tx::default();
         s.on_practice_change(&mut tx);
         assert_eq!(s.step(), Step::TryHeard);
@@ -1317,7 +1317,7 @@ mod tests {
         let mut s = Onboard::new(Flow::FirstRun);
         s.granted = true;
         s.jump_to_try();
-        s.practice.text = "Testing live dictation in Hex.".into();
+        s.practice.text = "Testing live dictation in Hex EU+.".into();
         s.on_practice_change(&mut Tx::default());
         s.press_continue();
         assert_eq!(s.step(), Step::Ready);
@@ -1470,7 +1470,7 @@ mod tests {
             .count();
         assert_eq!(
             triumphs, 2,
-            "`With Hex`'s payoff and the game's first score card"
+            "`With Hex EU+`'s payoff and the game's first score card"
         );
     }
 

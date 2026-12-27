@@ -867,7 +867,7 @@ fn audio_goes_once_a_meeting_is_finished() {
             now - 3 * day,
             Some(now - 2 * day),
         ),
-        // Hex's 24-hour cutoff; HexS's audio goes regardless.
+        // Hex's 24-hour cutoff; Hex EU+'s audio goes regardless.
         retention_manifest("edge", MeetingStatus::Complete, now - day, Some(now - day)),
         retention_manifest(
             "interrupted",
@@ -905,7 +905,7 @@ fn audio_goes_once_a_meeting_is_finished() {
     meetings[7].audio_removed_at_ms = Some(now - day / 2);
     let pending = vec!["pending".to_string()];
 
-    // HexS removes every finished meeting's audio once its transcript is
+    // Hex EU+ removes every finished meeting's audio once its transcript is
     // final, however recently it ended; never one that is not Complete, already
     // removed, or pending.
     assert_eq!(finished_with_audio(&meetings, &pending), ["old", "edge"]);
@@ -1146,7 +1146,7 @@ fn imported_meetings_keep_their_flag_and_older_manifests_read_as_recorded() {
 #[test]
 fn retention_expires_meetings_by_when_they_ended_and_skips_active_ones() {
     use crate::app_settings::MeetingRetention;
-    // HexS's shortest choice is a week, so each "day" here is a week.
+    // Hex EU+'s shortest choice is a week, so each "day" here is a week.
     let day = MeetingRetention::Week.max_age_ms().unwrap();
     let now = 100 * day;
     let meetings = [
@@ -1245,7 +1245,7 @@ fn until_one_is_chosen_no_meeting_is_kept_for_good() {
         )
     };
     let meetings = [older, newer];
-    // HexS keeps its meetings 90 days until one is chosen, and an older one
+    // Hex EU+ keeps its meetings 90 days until one is chosen, and an older one
     // copied over from Hex a year: none for good.
     assert!(expired_meetings(&meetings, None, &[], now).is_empty());
     assert_eq!(retention_for(&meetings[0], None), MeetingRetention::Year);
@@ -1273,7 +1273,7 @@ fn expiry_deletes_the_recording_folder_and_its_exported_copies() {
     manifest.notes_export_sha256 = file_sha256(&notes);
     write_manifest(&directory, &manifest).unwrap();
     delete_meeting(&directory, super::retention::remove_for_good).unwrap();
-    // HexS's retention leaves nothing behind, not even in the Trash.
+    // Hex EU+'s retention leaves nothing behind, not even in the Trash.
     assert!(!directory.exists());
     assert!(!export.exists());
     assert!(!notes.exists());

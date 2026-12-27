@@ -573,8 +573,8 @@ pub fn version_mismatch(version: u64) -> ControlError {
     ControlError::new(
         "version-mismatch",
         format!(
-            "this hex speaks control version {version}, but the running Hex speaks \
-             {CONTROL_VERSION}; use the hex inside the running app or restart Hex"
+            "this hex speaks control version {version}, but the running Hex EU+ speaks \
+             {CONTROL_VERSION}; use the hex inside the running app or restart Hex EU+"
         ),
     )
 }
@@ -868,7 +868,7 @@ pub fn model_infos(
             streams: false,
             vocabulary: readiness::vocabulary_use_label(vocabulary).into(),
             supports_recognition_hints: vocabulary == VocabularyUse::Prompt,
-            source: format!("found: {} (not tested by Hex)", model.source()),
+            source: format!("found: {} (not tested by Hex EU+)", model.source()),
             supports_language_detection: None,
             accepts_language_hint: None,
             realtime: None,
@@ -1106,7 +1106,7 @@ fn model_selection_where(
     let ultra = labs.parakeet_ultra;
     crate::transcription::models::validate_where(&selection, k_quants, ultra).map_err(|error| {
         let supported = if definition.languages.contains(&"*") {
-            "any language code Hex knows (en, de, fr, ja, …)".to_owned()
+            "any language code Hex EU+ knows (en, de, fr, ja, …)".to_owned()
         } else {
             definition.languages.join(", ")
         };
@@ -1876,7 +1876,7 @@ mod tests {
             ControlReply::Transcript {
                 text: "Ship it.".into(),
             },
-            ControlReply::error("busy", "Hex is busy"),
+            ControlReply::error("busy", "Hex EU+ is busy"),
         ] {
             let response = ControlResponse::from(reply);
             let json = serde_json::to_string(&response).unwrap();

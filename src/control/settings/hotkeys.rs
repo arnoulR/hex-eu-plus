@@ -26,7 +26,7 @@ pub(super) fn check_shortcut(
                 crate::control::ControlError::new(
                     "shortcut-in-use",
                     format!(
-                        "{} is already in use by another Hex shortcut",
+                        "{} is already in use by another Hex EU+ shortcut",
                         format_hotkey(binding)
                     ),
                 )

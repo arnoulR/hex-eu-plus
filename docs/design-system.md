@@ -226,7 +226,7 @@ stacks in a column; reserve `ty.mono` for code, paths, and commands only.
 | Panel | 252 wide; header 36; 44 pt rows, radius 8, at inset 6, 2 apart; text rail 16 |
 | Row | 16 pt icon, 8 gap; lead action = `p.strong()` in `text_base`, no rest fill; `p.row_title()` in `text_muted` for the rest; every row fills with `hover` only under the pointer |
 | Title band | `p.strong()` title, `p.tabular(p.meta())` meta 2 below; a 14 pt ↗ trails the title at 0.6, whole on hover; link hover keeps 8 pt clear below |
-| Foot link (open recording) | Under the rows, 2 apart, radius 8: "Open in Hex" in `p.row_title()` `text_muted` on the 16 pt rail with the same ↗, 36 high; once the call has words, their last 3 lines in `p.description()` `text_muted`, anchored to the newest, the oldest fading out (`panel/peek.rs`) |
+| Foot link (open recording) | Under the rows, 2 apart, radius 8: "Open in Hex EU+" in `p.row_title()` `text_muted` on the 16 pt rail with the same ↗, 36 high; once the call has words, their last 3 lines in `p.description()` `text_muted`, anchored to the newest, the oldest fading out (`panel/peek.rs`) |
 | Icon slot (call ended, recording automatically) | 36 pt slot at inset 10 holding the 26 pt app icon (radius 6); the slot carries the state: an 8 pt `danger` dot ringed 2 pt in `bg_base` on the icon's bottom-right corner = recording live, a ring round the icon = ending |
 | Timer | `p.clock()`, 8 pt `status_dot` 6 before it |
 | ✕ | 28 pt box, `CLOSE_SMALL` in a `GhostMuted` icon button, centred on the icon spine (24) in panels and banners alike; destroys only after confirmation |
@@ -279,9 +279,11 @@ missing capability omits the row instead of imitating it.
 
 - Sentence case for every label, button, title, and section label:
   "Open settings", "Stop & transcribe", "Permissions needed". Proper nouns keep
-  their capitals: Hex, OpenCode, Apple Intelligence, Finder, Zoom.
-- One product name: "Hex", in copy, comments, and docs alike. `HEX_*`
-  environment variables are identifiers, not copy.
+  their capitals: Hex EU+, OpenCode, Apple Intelligence, Finder, Zoom.
+- One product name in copy: "Hex EU+". `HEX_*` environment variables,
+  `anomaly.hex.s`, the `hexs` folder, and the `hex` command are identifiers,
+  not copy; "Hex" alone means the upstream app or a device or folder that
+  keeps its name (Hex Microphone, Hex Meetings).
 - Use "…" (one character) for ellipses, for both progress ("Saving…") and for
   buttons that open a further choice ("Choose a file…").
 - Row descriptions are one phrase with no closing period ("Hold to dictate,

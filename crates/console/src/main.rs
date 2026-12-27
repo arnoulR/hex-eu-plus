@@ -33,7 +33,7 @@ fn main() {
     let hex = match std::env::current_exe().map(|path| locate(&path)) {
         Ok(Some(hex)) => hex,
         _ => {
-            eprintln!("hex: couldn't find hex.exe; reinstall Hex from anoma.ly/hex");
+            eprintln!("hex: couldn't find hex.exe; reinstall Hex EU+ from anoma.ly/hex");
             std::process::exit(1);
         }
     };
@@ -94,7 +94,7 @@ fn opens_app(arguments: &[std::ffi::OsString]) -> bool {
 
 #[cfg(not(windows))]
 fn main() {
-    eprintln!("hex-console is Hex's Windows console entry point");
+    eprintln!("hex-console is Hex EU+'s Windows console entry point");
     std::process::exit(2);
 }
 

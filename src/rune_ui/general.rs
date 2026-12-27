@@ -168,7 +168,7 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                 super::model_import::download_failure(ui),
             ) {
                 (Some(_), _) => (
-                    tr("Hex can't listen until the speech model has downloaded").to_string(),
+                    tr("Hex EU+ can't listen until the speech model has downloaded").to_string(),
                     p.muted(),
                 ),
                 (None, Some(error)) => {
@@ -257,7 +257,7 @@ fn configure_shortcuts_row(ui: &Ui, p: Paint) -> Option<El> {
                 "configure-shortcuts",
                 &KEYBOARD,
                 tr("Desktop shortcuts"),
-                Some(tr("Change the keys your desktop gave Hex")),
+                Some(tr("Change the keys your desktop gave Hex EU+")),
                 row_button(
                     p,
                     "configure-shortcuts-control",
@@ -322,7 +322,7 @@ fn pause_browser_rows(ui: &Ui, p: Paint) -> Vec<El> {
             "pause-browser-audio",
             &SPEAKER,
             tr("Screen & System Audio Recording"),
-            Some(tr("Lets Hex hear whether a tab is playing")),
+            Some(tr("Lets Hex EU+ hear whether a tab is playing")),
             permission_control(
                 p,
                 "pause-browser-allow",
@@ -398,7 +398,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     let mac = ui.platform.caps.os == super::platform::Os::Macos;
     let lid_note = |built_in: &str| match default_name {
         Some(name) => tr_named(
-            "{built_in} is off while the lid is closed, so Hex listens to {input}",
+            "{built_in} is off while the lid is closed, so Hex EU+ listens to {input}",
             &[("built_in", built_in), ("input", name)],
         ),
         None => tr_fill("{} is off while the lid is closed", built_in),
@@ -407,7 +407,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         // Linux records through ALSA's default device, which here goes to a
         // sound card directly, so no listed microphone is reached (#3970).
         _ if devices.default_bypasses_sound_server => Some(
-            tr("Hex is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Hex.")
+            tr("Hex EU+ is recording from another sound card, not this microphone. Install pipewire-alsa, then restart Hex EU+.")
                 .to_owned(),
         ),
         Some(_) if saved_off.is_some() => saved_off.map(lid_note),
@@ -420,7 +420,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         }),
         None if devices.default_is_hex_microphone => default_name.map(|name| {
             tr_fill(
-                "Hex Microphone is the system default, so Hex listens to {}",
+                "Hex Microphone is the system default, so Hex EU+ listens to {}",
                 name,
             )
         }),
@@ -431,7 +431,7 @@ fn microphone_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             .zip(default_name)
             .map(|(bluetooth, input)| {
                 tr_named(
-                    "{bluetooth} is Bluetooth, so Hex listens to {input}",
+                    "{bluetooth} is Bluetooth, so Hex EU+ listens to {input}",
                     &[("bluetooth", bluetooth), ("input", input)],
                 )
             }),
@@ -707,7 +707,11 @@ fn launch_at_login_rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
         p,
         "launch-at-login",
         &POWER,
-        v2_copy(rows_v2(ui), tr("Open Hex at login"), tr("Launch at login")),
+        v2_copy(
+            rows_v2(ui),
+            tr("Open Hex EU+ at login"),
+            tr("Launch at login"),
+        ),
         None,
         control,
     );
@@ -735,7 +739,7 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     let vocabulary_note = super::vocabulary::unused_note(ui);
     let vocabulary_note = vocabulary_note
         .as_deref()
-        .or(v2.then(|| tr("Names and terms Hex should spell your way")));
+        .or(v2.then(|| tr("Names and terms Hex EU+ should spell your way")));
     rows.push(
         icon_row(
             p,
@@ -785,7 +789,7 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                 v2_copy(
                     v2,
                     tr("Spells names from the window you're dictating into. Never saved"),
-                    tr("Names in the window you're dictating into help Hex spell them. Never saved"),
+                    tr("Names in the window you're dictating into help Hex EU+ spell them. Never saved"),
                 ),
                 settings.screen_vocabulary,
                 |ui: &mut Ui| {
@@ -805,8 +809,8 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
                 v2_copy(v2, tr("Learn from your fixes"), tr("Learn from corrections")),
                 v2_copy(
                     v2,
-                    tr("When you correct a pasted word, Hex adds it to Vocabulary"),
-                    tr("When you fix a name in text Hex just pasted, Hex adds the corrected spelling to Vocabulary"),
+                    tr("When you correct a pasted word, Hex EU+ adds it to Vocabulary"),
+                    tr("When you fix a name in text Hex EU+ just pasted, Hex EU+ adds the corrected spelling to Vocabulary"),
                 ),
                 settings.learn_from_corrections,
                 |ui: &mut Ui| {
@@ -980,7 +984,7 @@ fn pasting(ui: &Ui, p: Paint) -> Vec<CardRow> {
     }
     if clipboard_note_shown(ui) {
         let copy = tr(
-            "This desktop doesn't let Hex put your clipboard back after a paste. Turn on Labs › Restore clipboard on GNOME to try it.",
+            "This desktop doesn't let Hex EU+ put your clipboard back after a paste. Turn on Labs › Restore clipboard on GNOME to try it.",
         );
         rows.push(note("clipboard-restore-note", copy, p.muted()).into());
     }
@@ -1006,7 +1010,7 @@ pub(super) fn application(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow
                 p,
                 "enable-on-launch",
                 &PLAY,
-                tr("Start listening when Hex opens"),
+                tr("Start listening when Hex EU+ opens"),
                 None,
                 settings.enable_on_launch,
                 |ui: &mut Ui| {
@@ -1024,7 +1028,7 @@ pub(super) fn application(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow
                 "dock-icon",
                 &DOCK,
                 v2_copy(v2, tr("Show in Dock"), tr("Show Dock icon")),
-                v2.then(|| tr("Hex always stays in the menu bar")),
+                v2.then(|| tr("Hex EU+ always stays in the menu bar")),
                 settings.show_dock_icon,
                 |ui: &mut Ui| {
                     let show = !ui.settings.show_dock_icon;
@@ -1272,19 +1276,19 @@ fn speech_engine_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
     #[cfg(target_os = "linux")]
     let vulkan_missing = false;
     let vulkan_note = (ui.live() && vulkan_missing).then(|| {
-        tr("Hex uses the CPU because the graphics driver's Vulkan is missing or too old. Update the GPU driver to use the GPU.")
+        tr("Hex EU+ uses the CPU because the graphics driver's Vulkan is missing or too old. Update the GPU driver to use the GPU.")
             .to_owned()
     });
     // Launched on CPU, Hex loaded no GPU driver (#1253).
     let restart_note = (ui.live() && crate::transcription::local_transcriber::gpu_after_restart())
-        .then(|| tr("Turns on when Hex restarts").to_owned());
+        .then(|| tr("Turns on when Hex EU+ restarts").to_owned());
     // The last two launches crashed starting the GPU. Re-picking Auto or GPU
     // retries, even though the setting may already say GPU (#662).
     let crash_note = (ui.live()
         && device != TranscriptionDevice::Cpu
         && crate::transcription::gpu_health::crash_fallback())
     .then(|| {
-        tr("Hex crashed twice starting the GPU, so speech runs on the CPU. Choose Auto or GPU to try it again.")
+        tr("Hex EU+ crashed twice starting the GPU, so speech runs on the CPU. Choose Auto or GPU to try it again.")
             .to_owned()
     });
     // This process fell back after the GPU ran out of memory (#1984). The
@@ -1295,7 +1299,7 @@ fn speech_engine_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> CardRow {
         .flatten()
         .map(|failure| {
             tr_named(
-                "Hex switched to the CPU because {device} failed during transcription (out of memory). Restart Hex to use the GPU again.",
+                "Hex EU+ switched to the CPU because {device} failed during transcription (out of memory). Restart Hex EU+ to use the GPU again.",
                 &[("device", failure.device.as_str())],
             )
         });

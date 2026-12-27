@@ -20,7 +20,7 @@ export default bench({
   targets: {
     // Each case names the pane its blocks show before and after the runs; a
     // block on another screen (a first-run dialog) is refused, not timed.
-    window: native("hex", { home, viewport: { width: 980, height: 760 }, expect: { title: "Hex" } }),
+    window: native("hex", { home, viewport: { width: 980, height: 760 }, expect: { title: "Hex EU+" } }),
   },
   // Fonts, the GPU and the first frames settle, then each case starts from
   // its pane.

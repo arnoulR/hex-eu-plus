@@ -659,7 +659,7 @@ pub(crate) mod cli {
                     });
                 if !replaceable {
                     return Err(std::io::Error::other(format!(
-                        "{} is not a dangling Hex link",
+                        "{} is not a dangling Hex EU+ link",
                         path.display()
                     )));
                 }
@@ -1254,7 +1254,7 @@ mod tests {
         fn a_link_to_another_hex_build_is_hex_s_own() {
             let root = TempDir::new("other-build");
             let (env, homebrew, _) = environment(&root, "env");
-            let other = fake_hex(&root, "Hex 2.app/Contents/MacOS/hex");
+            let other = fake_hex(&root, "Hex EU+ 2.app/Contents/MacOS/hex");
             link_to(&other, &homebrew);
             assert_eq!(status(&env).state, State::Installed);
             assert_eq!(install(&env).unwrap().state, State::Installed);
@@ -1502,7 +1502,7 @@ mod tests {
         fn a_launch_keeps_a_link_to_another_hex_build() {
             let root = TempDir::new("auto-other-build");
             let (env, homebrew, _) = environment(&root, "env");
-            let other = fake_hex(&root, "Hex Dev.app/Contents/MacOS/hex");
+            let other = fake_hex(&root, "Hex EU+ Dev.app/Contents/MacOS/hex");
             link_to(&other, &homebrew);
             assert_eq!(
                 auto_install(&env, &marker(&env)),

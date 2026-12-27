@@ -50,7 +50,7 @@ pub fn list() -> Result<Vec<MeetingManifest>> {
 /// [`MeetingRetention::DEFAULT`] for meetings recorded since it began, and
 /// older meetings for good.
 ///
-/// HexS keeps no meeting for good: an older meeting (one copied over from
+/// Hex EU+ keeps no meeting for good: an older meeting (one copied over from
 /// Hex) keeps a year, and a saved Hex `forever` acts as a year too.
 pub fn retention_for(
     manifest: &MeetingManifest,
@@ -86,7 +86,7 @@ pub(super) fn readable(
 
 /// Deletes every expired meeting for good: its recording folder, its
 /// exported Markdown, and its notes file, so nothing outlives the retention
-/// (HexS; Hex moved only the folder to the Trash). One that is recording,
+/// (Hex EU+; Hex moved only the folder to the Trash). One that is recording,
 /// transcribing, writing notes, or waiting for its final transcript stays
 /// for a later pass. Returns how many were deleted.
 pub fn expire(chosen: Option<MeetingRetention>) -> Result<usize> {
@@ -131,7 +131,7 @@ pub(super) fn expired_meetings<'a>(
 }
 
 /// Deletes the WAV tracks of every finished meeting for good, keeping its
-/// transcript, notes, summary, and exported Markdown: HexS keeps a meeting's
+/// transcript, notes, summary, and exported Markdown: Hex EU+ keeps a meeting's
 /// audio only until its final transcript is written, whatever Keep audio
 /// said in Hex. One that is not Complete, has a pending or missing final
 /// transcript, is recording, or is writing notes stays for a later pass.
@@ -156,7 +156,7 @@ pub fn expire_audio(_chosen: Option<MeetingRetention>) -> Result<usize> {
 }
 
 /// Deletes the audio of meeting `id` right after its final transcript is
-/// written, so HexS keeps the text alone. Anything that keeps it for now (its
+/// written, so Hex EU+ keeps the text alone. Anything that keeps it for now (its
 /// notes still being written) leaves it to the hourly sweep,
 /// [`expire_audio`].
 pub fn delete_finished_audio(id: &str) {
@@ -187,7 +187,7 @@ pub(super) fn finished_with_audio<'a>(
 }
 
 /// Deletes `path` for good: a folder with everything in it, or a file.
-/// HexS's retention deletes rather than moving to the Trash, where expired
+/// Hex EU+'s retention deletes rather than moving to the Trash, where expired
 /// meetings would otherwise stay until the Trash is emptied.
 pub(super) fn remove_for_good(path: &Path) -> Result<()> {
     if path.is_dir() {

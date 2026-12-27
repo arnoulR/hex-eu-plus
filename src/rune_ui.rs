@@ -260,12 +260,12 @@ fn managed_note() -> &'static str {
 #[cfg(target_os = "macos")]
 fn on_open_url(ui: &mut Ui, link: &str, tx: &mut Tx) {
     let Some(target) = deep_link::parse(link, deep_link::scheme()) else {
-        tracing::warn!("ignored a link opened with Hex");
+        tracing::warn!("ignored a link opened with Hex EU+");
         return;
     };
     match target {
         Ok(target) => deep_link::open(ui, target, tx),
-        Err(why) => tracing::warn!(%why, "ignored a link opened with Hex"),
+        Err(why) => tracing::warn!(%why, "ignored a link opened with Hex EU+"),
     }
     crate::macos_rune::bring_window_forward();
 }
@@ -425,7 +425,7 @@ pub(crate) fn fixed_window() -> rune::WindowOptions {
 
 fn spec() -> AppSpec<Ui> {
     AppSpec {
-        title: "HexS",
+        title: "Hex EU+",
         size: WINDOW_SIZE,
         min_size: Some(MIN_WINDOW_SIZE),
         init: Ui::fixture_base,
