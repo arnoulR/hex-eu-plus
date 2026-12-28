@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn production_builds_are_not_dev_builds_and_dev_local_test_are() {
-        // Stamped stable release (release.yml with channel=stable, or packaged tag):
+        // Stamped stable release (upstream's stable channel, or packaged tag):
         assert!(!is_dev_build_for(
             false,
             false,

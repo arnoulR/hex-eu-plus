@@ -1,35 +1,35 @@
 name: Bug report
-description: Report something that does not work as expected in Hex.
+description: Report something that does not work as expected in Hex EU+.
 body:
   - type: markdown
     attributes:
       value: |
-        Thanks for helping improve Hex. Please search existing issues first.
+        Thanks for helping improve Hex EU+. Please search existing issues first.
         Do not share private dictation, audio recordings, credentials, or full logs.
         Review and redact any diagnostic excerpts or screenshots before attaching them.
-        Diagnoses and proposed fixes are welcome here. We don't accept outside pull
-        requests, but we credit your analysis in the pull request that fixes it.
+        Diagnoses, proposed fixes and pull requests are welcome; see
+        [CONTRIBUTING.md](https://github.com/arnoulR/hex-eu-plus/blob/dev/CONTRIBUTING.md).
   - type: input
     id: version
     attributes:
-      label: Hex version
-      description: Include the commit if you built from source, or the package version for an SDK issue.
-      placeholder: "2.1.13, installed from the signed DMG"
+      label: Hex EU+ version
+      description: The commit you built from (`git rev-parse --short HEAD`), or what `hex --version` prints.
+      placeholder: "3.9.1, built from 07fd66c1"
     validations:
       required: true
   - type: input
     id: platform
     attributes:
       label: Platform
-      description: Which Hex you're reporting on.
-      placeholder: "macOS, Windows, Linux X11, Linux Wayland, iOS, Android, TypeScript SDK, or other"
+      description: Hex EU+ is built and used on macOS. The Windows and Linux code is untested here.
+      placeholder: "macOS"
     validations:
       required: true
   - type: input
     id: environment
     attributes:
       label: System details
-      description: OS version and hardware; on Linux, include your distribution and desktop/compositor.
+      description: macOS version and Mac model.
     validations:
       required: true
   - type: textarea

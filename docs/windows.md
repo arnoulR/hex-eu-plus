@@ -61,8 +61,7 @@ installer needs no administrator rights: it installs for the current user,
 adds Hex to the Start menu, to **Settings › Apps** for uninstalling, and
 `hex` to PATH for terminals, and opens Hex, whose first run downloads a speech
 model. Releases built once
-Anomaly's Azure Artifact Signing is configured are Authenticode-signed
-([windows-signing.md](windows-signing.md)). Until then, and while a new
+Anomaly's Azure Artifact Signing is configured are Authenticode-signed. Until then, and while a new
 publisher builds SmartScreen reputation, SmartScreen may say it protected your
 PC; choose **More info**, then **Run anyway**.
 
@@ -434,15 +433,12 @@ clipboard only when no newer clipboard change supersedes it. A paste waits for
 Shift, Alt, and Windows to come up, at most 2 s unless a dictation shortcut is
 still held.
 `check-windows` builds and tests the optimized MSVC release for x64 and ARM64
-in Release's check and stable channels; pull requests only compile x64. The remaining code
+when run by hand; pull requests only compile x64. The remaining code
 parity slice is the developer-only Meetings surface after the physical matrix
 is green. Shared
 first-run onboarding, complete OpenCode mode rewriting controls, and the bounded
-TypeScript transformation host already ship. Windows releases are built for
-x64 and ARM64 by
-[`release.yml`](../.github/workflows/release.yml) with
-[`scripts/build-windows.sh`](../scripts/build-windows.sh), Authenticode-signed,
-and published to the Anomaly release service with the other platforms
-(`docs/releasing.md`); [`.github/release/install-windows.ps1`](../.github/release/install-windows.ps1)
-installs from its stable manifest. Users install
+TypeScript transformation host already ship. Hex EU+ publishes no Windows
+releases. Upstream builds its own with
+[`scripts/build-windows.sh`](../scripts/build-windows.sh); [`.github/release/install-windows.ps1`](../.github/release/install-windows.ps1)
+installs from upstream's stable manifest. Users install
 with the command under [Install](#install).

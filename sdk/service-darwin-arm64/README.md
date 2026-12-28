@@ -8,11 +8,11 @@ of `@kitlangton/hex`. The public client does not declare this package as a
 dependency. Its platform resolver recognizes this name, but consumers currently
 must supply an explicit helper command to `create()`.
 
-The TypeScript release workflow does not build or insert `bin/hex-service`.
+Nothing builds or inserts `bin/hex-service` yet.
 The separate service-app scripts package the full desktop executable as
 `hex-service`; they do not produce a transcription-only npm payload. The service protocol lives in
 [`docs/specs/local-transcription-service.md`](../../docs/specs/local-transcription-service.md),
-and remaining standalone helper packaging is tracked in [`ROADMAP.md`](../../ROADMAP.md).
+and a standalone helper is not packaged yet.
 
 The service-app packager requires an explicit `HEX_TEAM_ID` and a
 matching Developer ID Application signing identity, using the same validation

@@ -150,6 +150,13 @@ The tools share their queries with `hex meetings`; see
 More docs are in [`docs/`](docs/README.md). Most are written for the original Hex,
 so some describe features or downloads that Hex EU+ doesn't have.
 
+## Feedback and contributing
+
+Found a bug or have an idea? [Open an issue](https://github.com/arnoulR/hex-eu-plus/issues/new/choose),
+in English or German. Pull requests are welcome; start with
+[CONTRIBUTING.md](CONTRIBUTING.md). Report security problems privately, as
+[SECURITY.md](SECURITY.md) describes.
+
 ## Credits
 
 Hex EU+ is built on [Hex](https://github.com/anomalyco/hex) by its authors and

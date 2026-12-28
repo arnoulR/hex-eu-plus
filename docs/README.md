@@ -17,7 +17,7 @@ Start with the document for your task.
 ## Engineering Reference & Contracts
 
 - [`../AGENTS.md`](../AGENTS.md): workflow, repo layout, cross-cutting invariants, and verification commands.
-- [`../ROADMAP.md`](../ROADMAP.md): active validation gates, unshipped work, and deliberate deferrals.
+- [`../CONTRIBUTING.md`](../CONTRIBUTING.md) & [`../SECURITY.md`](../SECURITY.md): how to contribute, and how to report a vulnerability.
 - [`design-system.md`](design-system.md): Rune + `rune-kit` + OpenCode theme tokens, shared UI pieces, copy rules, and `--snap` scenes.
 - [`cli.md`](cli.md): `hex` control CLI and `POST /control` protocol contract.
 - [`transcript-cli.md`](transcript-cli.md): read-only `hex history` and `hex meetings` JSON contracts.
@@ -27,11 +27,8 @@ Start with the document for your task.
 - [`specs/hex-words.md`](specs/hex-words.md): cross-platform `.hexwords` v1 vocabulary and word-replacement file spec.
 - [`perf.md`](perf.md): strobe benchmark harness and isolated desktop benchmark cases.
 - [`downloads.md`](downloads.md): `src/net` TLS, proxy resolution, resumable downloads, and public download URLs.
-- [`releasing.md`](releasing.md): Release and Deploy workflows, security boundary (`.github/release/`), channels, and legacy feeds.
 - [`plans/release-service.md`](plans/release-service.md): Anomaly release service target names, `install.json` receipt, and updater client rules.
-- [`windows-signing.md`](windows-signing.md): Azure Artifact Signing and three-step Inno Setup engine signing for Smart App Control.
-- [`test-builds.md`](test-builds.md): unsigned per-push `Hex Test` artifacts and isolated `hex-test` data root.
 
 ## Releases
 
-`releases/` contains versioned release notes (`docs/releases/<X.Y.Z>.md`) that build `/hex/changelog` and gate stable releases. Preserve published release notes as historical records.
+`releases/` contains upstream Hex's versioned release notes. Keep them as historical records.

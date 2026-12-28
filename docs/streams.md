@@ -5,8 +5,7 @@ loaded dictation model. The app records the microphone (or anything else) and
 pushes 16 kHz mono samples; Hex sends partial text while it listens, one final
 segment per window, and the final text when the app finishes.
 
-This is the API of the planned shared engine service (`ROADMAP.md`, "Shared
-engine service"). Today the running Hex app serves it; later a launchd service
+This is the API of the shared engine service upstream Hex plans. Today the running Hex app serves it; later a launchd service
 (`anomaly.hex.engine`) will serve the same routes and the Hex UI will become
 one more client. Clients written against this document should not need to
 change.

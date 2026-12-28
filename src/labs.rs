@@ -38,7 +38,7 @@ pub use self::group::Group;
 pub use self::place::Place;
 
 /// Where people send feedback on Labs features.
-pub const FEEDBACK_URL: &str = "https://github.com/anomalyco/hex/issues/new";
+pub const FEEDBACK_URL: &str = "https://github.com/arnoulR/hex-eu-plus/issues/new/choose";
 
 /// Who a Labs feature is for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

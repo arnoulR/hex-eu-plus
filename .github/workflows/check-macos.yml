@@ -1,16 +1,8 @@
 name: Check macOS
 
-# The full macOS suite (tests, clippy, app identity, CA roots). It runs where
-# it matters: Release's check and stable channels call it on the candidate
-# commit and publish nothing until it passes, and anyone can run it by hand.
-# Pull requests only compile (compile.yml).
+# The full macOS suite (tests, clippy, app identity, CA roots).
+# Run it by hand on a branch; pull requests only compile (compile.yml).
 on:
-  workflow_call:
-    inputs:
-      sha:
-        description: The commit to test
-        required: true
-        type: string
   workflow_dispatch:
 
 permissions:
@@ -18,14 +10,13 @@ permissions:
 
 jobs:
   test:
-    runs-on: blacksmith-6vcpu-macos-26
-    timeout-minutes: 60
+    runs-on: macos-26
+    timeout-minutes: 120
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
