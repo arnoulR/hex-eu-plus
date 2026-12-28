@@ -485,7 +485,7 @@ mod tests {
             .1(&mut ui);
         let text = TextSystem::new(rune_theme_opencode::FONTS, rune_theme_opencode::FAMILIES);
         // Narrow enough that the chips overflow into More.
-        let mut rt = offscreen::runtime(ui, view, (700.0, 560.0), Env::new(true, 2.0), text);
+        let mut rt = offscreen::runtime(ui, view, (560.0, 560.0), Env::new(true, 2.0), text);
         settle(&mut rt);
         assert!(rt.find("chip-more").is_some());
         assert!(rt.find("chip-models").is_none());
@@ -526,7 +526,7 @@ mod tests {
                     rt.set_native_titlebar_band(28.0);
                     settle(&mut rt);
                     if from_link {
-                        let target = deep_link::parse("hex://labs?search=spoken%20symbols", "hex")
+                        let target = deep_link::parse("hex://labs?search=stop%20phrase", "hex")
                             .unwrap()
                             .unwrap();
                         rt.update(|ui, tx| deep_link::open(ui, target, tx));
@@ -537,14 +537,14 @@ mod tests {
                     rt.pointer_up(x, y);
                     if !from_link {
                         rt.key(KeyEvent {
-                            key: Key::Text("spoken symbols".into()),
+                            key: Key::Text("stop phrase".into()),
                             mods: Mods::default(),
                         });
                     }
                     settle(&mut rt);
-                    assert_eq!(rt.state.lab_store.search.text, "spoken symbols");
-                    assert!(rt.find("lab-card-spoken-symbols").is_some());
-                    assert!(rt.find("lab-card-mouse-shortcuts").is_none());
+                    assert_eq!(rt.state.lab_store.search.text, "stop phrase");
+                    assert!(rt.find("lab-card-stop-phrase").is_some());
+                    assert!(rt.find("lab-card-middle-mouse-dictation").is_none());
                     let button = rt
                         .elements()
                         .into_iter()
@@ -567,7 +567,7 @@ mod tests {
                         rt.state.lab_store.search.text.is_empty(),
                         "clear at y={y}, dark={dark}, link={from_link}"
                     );
-                    assert!(rt.find("lab-card-mouse-shortcuts").is_some());
+                    assert!(rt.find("lab-card-middle-mouse-dictation").is_some());
                     assert!(rt.state.lab_store.search.focused);
                     rt.key(KeyEvent {
                         key: Key::Text("mouse".into()),
@@ -575,8 +575,8 @@ mod tests {
                     });
                     settle(&mut rt);
                     assert_eq!(rt.state.lab_store.search.text, "mouse");
-                    assert!(rt.find("lab-card-spoken-symbols").is_none());
-                    assert!(rt.find("lab-card-mouse-shortcuts").is_some());
+                    assert!(rt.find("lab-card-stop-phrase").is_none());
+                    assert!(rt.find("lab-card-middle-mouse-dictation").is_some());
                 }
             }
         }

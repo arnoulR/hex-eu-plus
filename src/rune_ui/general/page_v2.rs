@@ -29,8 +29,11 @@ const GROUPS: &[(&str, &[&str])] = &[
             "cancel-shortcut",
             "second-dictation-shortcut",
             "model-switch",
-            "extra-shortcut",
-            "more-dictation-shortcut",
+            "extra-dictation",
+            "add-shortcut",
+            "tap-or-hold",
+            "cancel-any-mode",
+            "caps-lock",
             "terminal-paste-shortcut",
             "configure-shortcuts",
             "paste-last",
@@ -58,6 +61,7 @@ const GROUPS: &[(&str, &[&str])] = &[
             "my-languages",
             "your-languages",
             "transcription",
+            "unload-idle",
             "speech-engine",
             "input-source",
         ],
@@ -70,6 +74,8 @@ const GROUPS: &[(&str, &[&str])] = &[
         "while-dictating",
         &[
             "indicator",
+            "indicator-style",
+            "hud-height",
             "indicator-timer",
             "indicator-live-text",
             "sound-set",
@@ -78,13 +84,27 @@ const GROUPS: &[(&str, &[&str])] = &[
             "pause-browser",
         ],
     ),
-    ("history", &["history-"]),
+    (
+        "history",
+        &[
+            "history-retention-row",
+            "history-keep-audio",
+            "keep-cancelled-words",
+            "recent-dictations",
+            "copy-dictation-audio",
+            "history-actions",
+            "history-",
+        ],
+    ),
     (
         "app",
         &[
             "launch-at-login",
             "enable-on-launch",
             "dock-icon",
+            "appearance",
+            "hide-menu-bar-icon",
+            "start-in-menu-bar",
             "interface-language",
             "update-channel",
             "terminal-paste",
@@ -157,8 +177,10 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         content = content.child(s::desktop_commands(ui, p));
     }
     let mut all: Vec<CardRow> = basics_rows(ui, p, layer);
+    all.extend(more_shortcuts(ui, p, layer));
     all.extend(audio(ui, p, layer));
     all.extend(dictation(ui, p, layer));
+    all.extend(indicator(ui, p, layer));
     all.extend(pasting(ui, p));
     all.extend(page::history_rows(ui, p, layer));
     all.extend(application(ui, p, layer));
@@ -508,6 +530,12 @@ mod tests {
         assert_eq!(place("vocabulary").0, 3);
         assert_eq!(place("indicator").0, 4);
         assert_eq!(place("history-clear-row").0, 5);
+        assert_eq!(place("copy-dictation-audio").0, 5);
+        assert_eq!(place("add-shortcut").0, 0);
+        assert_eq!(place("caps-lock-light-row").0, 0);
+        assert_eq!(place("unload-idle").0, 2);
+        assert_eq!(place("hud-height-row").0, 4);
+        assert_eq!(place("appearance").0, 6);
         assert_eq!(place("update-channel").0, 6);
         assert_eq!(place("something-new").0, 7);
     }

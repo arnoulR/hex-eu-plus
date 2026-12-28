@@ -1,11 +1,10 @@
-//! Labs › Microphone key alone: the laptop's microphone (dictation) key, taken
+//! The laptop's microphone (dictation) key, taken
 //! at the session tap.
 //!
 //! macOS sends the key as a normal keyDown/keyUp for virtual key code 176 with
 //! SecondaryFn set, but its own Dictation shortcut is a symbolic hot key the
 //! window server matches before the app and before Hex's annotated-session key
-//! tap. This tap sits at the session boundary, where the press still exists,
-//! and exists only while the lab is on.
+//! tap. This tap sits at the session boundary, where the press still exists.
 //!
 //! It passes the key through untouched unless it is one of Hex's shortcuts
 //! (`RuntimeHotkey::matches_key_press`, so modifiers count) or the window is
@@ -184,7 +183,6 @@ pub(super) unsafe extern "C" fn dictation_key_callback(
         .take(
             code,
             down,
-            crate::labs::microphone_key(),
             crate::shortcut_pause::suspended(),
             crate::app_settings::hotkey_capture_active(),
             is_hexs_press(context, code, flags),

@@ -94,7 +94,7 @@ pub(super) fn run_host(
         let status = host.status(snapshot.clone(), session.clone());
         publish_if_changed(&published.status, status);
         let meetings = crate::meeting::runtime::tray_state();
-        // Labs › Copy dictation audio: listed while the lab is on, and
+        // Copy dictation audio: listed while the lab is on, and
         // enabled while a kept recording can be copied. The gate comes
         // first, and this only reads History with a tray, so an off lab
         // costs one atomic read; it joins the rebuild condition so a copy

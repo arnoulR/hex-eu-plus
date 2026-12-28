@@ -254,7 +254,7 @@ fn is_helper_of(child: &str, parent: &str) -> bool {
     child.eq_ignore_ascii_case("msedgewebview2.exe") || child.eq_ignore_ascii_case(parent)
 }
 
-/// Whether an executable can name one app in Labs › Choose meeting audio. A
+/// Whether an executable can name one app in Choose meeting audio. A
 /// WebView2 helper that no host claimed would capture every WebView2 app on
 /// the computer, so it never lists as an app of its own; an attributed
 /// helper is already its host's executable.
@@ -356,7 +356,7 @@ pub(crate) fn application_pid(pid: u32, processes: &[RunningProcess], own_pid: u
 }
 
 /// `pid`'s executable file name, lowercased (such as `ms-teams.exe`), and
-/// its file stem as a display name, for Labs › Choose meeting audio.
+/// its file stem as a display name, for Choose meeting audio.
 pub(crate) fn process_application(pid: u32) -> Option<(String, String)> {
     let path = process_path(pid)?;
     let executable = path.file_name()?.to_string_lossy().to_ascii_lowercase();

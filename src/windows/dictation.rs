@@ -67,7 +67,7 @@ struct Job {
     audio_ms: u64,
     /// The language the model was asked for at submission.
     language: String,
-    /// The clip, kept for History while Labs › Keep recordings is on.
+    /// The clip, kept for History while Keep recordings is on.
     recording: Option<crate::history::Recording>,
     /// The shortcut that started this capture (dictation, raw, terminal
     /// paste, or second dictation).
@@ -108,7 +108,7 @@ struct JobResult {
     /// reads as a plain discard, not a voice prompt that asked for nothing.
     stop_phrase_only: bool,
     /// The text went to the clipboard instead of into a window: the shell was
-    /// in front, or Labs › Copy dictation only is on.
+    /// in front, or Copy dictation only is on.
     copied: bool,
 }
 
@@ -120,16 +120,16 @@ pub struct WindowsDictationConfig {
     pub raw_dictation_hotkey: Option<WindowsHotkey>,
     /// Labs › Terminal paste shortcut, while the lab is on and it is bound.
     pub terminal_paste_hotkey: Option<WindowsHotkey>,
-    /// Labs › Second dictation shortcut, while the lab is on and it is bound.
+    /// Second dictation shortcut, while the lab is on and it is bound.
     pub second_dictation_hotkey: Option<WindowsHotkey>,
     /// Labs › Model switch shortcut, while the lab is on and it is bound.
     pub model_switch_hotkey: Option<WindowsHotkey>,
-    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
+    /// Meeting shortcut, while Meetings and the lab are on and bound.
     pub meeting_hotkey: Option<WindowsHotkey>,
-    /// The cancel shortcut; none in Hold mode without Labs › Cancel in any
+    /// The cancel shortcut; none in Hold mode without Cancel in any
     /// mode.
     pub cancel_hotkey: Option<WindowsHotkey>,
-    /// Labs › Cancel in any mode: the cancel shortcut records in every
+    /// Cancel in any mode: the cancel shortcut records in every
     /// trigger mode, not only in Toggle.
     pub cancel_any_mode: bool,
     pub double_tap_lock: bool,
@@ -232,7 +232,7 @@ pub fn run(
     updates: mpsc::Receiver<Box<crate::app_settings::AppSettings>>,
     shutdown: &AtomicBool,
 ) -> Result<()> {
-    // Labs › Free memory when idle: a launch stays parked until the first
+    // Free memory when idle: a launch stays parked until the first
     // dictation, as after an idle unload.
     let transcriber = if crate::labs::unload_idle().is_some() {
         None
@@ -311,7 +311,6 @@ pub fn run(
         device.clone().unwrap_or_else(|| "System default".into())
     };
     let mut phase = CapturePhase::default();
-    let mut recording_ocr: Option<crate::dictation::ocr_capture::OcrCapture> = None;
     if shutdown.load(Ordering::Relaxed) {
         return Ok(());
     }
@@ -362,7 +361,7 @@ pub fn run(
     // A local API client's dictation, and its transcripts as they finish.
     let mut service = ServiceDictations::default();
     // The client's dictation while it records, shown on the HUD; its marker
-    // leaves it out of a meeting (Labs › Leave dictation out of meetings).
+    // leaves it out of a meeting (Leave dictation out of meetings).
     let mut service_recording: Option<crate::audio::capture_marker::CaptureMarker> = None;
     let (service_results, service_finished) = mpsc::channel::<(u64, Result<String, String>)>();
     events.emit(&VoiceEvent::SessionStarted {
@@ -489,7 +488,6 @@ pub fn run(
             let Some(Finishing {
                 release,
                 context,
-                ocr,
                 print,
                 flavour,
                 by_shortcut,
@@ -512,7 +510,6 @@ pub fn run(
                 flavour,
                 by_shortcut,
                 context,
-                ocr,
                 stop_phrase,
                 return_to,
             )?;
@@ -656,8 +653,6 @@ pub fn run(
                     if deliberate {
                         hotkey.command_capture(Some(flavour));
                     }
-                    recording_ocr =
-                        Some(crate::dictation::ocr_capture::OcrCapture::start_for_capture());
                     if audio_ready && !input.is_recovering() && !input.is_stalled() {
                         capture.start_hotkey_at(
                             occurred_at,
@@ -703,7 +698,6 @@ pub fn run(
                     // Released before the opening microphone produced audio:
                     // nothing was captured, so treat it as a discard.
                     phase.take_pending();
-                    recording_ocr = None;
                     audio_suppressor.restore();
                     release_microphone!();
                     if let Some(print) = print.take() {
@@ -771,7 +765,6 @@ pub fn run(
                             Default::default()
                         },
                         release: ReleaseWait::new(&capture, occurred_at),
-                        ocr: recording_ocr.take().unwrap_or_default(),
                     });
                 }
                 HotkeyAction::Cancel if phase.is_recording() => {
@@ -786,7 +779,6 @@ pub fn run(
                     if active.feedback_started {
                         crate::feedback::play(crate::feedback::Tone::Cancel);
                     }
-                    recording_ocr = None;
                     capture.cancel();
                     if let Some(indicator) = &indicator {
                         indicator.send(crate::rune_hud::HudEvent::Cancelled);
@@ -842,11 +834,10 @@ pub fn run(
             }
             match result.result {
                 // A capture that heard only Labs › Stop phrase's words ends
-                // as any silent one, not as a voice prompt that asked nothing.
+                // as any silent one.
                 Ok(()) if nothing && result.stop_phrase_only => {
                     events.dictation(DictationPhase::Discarded, "")?;
                 }
-                Ok(()) if nothing => events.discarded_voice_prompt()?,
                 Ok(()) => {
                     let text = result.text.unwrap_or_default();
                     if !matches!(result.kind, OutputKind::Repaste) {
@@ -1072,7 +1063,6 @@ pub fn run(
                             .read()
                             .unwrap_or_else(|error| error.into_inner())
                             .reads_page();
-                        recording_ocr = None;
                         match salvage_capture(
                             &mut capture,
                             captured_through,

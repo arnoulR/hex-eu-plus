@@ -35,11 +35,9 @@ mod hexs_meeting_privacy;
 mod hide_unanswered_invites;
 mod history;
 mod history_actions;
-mod horizon_typing;
 mod hud_height;
 mod hungarian;
 mod labs;
-mod local_ocr;
 mod meet_app;
 mod meeting_audio_source;
 mod meeting_events;
@@ -55,14 +53,13 @@ mod meetings;
 mod menu;
 mod middle_mouse;
 mod model_switch;
+mod moved_labs;
 pub(crate) mod numbers;
 mod onboarding;
 mod only_my_languages;
-mod paste_dictation_audio;
 mod paste_inspector;
 mod portuguese;
 mod recording_editor;
-mod rise_and_fall;
 mod routing;
 mod russian;
 mod screenshot_workflow;
@@ -72,10 +69,8 @@ mod settings_rows;
 mod settings_search;
 mod shortcut_picks_mode;
 mod shortcuts;
-mod signature;
 mod sound_alike_vocabulary;
 mod sound_server;
-mod speaker_diarization;
 mod speaker_names;
 mod start_in_menu_bar;
 mod statistics;
@@ -90,7 +85,6 @@ mod translate_lab;
 mod turkish;
 mod vocabulary_spellings;
 mod voice_isolation;
-mod voice_remote;
 mod window_refresh;
 mod windows_proxy_sign_in;
 
@@ -367,7 +361,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         paste_inspector::TRANSLATIONS,
         speaker_names::TRANSLATIONS,
         style::TRANSLATIONS,
-        signature::TRANSLATIONS,
         clipboard_phrase::TRANSLATIONS,
         agents::TRANSLATIONS,
         agent_card::TRANSLATIONS,
@@ -392,13 +385,10 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         meeting_events::TRANSLATIONS,
         meeting_tags::TRANSLATIONS,
         meeting_retranscribe::TRANSLATIONS,
-        rise_and_fall::TRANSLATIONS,
-        voice_remote::TRANSLATIONS,
         window_refresh::TRANSLATIONS,
-        horizon_typing::TRANSLATIONS,
-        paste_dictation_audio::TRANSLATIONS,
         vocabulary_spellings::TRANSLATIONS,
         sound_alike_vocabulary::TRANSLATIONS,
+        moved_labs::TRANSLATIONS,
         only_my_languages::TRANSLATIONS,
         settings_rows::TRANSLATIONS,
         shortcut_picks_mode::TRANSLATIONS,
@@ -406,7 +396,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         compositor_shortcuts::TRANSLATIONS,
         history_actions::TRANSLATIONS,
         start_in_menu_bar::TRANSLATIONS,
-        speaker_diarization::TRANSLATIONS,
         cleanup_language::TRANSLATIONS,
         settings::TRANSLATIONS,
         settings_search::TRANSLATIONS,
@@ -414,7 +403,6 @@ pub(super) fn all_translations() -> impl Iterator<Item = &'static (&'static str,
         toggle_stop_immediately::TRANSLATIONS,
         hide_unanswered_invites::TRANSLATIONS,
         translate_lab::TRANSLATIONS,
-        local_ocr::TRANSLATIONS,
     ];
     TABLES.iter().flat_map(|table| table.iter())
 }
@@ -729,22 +717,19 @@ mod tests {
         include_str!("../rune_ui/find_popover/rank.rs"),
         include_str!("../rune_ui/find_popover/sidebar.rs"),
         include_str!("../rune_ui/history.rs"),
-        include_str!("../rune_ui/history/heatmap.rs"),
-        include_str!("../rune_ui/history/stats.rs"),
         include_str!("../rune_ui/history/selection.rs"),
         include_str!("../rune_ui/hud_lab.rs"),
         include_str!("../rune_ui/labs.rs"),
         include_str!("../rune_ui/labs/group.rs"),
         include_str!("../rune_ui/labs/clipboard_phrase.rs"),
         include_str!("../rune_ui/labs/hud_height.rs"),
-        include_str!("../rune_ui/labs/signature.rs"),
+        include_str!("../rune_ui/labs/moved.rs"),
         include_str!("../rune_ui/labs/store.rs"),
         include_str!("../rune_ui/labs/stop_phrase.rs"),
         include_str!("../rune_ui/labs/translate.rs"),
         include_str!("../rune_ui/translate.rs"),
         include_str!("../rune_ui/translate/view.rs"),
         include_str!("../translate/session.rs"),
-        include_str!("../rune_ui/labs/voice_prompt.rs"),
         include_str!("../rune_ui/linux_host.rs"),
         include_str!("../rune_ui/list_detail.rs"),
         include_str!("../rune_ui/lists.rs"),
@@ -763,8 +748,6 @@ mod tests {
         include_str!("../rune_ui/model_details.rs"),
         include_str!("../rune_ui/model_import.rs"),
         include_str!("../rune_ui/modes.rs"),
-        include_str!("../rune_ui/modes/neutral_voice.rs"),
-        include_str!("../rune_ui/modes/prompt_rewrite.rs"),
         include_str!("../rune_ui/modes/short_rewrite.rs"),
         include_str!("../rune_ui/onboarding_kit/first_run.rs"),
         include_str!("../rune_ui/onboarding_kit/flows.rs"),
@@ -805,7 +788,6 @@ mod tests {
         include_str!("../windows/rune.rs"),
         include_str!("../rune_hud.rs"),
         include_str!("../rune_hud/hover_lock.rs"),
-        include_str!("../voice_remote/hud.rs"),
     ];
 
     /// The string literals passed to `tr`, `tr_fill`, `tr_named`, and

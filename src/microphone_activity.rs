@@ -245,7 +245,7 @@ pub(crate) fn application_running_output(canonical_bundle_id: &str) -> Result<bo
     })
 }
 
-/// One Core Audio process object, as Labs › Choose meeting audio reads it:
+/// One Core Audio process object, as Choose meeting audio reads it:
 /// a meeting's tap names its `object`, and `id` is the app the Meetings
 /// pane lists for it.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -389,7 +389,7 @@ pub(crate) fn output_process_objects() -> Result<Vec<OutputProcess>> {
 }
 
 #[cfg(target_os = "macos")]
-/// The applications playing output now, Hex excluded, for Labs › Choose
+/// The applications playing output now, Hex excluded, for Choose
 /// meeting audio: each canonical bundle id (else its own) and a display
 /// name. A helper process is named as its app, once; only Core Audio's
 /// process metadata is read, never audio.

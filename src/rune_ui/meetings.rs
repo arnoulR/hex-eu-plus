@@ -150,11 +150,11 @@ pub(super) struct Meeting {
     pub(super) twenty_four_hour_clock: String,
     pub(super) duration_ms: u64,
     pub(super) app: Option<String>,
-    /// The user's tags (Labs › Meeting tags).
+    /// The user's tags (Meeting tags).
     pub(super) tags: Vec<String>,
     pub(super) summary: Option<String>,
     pub(super) notes_running: bool,
-    /// Labs › Transcribe meetings again: the run under way, or how the
+    /// Transcribe meetings again: the run under way, or how the
     /// last one failed.
     pub(super) again: Option<crate::meeting::retranscribe::Progress>,
     /// It keeps the transcript the last run replaced, to restore.
@@ -286,7 +286,7 @@ pub(super) struct MeetingsPane {
     pub(super) selected: Option<String>,
     pub(super) renaming: Option<String>,
     pub(super) rename: TextEdit,
-    /// The meeting whose tags are being edited (Labs › Meeting tags).
+    /// The meeting whose tags are being edited (Meeting tags).
     pub(super) tagging: Option<String>,
     /// The tag being typed.
     pub(super) tag_draft: TextEdit,
@@ -347,7 +347,7 @@ impl MeetingsPane {
     }
 
     /// The meetings the list shows: those matching search and, while
-    /// `tags_on` (Labs › Meeting tags), the tag filter.
+    /// `tags_on` (Meeting tags), the tag filter.
     pub(super) fn visible(&self, tags_on: bool) -> Vec<&Meeting> {
         let query = self.search.text.trim().to_lowercase();
         let filter = self.tag_filter.as_deref().filter(|_| tags_on);
@@ -584,7 +584,7 @@ fn search(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         .on_edit(|ui: &mut Ui| &mut ui.meetings.search)
         .build(p.k)
         .key("meetings-search");
-    // Labs › Meeting tags: the tag filter sits beside search.
+    // Meeting tags: the tag filter sits beside search.
     match tags::filter(ui, p, layer) {
         Some(filter) => row()
             .key("meetings-search-row")
@@ -663,7 +663,7 @@ fn recording_action(ui: &Ui, p: Paint) -> El {
     action
 }
 
-/// Labs › Mute the microphone while recording: the recording's own
+/// Mute the microphone while recording: the recording's own
 /// microphone switch beside Stop, only while that lab is on. The call's audio
 /// keeps recording, so the recording never stops for it; the label reads the
 /// switch the controller set, which the recording's own frames pick up.

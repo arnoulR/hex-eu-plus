@@ -8,7 +8,6 @@ pub(crate) enum Modal {
     SoundSets,
     Vocabulary,
     Calls,
-    HistoryStats,
     /// General's Agent setup, from the Control with an agent card.
     AgentSetup,
 }
@@ -29,7 +28,7 @@ pub(crate) enum Menu {
     Variant,
     /// The selected meeting's overflow menu.
     MeetingActions,
-    /// The Recordings list's tag filter (Labs › Meeting tags).
+    /// The Recordings list's tag filter (Meeting tags).
     MeetingTagFilter,
     /// The language a meeting is transcribed again in.
     MeetingAgainLanguage,

@@ -12,9 +12,9 @@ pub(crate) mod settle;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
-pub use macos::{PasteMode, Paster};
+pub(crate) use macos::paste_generation;
 #[cfg(target_os = "macos")]
-pub(crate) use macos::{audio_fits_wav_cap, paste_generation};
+pub use macos::{PasteMode, Paster};
 
 /// Whether a paste must be refused because macOS 27.3 split posting key events
 /// out of Accessibility and this process has not been granted it. Below 27.3

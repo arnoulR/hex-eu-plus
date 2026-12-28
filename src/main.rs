@@ -94,8 +94,6 @@ mod updater;
 #[cfg(not(feature = "updater"))]
 #[path = "updater_off.rs"]
 mod updater;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-mod voice_remote;
 #[cfg(target_os = "windows")]
 mod windows;
 

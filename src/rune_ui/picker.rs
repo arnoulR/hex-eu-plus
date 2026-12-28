@@ -51,7 +51,7 @@ pub(super) struct LanguageFallback {
     pub(super) from: String,
 }
 
-/// How Labs › Sort and filter models orders the cards. Browsing only: it is
+/// How Sort and filter models orders the cards. Browsing only: it is
 /// never saved and never changes the language or the active model.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub(super) enum Sort {
@@ -91,12 +91,12 @@ pub(super) struct Picker {
     pub(super) language: Option<String>,
     /// The models that don't speak the saved language, in the full list.
     pub(super) others_open: bool,
-    /// The card order while Labs › Sort and filter models is on.
+    /// The card order while Sort and filter models is on.
     sort: Sort,
     /// Only models that support the saved language (or detect it, for Auto),
-    /// while Labs › Sort and filter models is on.
+    /// while Sort and filter models is on.
     supported_only: bool,
-    /// Only downloaded models, while Labs › Downloaded models only is on.
+    /// Only downloaded models, while Downloaded models only is on.
     downloaded_only: bool,
     /// The model whose Delete (an import's Remove) is armed.
     pub(super) deletion: Option<TranscriptionModelId>,
@@ -107,7 +107,7 @@ pub(super) struct Picker {
     /// Your own speech models: the file dialog, the import
     /// worker, and the name being edited.
     pub(super) import: super::model_import::ImportState,
-    /// The card whose details are open (Parakeet Ultra's credit and
+    /// The card whose details are open (Orukeet's credit and
     /// published benchmarks).
     pub(super) details: super::model_details::DetailsState,
     /// The installed model in use when the picker opened, listed first; fixed until the picker closes.
@@ -208,21 +208,9 @@ pub(super) fn show(ui: &mut Ui, view: View) {
     ui.picker.clear_deletion();
 }
 
-/// Whether Labs › Sort and filter models is on.
-fn sort_filter_on(ui: &Ui) -> bool {
-    let feature = crate::labs::Feature::PickerSortFilter;
-    feature.shipped() && feature.on(&ui.settings)
-}
-
-/// Whether Labs › Downloaded models only is on.
-fn downloaded_on(ui: &Ui) -> bool {
-    let feature = crate::labs::Feature::PickerDownloaded;
-    feature.shipped() && feature.on(&ui.settings)
-}
-
 /// Whether the full list shows only downloaded models now.
 pub(super) fn downloaded_filter(ui: &Ui) -> bool {
-    downloaded_on(ui) && ui.picker.downloaded_only
+    ui.picker.downloaded_only
 }
 
 /// Whether `model` is downloaded for the picker, as its row's state reads it.
@@ -269,29 +257,20 @@ fn pinned(ui: &Ui) -> Option<TranscriptionModelId> {
     ui.picker.in_use_first
 }
 
-/// The model the full list leads with: [`pinned`], unless Labs › Sort and
-/// filter models sorts by size or name, which keep their exact order.
+/// The model the full list leads with: [`pinned`], unless the list sorts by
+/// size or name, which keep their exact order.
 fn list_first(ui: &Ui) -> Option<TranscriptionModelId> {
-    pinned(ui).filter(|_| !sort_filter_on(ui) || ui.picker.sort == Sort::Recommended)
+    pinned(ui).filter(|_| ui.picker.sort == Sort::Recommended)
 }
 
-/// Whether Labs › Model test details is on.
-pub(super) fn benchmark_details_on(ui: &Ui) -> bool {
-    let feature = crate::labs::Feature::BenchmarkDetails;
-    feature.shipped() && feature.on(&ui.settings)
-}
-
-/// The badge a card shows. With Model test details on, "Most accurate" stays
-/// only when its figure is comparable with the other recommendations'.
+/// The badge a card shows. "Most accurate" stays only when its figure is comparable with the other recommendations'.
 pub(super) fn shown_recommendation(
     recommendation: Option<Recommendation>,
     model: &ModelDefinition,
     language: &str,
-    details: bool,
 ) -> Option<Recommendation> {
     recommendation.filter(|recommendation| {
-        !details
-            || *recommendation != Recommendation::MostAccurate
+        *recommendation != Recommendation::MostAccurate
             || transcription_models::most_accurate_is_comparable(model, language)
     })
 }
@@ -375,15 +354,9 @@ fn arranged(language: &str, sort: Sort, supported_only: bool) -> Vec<PickerModel
     models
 }
 
-/// The cards the picker shows: the catalog's order, or with the Lab on its
-/// sort and language toggle.
+/// The cards the picker shows, in the chosen order and through its toggles.
 fn shown_models(ui: &Ui, language: &str) -> Vec<PickerModel> {
-    let mut models = if sort_filter_on(ui) {
-        arranged(language, ui.picker.sort, ui.picker.supported_only)
-    } else {
-        transcription_models::picker_models(language)
-    };
-    // Labs › Downloaded models only.
+    let mut models = arranged(language, ui.picker.sort, ui.picker.supported_only);
     if downloaded_filter(ui) {
         models.retain(|(model, _)| is_downloaded(ui, model, language));
     }
@@ -706,15 +679,9 @@ pub(super) fn modal(ui: &Ui, p: Paint) -> Vec<El> {
             }
             header = header.child(super::model_import::add_button(ui, p));
             let mut all = col().key("all");
-            if sort_filter_on(ui) {
-                all = all.child(sort_filter_row(ui, p, &language));
-            }
-            if downloaded_on(ui) {
-                all = all.child(downloaded_row(ui, p, &language));
-            }
-            if (sort_filter_on(ui) || downloaded_on(ui))
-                && let Some(note) = hidden_note(ui, p, &shown, &language)
-            {
+            all = all.child(sort_filter_row(ui, p, &language));
+            all = all.child(downloaded_row(ui, p, &language));
+            if let Some(note) = hidden_note(ui, p, &shown, &language) {
                 all = all.child(note);
             }
             all.child(list::body(ui, p, &entries, &language))
@@ -793,7 +760,7 @@ pub(super) fn preparation(ui: &Ui, model: &ModelDefinition) -> Option<(String, O
     })
 }
 
-/// Labs › Sort and filter models' row under the header: the sort and the
+/// Sort and filter models' row under the header: the sort and the
 /// saved-language toggle. Neither saves anything.
 fn sort_filter_row(ui: &Ui, p: Paint, language: &str) -> El {
     let labels = [tr("By recommendation"), tr("By size"), tr("By name")];
@@ -844,7 +811,7 @@ fn sort_filter_row(ui: &Ui, p: Paint, language: &str) -> El {
         .child(toggle)
 }
 
-/// Labs › Downloaded models only's row under the header: what the
+/// Downloaded models only's row under the header: what the
 /// downloaded models take on disk and the toggle. It saves nothing.
 fn downloaded_row(ui: &Ui, p: Paint, language: &str) -> El {
     let total = downloaded_total(
@@ -945,24 +912,6 @@ fn hidden_note(ui: &Ui, p: Paint, shown: &[PickerModel], language: &str) -> Opti
         ));
     }
     Some(note)
-}
-
-/// Parakeet Ultra's card first with its details and benchmark table open
-/// (Maltese saved, sorted by name, only models for Maltese). It lists Ultra
-/// only where Labs › Parakeet Ultra is on in the saved settings.
-pub(super) fn parakeet_ultra_fixture(ui: &mut Ui) {
-    ui.settings.labs.parakeet_ultra = true;
-    ui.settings.labs.picker_sort_filter = true;
-    ui.settings.transcription = TranscriptionSelection {
-        model: TranscriptionModelId::ParakeetV3,
-        language: "mt".into(),
-    };
-    ui.open_modal(Modal::Picker);
-    ui.picker.view = View::All;
-    ui.picker.sort = Sort::Name;
-    ui.picker.supported_only = true;
-    ui.picker.details =
-        super::model_details::DetailsState::open_with_table(TranscriptionModelId::ParakeetUltra);
 }
 
 /// The picker open with English and Parakeet saved; `downloading` shows a
@@ -1113,29 +1062,15 @@ mod tests {
     }
 
     #[test]
-    fn most_accurate_needs_comparable_figures_only_with_benchmark_details() {
+    fn most_accurate_needs_comparable_figures() {
         let cohere = transcription_models::definition(TranscriptionModelId::CohereTranscribe);
         let badge = Some(Recommendation::MostAccurate);
-        assert_eq!(shown_recommendation(badge, &cohere, "en", false), badge);
-        assert_eq!(shown_recommendation(badge, &cohere, "en", true), None);
+        assert_eq!(shown_recommendation(badge, &cohere, "en"), None);
         let recommended = Some(Recommendation::Recommended);
         assert_eq!(
-            shown_recommendation(recommended, &cohere, "el", true),
+            shown_recommendation(recommended, &cohere, "el"),
             recommended
         );
-    }
-
-    #[test]
-    fn benchmark_details_are_off_by_default() {
-        let ui = Ui::with(
-            AppSettings::default(),
-            super::super::Service::Fixture(Vec::new()),
-        );
-        assert!(!benchmark_details_on(&ui));
-        let mut settings = AppSettings::default();
-        settings.labs.benchmark_details = true;
-        let ui = Ui::with(settings, super::super::Service::Fixture(Vec::new()));
-        assert!(benchmark_details_on(&ui));
     }
 
     fn ui_with_installed_model() -> Ui {
@@ -1156,7 +1091,6 @@ mod tests {
         ui.settings.transcription.model = TranscriptionModelId::WhisperLargeV3Turbo;
         assert_eq!(pinned(&ui), Some(saved));
         // By size and by name keep their exact order.
-        ui.settings.labs.picker_sort_filter = true;
         ui.picker.sort = Sort::Size;
         assert_eq!(list_first(&ui), None);
         assert_eq!(pinned(&ui), Some(saved));
@@ -1176,10 +1110,11 @@ mod tests {
         assert_eq!(pinned(&ui), None);
     }
 
-    fn ui_with_downloaded(on: bool) -> Ui {
-        let mut settings = AppSettings::default();
-        settings.labs.picker_downloaded = on;
-        let mut ui = Ui::with(settings, super::super::Service::Fixture(Vec::new()));
+    fn ui_with_downloaded() -> Ui {
+        let mut ui = Ui::with(
+            AppSettings::default(),
+            super::super::Service::Fixture(Vec::new()),
+        );
         ui.picker.installed = Some(vec![
             TranscriptionModelId::ParakeetUnifiedEnglish,
             TranscriptionModelId::Qwen3Asr06B,
@@ -1189,7 +1124,7 @@ mod tests {
 
     #[test]
     fn only_downloaded_models_keeps_the_installed_ones() {
-        let mut ui = ui_with_downloaded(true);
+        let mut ui = ui_with_downloaded();
         open(&mut ui);
         assert!(!ui.picker.downloaded_only, "the switch starts off");
         let all = shown_models(&ui, "en");
@@ -1247,25 +1182,13 @@ mod tests {
     }
 
     #[test]
-    fn without_downloaded_models_only_the_picker_is_unchanged() {
-        let mut ui = ui_with_downloaded(false);
-        open(&mut ui);
-        let all = shown_models(&ui, "en");
-        // Even a stale switch does nothing while the Lab is off.
-        ui.picker.downloaded_only = true;
-        assert!(!downloaded_filter(&ui));
-        assert_eq!(ids(&shown_models(&ui, "en")), ids(&all));
-        assert_eq!(ids(&all), ids(&transcription_models::picker_models("en")));
-    }
-
-    #[test]
     fn browsing_never_saves_or_asks_for_a_model() {
-        let mut settings = AppSettings::default();
-        settings.labs.picker_sort_filter = true;
-        let mut ui = Ui::with(settings, super::super::Service::Fixture(Vec::new()));
+        let mut ui = Ui::with(
+            AppSettings::default(),
+            super::super::Service::Fixture(Vec::new()),
+        );
         let before = ui.settings.clone();
         open(&mut ui);
-        assert!(sort_filter_on(&ui));
         ui.picker.sort = Sort::Size;
         ui.picker.supported_only = true;
         let _ = shown_models(&ui, &before.transcription.language);

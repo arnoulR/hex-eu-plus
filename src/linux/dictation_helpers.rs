@@ -264,7 +264,6 @@ pub(super) fn reconcile_idle_microphone(
 pub(super) struct Finishing {
     pub(super) release: ReleaseWait,
     pub(super) context: crate::linux::context::PendingContext,
-    pub(super) ocr: crate::dictation::ocr_capture::OcrCapture,
     pub(super) print: Option<PrintReply>,
     pub(super) flavour: crate::dictation::DictationFlavour,
     /// A shortcut, not a `hex dictation` command, started the capture.
@@ -294,7 +293,6 @@ pub(super) fn begin_finishing(
     Finishing {
         release,
         context: Default::default(),
-        ocr: Default::default(),
         print,
         flavour: crate::dictation::DictationFlavour::Normal,
         by_shortcut: false,
@@ -321,13 +319,11 @@ pub(super) fn enter_finishing(
         context: if capture.would_transcribe(released_at) {
             crate::linux::context::begin_capture(
                 !flavour.raw()
-                    && (crate::dictation::modes::uses_page(&settings.dictation_processing)
-                        || settings.labs.voice_prompt),
+                    && crate::dictation::modes::uses_page(&settings.dictation_processing),
             )
         } else {
             Default::default()
         },
-        ocr: Default::default(),
         stop_phrase,
         ..begin_finishing(capture, released_at, print, || {
             suppressor.restore_then(feedback::deferred_stop())

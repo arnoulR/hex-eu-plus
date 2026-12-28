@@ -466,7 +466,7 @@ impl IndicatorModel {
     }
 
     /// Advances `dt` seconds to `now`; a recording starts crisp when
-    /// `crisp_start` is true (Labs › Liquid Glass HUD on macOS), and as
+    /// `crisp_start` is true (Liquid Glass HUD on macOS), and as
     /// stock otherwise.
     pub fn step_with_start(
         &mut self,

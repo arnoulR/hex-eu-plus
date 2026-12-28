@@ -1,4 +1,4 @@
-//! Labs › Pause meeting recordings: the switch that leaves both tracks out of
+//! Pause meeting recordings: the switch that leaves both tracks out of
 //! the recording under way until Resume (#4161).
 //!
 //! A paused recording keeps capturing, and every packet keeps its length, so
@@ -46,7 +46,7 @@ pub(super) fn reconcile_lab(lab: bool) {
 
 /// Whether a packet from `source` goes silent: every source while paused,
 /// the microphone alone while it is left out (muted by hand, or a dictation
-/// under Labs › Leave dictation out of meetings), and the call's audio
+/// under Leave dictation out of meetings), and the call's audio
 /// alone while the other participants are left out (Hex EU+'s consent,
 /// [`super::consent`]).
 pub(super) fn silences(

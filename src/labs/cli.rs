@@ -57,7 +57,7 @@ pub fn run(command: Option<&LabsCommand>) -> Result<()> {
         Some(LabsCommand::On { feature }) => (feature, true),
         Some(LabsCommand::Off { feature }) => (feature, false),
     };
-    if let Some((_, note)) = GRADUATED.iter().find(|(graduated, _)| *graduated == name) {
+    if let Some(note) = gone(name) {
         println!("{note}");
         return Ok(());
     }
@@ -72,9 +72,6 @@ pub fn run(command: Option<&LabsCommand>) -> Result<()> {
         return Err(eyre!(
             "voice-filter stays on while the Hex Microphone driver is installed; uninstall the driver in its pane to turn it off"
         ));
-    }
-    if !on && let Some(why) = feature.off_refusal(&settings) {
-        return Err(eyre!(why));
     }
     let state = if on { "on" } else { "off" };
     // A running Hex saves and applies it at once, as its Labs row would.
@@ -200,7 +197,7 @@ const GRADUATED: [(&str, &str); 45] = [
     ),
     (
         "yearly-stats",
-        "yearly-stats moved: turn on Dictation stats in Settings › Labs, or hex labs on history-stats (it includes the year heatmap and all-time totals now)",
+        "yearly-stats was removed: the Statistics pane shows words, time saved, and apps",
     ),
     (
         "shell-completions",
@@ -320,8 +317,22 @@ const GRADUATED: [(&str, &str); 45] = [
     ),
 ];
 
+/// What to say about a lab that graduated or was removed.
+fn gone(name: &str) -> Option<&'static str> {
+    super::retired::RETIRED
+        .iter()
+        .find(|retired| retired.name == name)
+        .map(|retired| retired.note)
+        .or_else(|| {
+            GRADUATED
+                .iter()
+                .find(|(graduated, _)| *graduated == name)
+                .map(|(_, note)| *note)
+        })
+}
+
 pub(super) fn resolve(name: &str, reaches: impl Fn(Feature) -> bool + Copy) -> Result<Feature> {
-    if let Some((_, note)) = GRADUATED.iter().find(|(graduated, _)| *graduated == name) {
+    if let Some(note) = gone(name) {
         return Err(eyre!("{note}"));
     }
     Feature::from_name(name)
@@ -338,7 +349,8 @@ pub(super) fn resolve(name: &str, reaches: impl Fn(Feature) -> bool + Copy) -> R
 }
 
 fn list(settings: &AppSettings) -> String {
-    let cards = Feature::available;
+    // Features that moved to another pane keep their names here, unlisted.
+    let cards = || Feature::available().filter(|feature| feature.place() == super::Place::Labs);
     let width = cards()
         .map(|feature| feature.name().len())
         .max()

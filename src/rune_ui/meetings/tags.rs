@@ -1,4 +1,4 @@
-//! Labs › Meeting tags in the Meetings pane: a finished recording's tags
+//! Meeting tags in the Meetings pane: a finished recording's tags
 //! under its title, the editor that adds them (suggesting tags used on other
 //! recordings) and removes them, and the Recordings list's tag filter.
 

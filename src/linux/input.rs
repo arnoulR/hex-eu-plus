@@ -224,7 +224,7 @@ pub(crate) const KEY_PRESS: u8 = 2;
 pub(crate) const KEY_RELEASE: u8 = 3;
 const RELEASE_GRACE: Duration = Duration::from_millis(50);
 pub(crate) use crate::dictation::DOUBLE_TAP_WINDOW;
-/// Labs › Tap or hold: a Toggle press held this long is a hold, as macOS's
+/// Tap or hold: a Toggle press held this long is a hold, as macOS's
 /// hold threshold.
 use crate::dictation::MINIMUM_HOLD_DURATION as TAP_OR_HOLD_THRESHOLD;
 /// Desktops that repeat a held shortcut's press (KWin) repeat it sooner
@@ -269,7 +269,7 @@ pub(crate) enum HotkeyEvent {
     /// Labs › Model switch shortcut: swap the dictation model with the saved
     /// other one, while nothing records.
     ModelSwitch,
-    /// Labs › Meeting shortcut: start or stop recording a meeting.
+    /// Meeting shortcut: start or stop recording a meeting.
     Meeting,
 }
 
@@ -317,10 +317,10 @@ pub(crate) struct HotkeyOptions {
     /// Only a double-tap starts recording, which then stays locked.
     pub(crate) double_tap_only: bool,
     pub(crate) toggle: bool,
-    /// Labs › Cancel in any mode: the cancel shortcut records in every
+    /// Cancel in any mode: the cancel shortcut records in every
     /// trigger mode, not only in Toggle.
     pub(crate) cancel_any_mode: bool,
-    /// Labs › Tap or hold, in Toggle mode: a press held at least
+    /// Tap or hold, in Toggle mode: a press held at least
     /// [`TAP_OR_HOLD_THRESHOLD`] finishes its capture when it lifts.
     pub(crate) tap_or_hold: bool,
     pub(crate) paste_last: Option<LinuxHotkey>,
@@ -330,18 +330,18 @@ pub(crate) struct HotkeyOptions {
     pub(crate) typed_text: Option<LinuxHotkey>,
     /// Labs › Terminal paste shortcut, while the lab is on and it is bound.
     pub(crate) terminal_paste: Option<LinuxHotkey>,
-    /// Labs › Second dictation shortcut, while the lab is on and it is bound:
+    /// Second dictation shortcut, while the lab is on and it is bound:
     /// another key that dictates exactly like the dictation shortcut.
     pub(crate) second_dictation: Option<LinuxHotkey>,
     /// Labs › Model switch shortcut, while the lab is on, a model is saved,
     /// and it is bound: one key that swaps the dictation model.
     pub(crate) model_switch: Option<LinuxHotkey>,
-    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
+    /// Meeting shortcut, while Meetings and the lab are on and bound.
     pub(crate) meeting: Option<LinuxHotkey>,
     /// Labs › Compositor shortcuts: Wayland binds through `xx-hotkey-v1`.
     pub(crate) compositor_shortcuts: bool,
     /// Toggle mode's cancel shortcut, which Hex takes only while a
-    /// recording runs; `None` in Hold mode without Labs › Cancel in any
+    /// recording runs; `None` in Hold mode without Cancel in any
     /// mode, which has no cancel.
     pub(crate) cancel: Option<LinuxHotkey>,
 }
@@ -586,7 +586,7 @@ enum Capture {
     Held {
         second_tap: bool,
         /// When the press that started this held capture went down (its
-        /// repeats don't move it), for Labs › Tap or hold.
+        /// repeats don't move it), for Tap or hold.
         since: Instant,
     },
     Locked,
@@ -608,9 +608,9 @@ struct ShortcutState {
     double_tap_only: bool,
     /// Every press acts as the second tap of a double-tap: releasing locks.
     toggle: bool,
-    /// Labs › Tap or hold in Toggle mode: a long press finishes on release.
+    /// Tap or hold in Toggle mode: a long press finishes on release.
     tap_or_hold: bool,
-    /// Toggle mode has a cancel shortcut, or Labs › Cancel in any mode.
+    /// Toggle mode has a cancel shortcut, or Cancel in any mode.
     cancels: bool,
     capture: Capture,
     last_release: Option<Instant>,
@@ -648,7 +648,7 @@ impl ShortcutState {
     }
 
     /// Whether the cancel shortcut is Hex's now: in Toggle mode or with
-    /// Labs › Cancel in any mode, and only while something records, so the
+    /// Cancel in any mode, and only while something records, so the
     /// key stays with every app otherwise.
     fn wants_cancel(&self) -> bool {
         self.cancels && matches!(self.capture, Capture::Held { .. } | Capture::Locked)
@@ -848,7 +848,7 @@ impl ShortcutState {
                         self.last_release = Some(now);
                         None
                     }
-                    // Labs › Tap or hold: a Toggle press held long enough
+                    // Tap or hold: a Toggle press held long enough
                     // dictates only while held, as Hold does.
                     Capture::Held {
                         second_tap: true,
@@ -2398,7 +2398,7 @@ mod tests {
         }
     }
 
-    /// #1144: with Labs › Tap or hold, a held Toggle press dictates until it
+    /// #1144: with Tap or hold, a held Toggle press dictates until it
     /// lifts, and a short tap still locks until the next press.
     #[test]
     fn tap_or_hold_finishes_a_held_press_and_locks_a_tap() {

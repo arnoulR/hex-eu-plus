@@ -26,7 +26,6 @@ pub(crate) mod service;
 pub(crate) mod session;
 pub(crate) mod tray;
 pub(crate) mod typed_text;
-pub(crate) mod window_capture;
 
 use std::path::PathBuf;
 use std::sync::atomic::AtomicBool;

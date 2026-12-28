@@ -8,14 +8,13 @@ use std::time::Duration;
 use rune::{Color, El, Tx, col, el, row, text};
 use rune_kit::{Placement, Select, SelectAppearance};
 
-#[cfg(target_os = "macos")]
-use super::controls::icon_button;
 use super::controls::{
     self, ButtonKind, CardRow, DEVICE_SELECT_WIDTH, KeySize, Paint, card, folding,
     icon_described_row, icon_row, icon_toggle_row, key_tray, keycap, note, pressable_row,
     quiet_button, row_switch, value_button, value_font,
 };
 use super::icons::*;
+use super::labs::moved;
 use super::lists::{PermissionControl, permission_control, slider};
 use super::platform::PlatformRequest;
 use super::settings::{self as s, Capture, Face};
@@ -34,10 +33,10 @@ mod page;
 mod page_v2;
 mod shortcuts;
 
-/// Labs › More dictation shortcuts (macOS): General's extra shortcut rows.
-#[cfg(target_os = "macos")]
+/// General's second and extra dictation shortcuts, and Add shortcut.
 mod extra_shortcuts;
 
+pub(super) use self::extra_shortcuts::{can_add, second_shown};
 pub(super) use self::page::{pane, shows_keep_audio};
 pub(super) use self::page_v2::{rows_v2, search_copy, search_group, v2_copy};
 pub(super) use self::shortcuts::shortcut_rows;
@@ -82,36 +81,17 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             ));
         }
         // Toggle has a cancel shortcut; the other modes have one only while
-        // Labs › Cancel in any mode is on.
+        // Cancel in any mode is on.
         if ui.settings.shortcut_mode == crate::dictation::ShortcutMode::Toggle
             || ui.settings.cancel_in_any_mode()
         {
             let (_, cancel) = page::cancel_rows(ui, p);
             rows.extend(cancel);
         }
-        // Labs › Second dictation shortcut: another key that dictates like
-        // the one above, such as on an external keyboard.
-        if crate::labs::Feature::SecondDictationShortcut.on(&ui.settings) {
-            rows.extend(shortcut_rows(
-                ui,
-                p,
-                "second-dictation-shortcut",
-                &KEYBOARD,
-                tr("Second dictation shortcut"),
-                ShortcutTarget::SecondDictation,
-                None,
-            ));
-        }
         // Labs › Model switch shortcut: one key that swaps dictation to the
         // other speech model and language, and back.
         if crate::labs::Feature::ModelSwitchShortcut.on(&ui.settings) {
             rows.extend(model_switch::rows(ui, p, layer));
-        }
-        // Labs › More dictation shortcuts (macOS): up to four more keys that
-        // each dictate like the one above, each with its own shortcut mode.
-        #[cfg(target_os = "macos")]
-        if crate::labs::Feature::MoreDictationShortcuts.on(&ui.settings) {
-            rows.extend(extra_shortcuts::rows(ui, p, layer));
         }
         // Labs › Terminal paste shortcut (Windows, Linux): another key that
         // dictates like the one above and always pastes with Ctrl+Shift+V.
@@ -223,6 +203,17 @@ fn basics_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     rows
 }
 
+/// Shortcuts' rows: how the dictation shortcut behaves beyond its mode, then
+/// more keys that dictate like it, such as on an external keyboard.
+fn more_shortcuts(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
+    if !ui.records_shortcuts() {
+        return Vec::new();
+    }
+    let mut rows = moved::rows(ui, p, moved::SHORTCUTS, layer);
+    rows.extend(extra_shortcuts::rows(ui, p, layer));
+    rows
+}
+
 /// The selected speech model's download, while it is not installed, so
 /// Hex can't listen yet. Fixtures that name no installed models say nothing,
 /// so their rows never depend on this machine's models.
@@ -232,7 +223,7 @@ pub(super) fn missing_model(ui: &Ui) -> Option<crate::desktop::onboarding::Model
     }
     // A saved import that is missing or changed: Hex listens with a
     // downloaded model in its place, and the row's notice says how to fix it.
-    if ui.settings.transcription.model.is_labs_gated()
+    if ui.settings.transcription.model.is_custom()
         && super::model_import::selection_notice(ui).is_some()
     {
         let fallback = crate::transcription::custom_models::fallback();
@@ -731,7 +722,7 @@ fn launch_at_login_rows(ui: &Ui, p: Paint) -> Vec<CardRow> {
     rows
 }
 
-/// Vocabulary and per-language recognition.
+/// Vocabulary, per-language recognition, and the speech engine.
 fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     let settings = &ui.settings;
     let v2 = rows_v2(ui);
@@ -821,13 +812,22 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             .into(),
         );
     }
+    rows.extend(moved::rows(ui, p, moved::MODELS, layer));
     // macOS runs its models on Metal or Apple's speech engine.
     #[cfg(any(target_os = "linux", target_os = "windows"))]
     if ui.platform.caps.os != super::platform::Os::Macos {
         rows.push(speech_engine_row(ui, p, layer));
     }
-    if v2 {
+    rows
+}
+
+/// The recording indicator: where it sits, how it looks, and what it shows.
+fn indicator(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
+    let settings = &ui.settings;
+    let mut rows = Vec::<CardRow>::new();
+    if rows_v2(ui) {
         rows.push(page_v2::indicator_row(ui, p, layer));
+        rows.extend(moved::rows(ui, p, moved::INDICATOR, layer));
         rows.extend(page_v2::indicator_widget_rows(ui, p));
         return rows;
     }
@@ -855,6 +855,7 @@ fn dictation(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         },
         layer,
     ));
+    rows.extend(moved::rows(ui, p, moved::INDICATOR, layer));
     rows.extend(page_v2::indicator_widget_rows(ui, p));
     rows
 }
@@ -1038,13 +1039,11 @@ pub(super) fn application(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow
             .into(),
         );
     }
+    rows.extend(moved::rows(ui, p, moved::APP, layer));
     let sounds = if settings.sound_effects {
         format!(
             "{} · {:.0}%",
-            tr(settings
-                .sound_theme
-                .playing(crate::labs::Feature::RiseAndFallSounds.on(settings))
-                .name()),
+            tr(settings.sound_theme.name()),
             s::sound_volume(settings) * 100.0
         )
     } else {

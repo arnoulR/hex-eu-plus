@@ -1,4 +1,4 @@
-//! Labs › More dictation shortcuts (macOS): up to four extra dictation
+//! More dictation shortcuts (macOS): up to four extra dictation
 //! shortcuts, each with its own binding and activation mode. Off, the saved
 //! rows stay as they are but no shortcut registers or matches.
 
@@ -21,7 +21,7 @@ pub enum ExtraDictationMode {
     /// Tap to talk hands-free, tap again to paste.
     Tap,
     /// Double-tap to talk hands-free, tap again to paste. Needs a binding
-    /// with a key, or with Labs › Double-tap Option, Command, or Globe, one without
+    /// with a key, or with Double-tap Option, Command, or Globe, one without
     /// a key; otherwise it folds to [`Self::HoldOrDoubleTap`].
     DoubleTap,
 }
@@ -48,8 +48,7 @@ impl ExtraDictationMode {
     }
 
     /// `self`, folded to a mode its binding can trigger: double-tap only
-    /// needs a shortcut with a key or, with `modifiers_allowed` (Labs ›
-    /// Double-tap Option, Command, or Globe), a shortcut without one, as
+    /// needs a shortcut with a key or, with `modifiers_allowed` (Double-tap Option, Command, or Globe), a shortcut without one, as
     /// `normalize_double_tap_settings` folds the dictation shortcut's.
     pub fn for_binding(self, binding: Option<&HotkeyBinding>, modifiers_allowed: bool) -> Self {
         if self == Self::DoubleTap
@@ -72,14 +71,14 @@ pub struct ExtraDictationHotkey {
     pub binding: Option<HotkeyBinding>,
     pub mode: ExtraDictationMode,
     /// The mode (`dictation_processing.modes`'s name) this row's dictations
-    /// use while Labs › Each shortcut picks a mode is on. None matches the app
+    /// use while Each shortcut picks a mode is on. None matches the app
     /// in front, as every row did before the lab.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dictation_mode: Option<String>,
 }
 
 impl AppSettings {
-    /// Row `index`'s binding while it takes effect: macOS, Labs › More
+    /// Row `index`'s binding while it takes effect: macOS, More
     /// dictation shortcuts on, bound, and sharing no key with another active
     /// shortcut. Otherwise Hex registers nothing for it.
     pub fn active_extra_dictation_hotkey(&self, index: usize) -> Option<&HotkeyBinding> {
@@ -104,8 +103,7 @@ impl AppSettings {
             })
     }
 
-    /// Row `index`'s dictation mode name while it takes effect: macOS, Labs ›
-    /// Each shortcut picks a mode on, the row active, and one of the saved
+    /// Row `index`'s dictation mode name while it takes effect: macOS, Each shortcut picks a mode on, the row active, and one of the saved
     /// modes still carrying that name. Otherwise None, which lets the mode
     /// matching the app in front choose, as it did before the lab.
     pub fn extra_dictation_picked_mode(&self, index: usize) -> Option<&str> {
@@ -146,7 +144,7 @@ impl AppSettings {
     }
 }
 
-/// Labs › Each shortcut picks a mode: extra shortcut row `index`'s dictation
+/// Each shortcut picks a mode: extra shortcut row `index`'s dictation
 /// mode from the settings last applied, while the lab is on. None matches the
 /// app in front.
 #[cfg(target_os = "macos")]
@@ -223,7 +221,7 @@ mod tests {
             ExtraDictationMode::DoubleTap.for_binding(None, false),
             ExtraDictationMode::HoldOrDoubleTap
         );
-        // Labs › Double-tap Option, Command, or Globe keeps Double-tap on a shortcut
+        // Double-tap Option, Command, or Globe keeps Double-tap on a shortcut
         // without a key, as it does the dictation shortcut's; an unbound row
         // keeps the choice too, and folds it once it gets a lone modifier
         // with the lab off.
@@ -266,15 +264,7 @@ mod tests {
                 settings.double_tap_modifiers_allowed()
             )
         );
-        // Turning the lab off folds the saved mode; a keyed row keeps its
-        // own.
-        settings.extra_dictation_hotkeys[index].mode = ExtraDictationMode::DoubleTap;
-        settings.labs.double_tap_modifiers = false;
-        settings.normalize_double_tap_settings();
-        assert_eq!(
-            settings.extra_dictation_hotkeys[index].mode,
-            ExtraDictationMode::HoldOrDoubleTap
-        );
+        // A keyed row keeps its own.
         settings.extra_dictation_hotkeys[index].binding = Some(keyed());
         settings.extra_dictation_hotkeys[index].mode = ExtraDictationMode::DoubleTap;
         settings.normalize_double_tap_settings();
@@ -295,10 +285,6 @@ mod tests {
         );
         let index = settings.add_extra_dictation_hotkey().unwrap();
         settings.extra_dictation_hotkeys[index].mode = ExtraDictationMode::DoubleTap;
-        assert_eq!(
-            settings.extra_dictation_mode(index),
-            ExtraDictationMode::HoldOrDoubleTap
-        );
         settings.extra_dictation_hotkeys[index].binding = Some(keyed());
         assert_eq!(
             settings.extra_dictation_mode(index),
@@ -306,7 +292,7 @@ mod tests {
         );
     }
 
-    /// Labs › More dictation shortcuts: a row's binding takes effect only on
+    /// More dictation shortcuts: a row's binding takes effect only on
     /// macOS with the Lab on, never sharing a key with another shortcut, and
     /// the other shortcuts' checks count the active rows (issue 627's rule).
     #[test]
@@ -365,7 +351,7 @@ mod tests {
         }
     }
 
-    /// Labs › Each shortcut picks a mode: a row's saved mode takes effect
+    /// Each shortcut picks a mode: a row's saved mode takes effect
     /// only with the lab on, a bound row, and a mode that still exists; off,
     /// every row matches the app in front as before.
     #[test]
@@ -504,10 +490,10 @@ mod tests {
         );
     }
 
-    /// Loading keeps at most four rows and folds each row's mode to one its
-    /// binding can trigger.
+    /// Loading keeps at most four rows, and a lone modifier keeps Double-tap
+    /// where the OS can tell it.
     #[test]
-    fn loading_truncates_and_folds_the_rows() {
+    fn loading_truncates_the_rows() {
         let mut settings = AppSettings::default();
         for _ in 0..MAX_EXTRA_DICTATION_SHORTCUTS + 2 {
             settings.extra_dictation_hotkeys.push(ExtraDictationHotkey {
@@ -521,34 +507,16 @@ mod tests {
             settings.extra_dictation_hotkeys.len(),
             MAX_EXTRA_DICTATION_SHORTCUTS
         );
+        let mode = if settings.double_tap_modifiers_allowed() {
+            ExtraDictationMode::DoubleTap
+        } else {
+            ExtraDictationMode::HoldOrDoubleTap
+        };
         assert!(
             settings
                 .extra_dictation_hotkeys
                 .iter()
-                .all(|row| row.mode == ExtraDictationMode::HoldOrDoubleTap)
+                .all(|row| row.mode == mode)
         );
-    }
-
-    /// Turning Labs › Mouse shortcuts off unbinds an extra shortcut on a
-    /// mouse button, as it does the dictation shortcut's; the rows stay.
-    #[test]
-    fn the_mouse_repair_unbinds_extra_mouse_shortcuts() {
-        let mouse = HotkeyBinding {
-            modifiers: HotkeyModifiers::control_option(),
-            key: HotkeyKey::mouse(3),
-        };
-        let mut settings = AppSettings::default();
-        settings.add_extra_dictation_hotkey();
-        settings.extra_dictation_hotkeys[0].binding = Some(mouse.clone());
-        settings.labs.mouse_shortcuts = true;
-        settings.repair_mouse_shortcuts();
-        assert_eq!(
-            settings.extra_dictation_hotkeys[0].binding,
-            Some(mouse.clone())
-        );
-        settings.labs.mouse_shortcuts = false;
-        settings.repair_mouse_shortcuts();
-        assert_eq!(settings.extra_dictation_hotkeys.len(), 1);
-        assert_eq!(settings.extra_dictation_hotkeys[0].binding, None);
     }
 }

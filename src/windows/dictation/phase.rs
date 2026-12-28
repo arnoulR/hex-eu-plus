@@ -32,15 +32,13 @@ pub(super) struct ActiveCapture {
     pub(super) start_tone_played: bool,
     /// Labs › Stop phrase: this capture's detector, fresh for every capture.
     pub(super) stop_phrase: crate::dictation::stop_phrase::Detector,
-    /// Marks the capture until its clip is submitted or cancelled, so Labs ›
-    /// Leave dictation out of meetings silences the meeting's microphone.
+    /// Marks the capture until its clip is submitted or cancelled, so Leave dictation out of meetings silences the meeting's microphone.
     pub(super) marker: CaptureMarker,
 }
 
 /// A release whose capture is still collecting its post-release tail.
 pub(super) struct Finishing {
     pub(super) context: PendingContext,
-    pub(super) ocr: crate::dictation::ocr_capture::OcrCapture,
     pub(super) release: ReleaseWait,
     pub(super) print: Option<PrintReply>,
     pub(super) flavour: DictationFlavour,
@@ -249,7 +247,6 @@ mod tests {
         let capture = DictationCapture::new(16_000);
         phase.enter_finishing(Finishing {
             context: PendingContext::default(),
-            ocr: Default::default(),
             release: ReleaseWait::new(&capture, CaptureInstant::ZERO),
             print: None,
             flavour: active.flavour,
@@ -299,7 +296,6 @@ mod tests {
     fn finishing(window: Option<CaptureWindow>) -> Finishing {
         Finishing {
             context: PendingContext::default(),
-            ocr: Default::default(),
             release: ReleaseWait::new(&DictationCapture::new(16_000), CaptureInstant::ZERO),
             print: None,
             flavour: DictationFlavour::Normal,

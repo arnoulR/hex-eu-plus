@@ -1,4 +1,4 @@
-//! The macOS side of Labs › Caps Lock dictation: the keyboard LED output
+//! The macOS side of Caps Lock dictation: the keyboard LED output
 //! elements, the `IOHIDSystem` Caps Lock lock state, and the one worker
 //! thread that owns both. Detection arrives from the event tap and the raw
 //! HID tracker; no IOKit call runs on either callback thread or the audio

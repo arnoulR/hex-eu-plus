@@ -641,7 +641,6 @@ fn auto_needs_detection_only_from_models_that_take_a_language_hint() {
     // lang_detect metadata does not gate it (Granite's pinned file says 0).
     for model in [
         TranscriptionModelId::ParakeetV3,
-        TranscriptionModelId::ParakeetUltra,
         TranscriptionModelId::Orukeet,
         TranscriptionModelId::FluidSpeechPro,
         TranscriptionModelId::GraniteSpeech5,

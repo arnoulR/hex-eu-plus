@@ -261,8 +261,9 @@ fn settings_of_a_feature_that_is_off_lead_to_turning_it_on() {
 
 /// Typing in a Labs text field that is still waiting to be saved.
 fn make_draft(ui: &mut Ui) {
-    ui.lab_store.signature = TextEdit::new("Sent with Hex EU+".to_owned());
-    ui.lab_store.signature_synced = true;
+    ui.settings.labs.stop_phrase = true;
+    ui.lab_store.stop_phrase = TextEdit::new("send it off now".to_owned());
+    ui.lab_store.stop_phrase_synced = true;
     assert!(ui.drafted() != ui.settings);
 }
 
@@ -336,15 +337,14 @@ fn recorder_and_modal_keep_their_keys() {
 }
 
 #[test]
-fn an_unavailable_shortcut_is_not_a_setting_hit() {
+fn a_shortcut_without_a_row_leads_to_the_row_that_adds_one() {
     let rt = runtime("mac-settings");
     let second = Link::Setting(Pane::General, "second-dictation-shortcut");
     assert!(!entries(&rt.state).iter().any(|e| e.link == second));
-    // People can still find the lab that offers it, without enabling it.
-    assert!(entries(&rt.state).iter().any(|e| e.link
-        == Link::Lab(labs::Lab::Feature(
-            crate::labs::Feature::SecondDictationShortcut
-        ))));
+    assert_eq!(
+        top(&entries(&rt.state), "second shortcut"),
+        Some(Link::Setting(Pane::General, "add-shortcut"))
+    );
 }
 
 /// The sidebar's field, with Labs › New settings window on.

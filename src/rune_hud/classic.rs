@@ -1,4 +1,4 @@
-//! Classic dictation indicator (`Labs › Classic indicator`), restored from
+//! Classic dictation indicator (`Classic indicator`), restored from
 //! `48b588424^` right before `#361`: the 56 × 16 pt warm red recording capsule
 //! with its padded red fill, white core beam, and peak-driven red glow, which
 //! morphs into a 16 × 16 pt blue transcribing / violet post-processing meridian
@@ -211,7 +211,7 @@ impl ClassicModel {
         matches!(self.phase, Phase::Recording)
     }
 
-    /// Hard-clears state when Labs › Classic indicator is switched off.
+    /// Hard-clears state when Classic indicator is switched off.
     pub(crate) fn reset(&mut self) {
         self.capturing = false;
         self.editing = false;
@@ -228,7 +228,7 @@ impl ClassicModel {
     }
 
     /// Picks up an already-running capture or transcription if the user turns
-    /// Labs › Classic indicator on mid-flight.
+    /// Classic indicator on mid-flight.
     pub(crate) fn adopt(&mut self, model: &IndicatorModel, now: Instant, reduce: bool) {
         match model.status() {
             Some("Recording") => {
@@ -649,7 +649,7 @@ impl DotUniforms {
     }
 }
 
-/// Renders one frame of the classic indicator while Labs › Classic indicator is on.
+/// Renders one frame of the classic indicator while Classic indicator is on.
 pub(super) fn render(compositor: &mut HudCompositor, f: &mut Frame<'_, Hud>, target: Target) {
     let reduce = f.rt.reduced_motion();
     let now = Instant::now();

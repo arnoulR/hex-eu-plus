@@ -490,36 +490,18 @@ impl Hud {
             &metrics,
             content,
         );
-        // Labs › Indicator follows mouse takes any shown position, the notch
-        // included; Hidden never reaches here. The pump places a shown HUD on
-        // every frame, so it follows the pointer while it moves.
-        let follow = crate::labs::indicator_follows_mouse().then(|| {
-            let mut content = content;
-            if crate::app_settings::indicator_live_text() {
-                // The words' panel keeps on the screen too.
-                content.plate.0 = content.plate.0.max(f64::from(super::words::PANEL_WIDTH));
-            }
-            hud_placement::near_pointer(&metrics, content, pointer)
-        });
         let bottom = self.position == IndicatorPosition::Bottom;
         let gap = crate::labs::hud_bottom_gap();
-        // Beside the pointer it isn't on an edge; on one, the overlay dock
-        // moves it past the meeting capsules and Annotate's surfaces there.
-        let placed = match follow {
-            Some(placed) => {
-                super::dock::release();
-                placed
-            }
-            None => super::dock::clear(
-                ears.unwrap_or_else(|| {
-                    hud_placement::place(tuning.placement, &metrics, content, bottom, gap)
-                }),
-                &metrics,
-                content,
-                display,
-                || hud_placement::place(Default::default(), &metrics, content, bottom, gap),
-            ),
-        };
+        // The overlay dock moves it past the meeting capsules on its edge.
+        let placed = super::dock::clear(
+            ears.unwrap_or_else(|| {
+                hud_placement::place(tuning.placement, &metrics, content, bottom, gap)
+            }),
+            &metrics,
+            content,
+            display,
+            || hud_placement::place(Default::default(), &metrics, content, bottom, gap),
+        );
         set_live_text(live_text_beside(&placed, &metrics, content, primary_top));
         // `placed` carries the display's absolute coordinates, so moving the
         // pointer to another display changes it (a mirrored set is one

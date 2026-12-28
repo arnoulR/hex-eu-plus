@@ -3,7 +3,7 @@
 //! One `pw-record` per output captures that output's monitor
 //! (`stream.capture.sink`), and the source mixes them, so a call that plays on
 //! a headset or dock instead of the default output is still heard (#1801).
-//! With Labs › Choose meeting audio on, the source instead opens one capture
+//! With Choose meeting audio on, the source instead opens one capture
 //! for the chosen output, or one per running output stream of the chosen app,
 //! and records silence while that source isn't present. An app's captures are
 //! added and removed in place as its streams start and stop, so one that

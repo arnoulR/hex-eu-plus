@@ -377,7 +377,7 @@ pub(super) struct HudLab {
     pub(super) tuning: crate::rune_hud::dot_scope::Tuning,
     pub(super) demo: HudDemo,
     /// The Recording demo acts as if the shortcut is held, so hovering the
-    /// HUD shows Lock -> Submit while Labs › Liquid Glass HUD is on.
+    /// HUD shows Lock -> Submit while Liquid Glass HUD is on.
     pub(super) hold: bool,
 }
 
@@ -621,20 +621,20 @@ pub(super) enum MeetingRequest {
         entries: Vec<crate::meeting::TranscriptEntryKey>,
     },
     /// Leave Hex's microphone out of the recording under way, or put it back
-    /// (macOS; Labs › Mute the microphone while recording).
+    /// (macOS; Mute the microphone while recording).
     SetMicrophoneMuted(bool),
     Rename {
         id: String,
         title: String,
     },
-    /// Replace a finished meeting's tags (Labs › Meeting tags).
+    /// Replace a finished meeting's tags (Meeting tags).
     SetTags {
         id: String,
         tags: Vec<String>,
     },
     Trash(String),
     Summarize(String),
-    /// Labs › Transcribe meetings again: start, cancel, restore, or dismiss.
+    /// Transcribe meetings again: start, cancel, restore, or dismiss.
     Retranscribe(crate::meeting::retranscribe::Request),
     Reveal(crate::meeting::RevealTarget),
     RevealFolder,

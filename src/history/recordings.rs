@@ -1,4 +1,4 @@
-//! Labs › Keep recordings: a dictation saved to History keeps its 16 kHz
+//! Keep recordings: a dictation saved to History keeps its 16 kHz
 //! mono audio as an owner-only 16-bit WAV in `history-audio/<id>.wav`
 //! beside the store, so History can transcribe it again with another model.
 //!
@@ -41,7 +41,7 @@ impl Recording {
         44 + self.0.len() as u64 * 2
     }
 
-    /// A copy of `samples` while Labs › Keep recordings is on; nothing
+    /// A copy of `samples` while Keep recordings is on; nothing
     /// otherwise, so dictation audio is never kept by default. macOS submits
     /// its clip through [`Self::keep_owned`], which takes a copy it already
     /// needed.
@@ -69,7 +69,7 @@ pub fn directory(history: &Path) -> PathBuf {
 }
 
 /// The newest kept recording a person may copy from the menu bar or tray,
-/// if Labs › Copy dictation audio (and Keep recordings) is on and the file
+/// if Copy dictation audio (and Keep recordings) is on and the file
 /// is still there.
 pub fn newest_copyable(history: &super::History) -> Option<PathBuf> {
     crate::labs::copy_dictation_audio()
@@ -87,7 +87,7 @@ pub fn copy_newest(history: Option<&super::History>) -> anyhow::Result<()> {
 }
 
 /// Puts `path` on the clipboard as a file, so a paste into an app that takes
-/// files (a chat, an agent, Finder or Explorer) attaches it (Labs › Copy
+/// files (a chat, an agent, Finder or Explorer) attaches it (Copy
 /// dictation audio). This only copies a WAV Keep recordings already wrote; it
 /// never stores audio itself.
 pub fn copy_to_clipboard(path: &Path) -> anyhow::Result<()> {
@@ -106,7 +106,7 @@ pub(super) fn path(directory: &Path, id: u64) -> PathBuf {
 }
 
 /// Entry `entry`'s recording in `directory` ([`directory`]), when it kept one
-/// and the file is still there. Labs › Keep recordings is the caller's gate.
+/// and the file is still there. Keep recordings is the caller's gate.
 pub fn saved(directory: &Path, entry: &HistoryEntry) -> Option<PathBuf> {
     if !entry.has_recording() {
         return None;
@@ -269,7 +269,6 @@ mod tests {
                 kind: crate::history::HistoryKind::Dictation,
                 raw_text: "hello".into(),
                 final_text: "hello".into(),
-                ocr_prompt: None,
                 application: None,
                 processing: None,
                 audio_ms: 1_000,

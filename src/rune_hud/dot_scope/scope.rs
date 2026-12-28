@@ -15,7 +15,7 @@ const BASE: [f32; 4] = [0.55, 0.42, 0.3, 0.2];
 const SPATIAL: [f32; 4] = [1.4, 2.4, 3.8, 5.6];
 const START_WIDTH: f32 = 30.0;
 const ENTER: f32 = 0.42;
-/// A crisp start's arrival (Labs › Liquid Glass HUD): the capsule is there,
+/// A crisp start's arrival (Liquid Glass HUD): the capsule is there,
 /// sharp and whole, within a few frames.
 const LAND: Spec = Spec::new(0.08, 0.0);
 const WIPE: f32 = 0.3;
@@ -429,7 +429,7 @@ pub struct Scope {
     softness: Spring,
     cool: Spring,
     fail: Spring,
-    /// Whether a recording starts crisp (Labs › Liquid Glass HUD): the
+    /// Whether a recording starts crisp (Liquid Glass HUD): the
     /// capsule lands at once and the field is live from its first frame,
     /// with no sweep to wait for.
     crisp_start: bool,
@@ -581,7 +581,7 @@ impl Scope {
         self.tuning
     }
 
-    /// Makes a recording's start crisp, or stock (Labs › Liquid Glass HUD).
+    /// Makes a recording's start crisp, or stock (Liquid Glass HUD).
     pub fn set_crisp_start(&mut self, crisp: bool) {
         self.crisp_start = crisp;
     }

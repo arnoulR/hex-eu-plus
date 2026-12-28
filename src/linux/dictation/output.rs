@@ -30,8 +30,7 @@ pub(crate) struct DictationOutput {
 pub(super) type Insert<'a> = &'a mut dyn FnMut(&str, InsertPlan) -> Result<InsertResult>;
 
 /// Paste last dictation: reinsert the remembered text (or what a Replace in
-/// History made it), standing alone when it carries the signature line so the
-/// next dictation never joins it.
+/// History made it).
 pub(super) fn paste_last(
     paster: &mut Result<LinuxPaster>,
     history: Option<&crate::history::History>,
@@ -42,7 +41,7 @@ pub(super) fn paste_last(
     paster
         .as_mut()
         .map_err(|error| eyre!("{error:#}"))?
-        .paste_dictation(last.text(), false, last.standalone())
+        .paste_dictation(last.text(), false)
 }
 
 struct LinuxOutputAdapter<'a, 'b> {
@@ -137,7 +136,6 @@ impl DictationOutput {
     pub(super) fn deliver(
         &self,
         raw_text: String,
-        ocr_prompt: Option<String>,
         target: OutputTarget,
         language: &str,
         insert: Option<Insert<'_>>,
@@ -171,8 +169,6 @@ impl DictationOutput {
             target,
             raw_text,
             text: processed.text,
-            ocr_prompt,
-            nothing: processed.nothing,
             application: context.application,
             bundle_name: None,
             processing: processed.observation,
@@ -189,7 +185,6 @@ impl DictationOutput {
             clipboard,
         };
         match deliver(input, self.history.as_ref(), &mut adapter).map_err(|error| eyre!(error))? {
-            DeliveryOutcome::VoicePromptNothing => Ok(String::new()),
             DeliveryOutcome::EmptyOutput => Err(eyre!(EMPTY_PROCESSED_ERROR)),
             DeliveryOutcome::Delivered { text, .. } => Ok(text),
         }

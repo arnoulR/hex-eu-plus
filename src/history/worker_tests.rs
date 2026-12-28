@@ -8,7 +8,6 @@ fn draft(text: &str, audio: bool) -> HistoryDraft {
         kind: HistoryKind::Dictation,
         raw_text: text.into(),
         final_text: text.into(),
-        ocr_prompt: None,
         application: None,
         processing: None,
         audio_ms: 100,
@@ -215,32 +214,6 @@ fn pending_audio_is_bounded_without_dropping_text() {
     for id in [first, new] {
         assert!(history.saved_recording(id).is_some());
     }
-}
-
-#[test]
-fn deferred_usage_seeds_once_and_clear_cancels_the_backlog() {
-    let mut store = store("usage-backlog");
-    let path = store.path.clone();
-    let timestamp = now_ms();
-    store.record(draft("seed words", false), timestamp).unwrap();
-    // Exercise queueing directly, independent of the process-wide Labs toggle.
-    store.defer_saves = true;
-    store.queue_usage(timestamp, 3, 100);
-    store.queue_usage(timestamp, 4, 200);
-    assert!(!store.usage.exists());
-    let history = History::new(store);
-    history.flush();
-    let usage = history.usage();
-    assert_eq!(usage.dictations(), 3);
-    assert_eq!(usage.words(), 9);
-
-    {
-        let mut store = history.store.lock().unwrap();
-        store.queue_usage(timestamp, 5, 300);
-    }
-    history.clear().unwrap();
-    history.flush();
-    assert!(!usage::path(&path).exists());
 }
 
 #[test]

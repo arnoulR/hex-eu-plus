@@ -15,12 +15,8 @@ use crate::dictation::vocabulary::VocabularyEntry;
 mod generation;
 mod processed;
 mod short_rewrite;
-mod voice_prompt;
 
 pub use self::processed::{Processed, ProcessingObservation};
-use self::voice_prompt::voice_prompt_processed;
-#[cfg(test)]
-use self::voice_prompt::{voice_prompt_answer, voice_prompt_fallback, voice_prompt_request};
 
 use self::generation::{
     Request, Response, generate_single_model, post_generation, remaining_generation_deadline,
@@ -32,7 +28,7 @@ const CATALOG_DEADLINE: Duration = Duration::from_secs(10);
 pub use crate::app_settings::DictationPostProcessing as PostProcessingSettings;
 
 /// The processing profile a run records when only the person's
-/// transformations ran, with no mode or voice-prompt rewrite. It is not a
+/// transformations ran, with no mode rewrite. It is not a
 /// mode, so Output time leaves these runs out.
 pub const CUSTOM_TRANSFORMATIONS: &str = "Custom transformations";
 
@@ -110,12 +106,6 @@ pub struct Profile {
     /// The mode's speech model and language while it matches the foreground
     /// app (Labs › Switch model with app).
     speech: Option<crate::app_settings::KeyboardModelChoice>,
-    /// Rewrite this mode's dictations into plain, neutral wording on this Mac
-    /// (Labs › Neutral voice, macOS).
-    neutral_voice: bool,
-    /// Restructure this mode's dictations into a prompt for a coding agent
-    /// on this Mac (Labs › Rewrite as a prompt, macOS).
-    prompt_rewrite: bool,
     /// Dictations under this many words skip the rewrite while Labs › Paste
     /// short dictations fast is on; 0 never skips.
     skip_under_words: u32,
@@ -133,8 +123,6 @@ impl Profile {
             transformations: Vec::new(),
             vocabulary: Vec::new(),
             speech: None,
-            neutral_voice: false,
-            prompt_rewrite: false,
             skip_under_words: 0,
         }
     }
@@ -201,17 +189,14 @@ impl Profile {
         } else {
             &mode.name
         };
-        let mut profile = Self::configured(
+        Self::configured(
             name,
             ReplacementSet::new(&mode.replacements),
             mode.transformations.clone(),
             &mode.post_processing,
         )
         .vocabulary(mode.vocabulary.clone())
-        .speech(mode.speech.clone());
-        profile.neutral_voice = mode.neutral_voice;
-        profile.prompt_rewrite = mode.prompt_rewrite;
-        profile
+        .speech(mode.speech.clone())
     }
 
     /// Builds a runtime profile from persisted settings. A malformed model key
@@ -359,7 +344,7 @@ pub struct Profiles {
     /// Global's corrections, run after speech preparation and before the mode's.
     global: ReplacementSet,
     /// Every saved mode's profile, Global included, by name: what a shortcut
-    /// that picks its mode reads (Labs › Each shortcut picks a mode).
+    /// that picks its mode reads (Each shortcut picks a mode).
     saved: Vec<Profile>,
 }
 
@@ -430,7 +415,7 @@ impl Profiles {
     }
 
     fn select<'a>(&'a self, context: &ContextSnapshot) -> &'a Profile {
-        // Labs › Each shortcut picks a mode: a capture a shortcut started with
+        // Each shortcut picks a mode: a capture a shortcut started with
         // a mode uses it whatever app is in front, and a saved name that is no
         // longer a mode falls back to matching.
         if let Some(picked) = context.mode.as_deref().and_then(|name| self.picked(name)) {
@@ -474,13 +459,7 @@ impl Profiles {
 
     pub fn processes(&self, context: &ContextSnapshot) -> bool {
         let profile = self.select(context);
-        // A cleanup-only or neutral-only dictation still shows the HUD's
-        // processing stage.
-        profile.ai_enabled
-            || !profile.transformations.is_empty()
-            || crate::dictation::apple_cleanup::runs_here()
-            || (profile.neutral_voice && crate::dictation::neutral_voice::runs_here())
-            || (profile.prompt_rewrite && crate::dictation::prompt_rewrite::runs_here())
+        profile.ai_enabled || !profile.transformations.is_empty()
     }
 
     fn corrected(
@@ -497,40 +476,6 @@ impl Profiles {
             .replace(&self.global.replace(&prepared))
     }
 
-    /// Whether processing `transcript` would run a voice prompt request: the
-    /// lab is on, this is heard speech, and the phrase is there after
-    /// preparation and replacements. The `Nothing` outcome asks nothing, so
-    /// it shows no stage either.
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-    pub(crate) fn voice_prompts(
-        &self,
-        transcript: &str,
-        language: &str,
-        context: &ContextSnapshot,
-        source: Source,
-    ) -> bool {
-        use crate::dictation::voice_prompt::Instruction;
-        if source != Source::Dictation {
-            return false;
-        }
-        let Some(phrase) = crate::labs::voice_prompt().then(crate::labs::voice_prompt_phrase)
-        else {
-            return false;
-        };
-        let profile = self.select(context);
-        let corrected = self.corrected(
-            profile,
-            transcript,
-            language,
-            source,
-            DictationLabs::current(),
-        );
-        matches!(
-            crate::dictation::voice_prompt::instruction(&corrected, &phrase),
-            Some(instruction) if !matches!(instruction, Instruction::Nothing)
-        )
-    }
-
     pub fn process_cancellable(
         &self,
         transcript: &str,
@@ -539,35 +484,12 @@ impl Profiles {
         cancelled: &AtomicBool,
         source: Source,
     ) -> Processed {
-        let voice_prompt = crate::labs::voice_prompt().then(crate::labs::voice_prompt_phrase);
-        self.process_cancellable_with(
-            transcript,
-            language,
-            context,
-            cancelled,
-            source,
-            voice_prompt.as_deref(),
-        )
-    }
-
-    /// [`Self::process_cancellable`] with the voice prompt phrase already
-    /// resolved: `None` is Labs › Rewrite by voice off, or locked.
-    fn process_cancellable_with(
-        &self,
-        transcript: &str,
-        language: &str,
-        context: &ContextSnapshot,
-        cancelled: &AtomicBool,
-        source: Source,
-        voice_prompt: Option<&str>,
-    ) -> Processed {
         self.process_cancellable_inner(
             transcript,
             language,
             context,
             cancelled,
             source,
-            voice_prompt,
             true,
             DictationLabs::current(),
         )
@@ -584,14 +506,12 @@ impl Profiles {
         cancelled: &AtomicBool,
         source: Source,
     ) -> Processed {
-        let voice_prompt = crate::labs::voice_prompt().then(crate::labs::voice_prompt_phrase);
         self.process_cancellable_inner(
             transcript,
             language,
             context,
             cancelled,
             source,
-            voice_prompt.as_deref(),
             false,
             DictationLabs::current(),
         )
@@ -605,12 +525,11 @@ impl Profiles {
         context: &ContextSnapshot,
         cancelled: &AtomicBool,
         source: Source,
-        voice_prompt: Option<&str>,
         style_dictation: bool,
         labs: DictationLabs,
     ) -> Processed {
         let profile = self.select(context);
-        // Labs › Spoken formatting, spoken symbols, and filler words only
+        // Spoken formatting, spoken symbols, and filler words only
         // make sense for speech: typed text starts from what is already
         // written and skips them.
         let corrected = self.corrected(profile, transcript, language, source, labs);
@@ -632,41 +551,12 @@ impl Profiles {
             });
         let tech_terms = tech_terms.as_deref();
         // A transcript of numbers alone has nothing to rewrite; a model only
-        // turns it into digits and re-punctuates it (#949). The neutral pass
-        // and Labs › Clean up with Apple Intelligence skip those too.
+        // turns it into digits and re-punctuates it (#949).
         let numbers_only = numbers_only(&corrected);
-        // Labs › Neutral voice replaces both the rewrite and the cleanup for
-        // an opted-in mode, and outranks the voice prompt too, so a privacy
-        // dictation never reaches OpenCode.
-        if let Some(processed) = crate::dictation::neutral_voice::processed(
-            &corrected,
-            numbers_only,
-            cancelled,
-            profile.neutral_voice,
-            source,
-            &profile.transformations,
-        ) {
-            return with_style(processed, style, is_dictation, language, tech_terms);
-        }
-        // Labs › Rewrite by voice: heard speech may carry a spoken instruction
-        // that replaces the mode's rewrite with one request of its own.
-        if source == Source::Dictation
-            && let Some(phrase) = voice_prompt
-            && let Some(instruction) =
-                crate::dictation::voice_prompt::instruction(&corrected, phrase)
-        {
-            return with_style(
-                voice_prompt_processed(profile, &instruction, &corrected, context, cancelled),
-                style,
-                is_dictation,
-                language,
-                tech_terms,
-            );
-        }
         // Labs › Clean up what I say: the tagger takes the ums, repeats, and
-        // spoken corrections out of what was heard, ahead of the Apple
-        // Intelligence pass or the mode's rewrite. Verbatim, numbers alone,
-        // and typed text stay as they are.
+        // spoken corrections out of what was heard, ahead of the
+        // mode's rewrite. Verbatim, numbers alone, and typed text stay as
+        // they are.
         let (corrected, tagged) = if source == Source::Dictation {
             let (cleaned, tagged) = crate::dictation::cleanup::stage(
                 labs.clean_up_what_i_say,
@@ -696,29 +586,6 @@ impl Profiles {
         } else {
             (corrected, None)
         };
-        // Labs › Rewrite as a prompt replaces the cleanup and the rewrite for
-        // an opted-in mode. An accepted prompt keeps its own layout, so the
-        // dictation style leaves it alone.
-        if let Some(outcome) = crate::dictation::prompt_rewrite::run(
-            &corrected,
-            numbers_only,
-            cancelled,
-            profile.prompt_rewrite,
-            source,
-        ) {
-            return with_style(
-                Processed {
-                    text: outcome.text,
-                    nothing: false,
-                    observation: outcome.observation.or(tagged),
-                    transformations: profile.transformations.clone(),
-                },
-                style.filter(|_| !outcome.rewritten),
-                is_dictation,
-                language,
-                tech_terms,
-            );
-        }
         if profile.ai_enabled && numbers_only {
             tracing::info!(
                 profile = profile.name,
@@ -749,20 +616,10 @@ impl Profiles {
             );
         }
         if !profile.ai_enabled || numbers_only || short {
-            // A mode with no OpenCode rewrite leaves the corrections alone
-            // for one on-device pass; a mode that rewrites keeps its model.
-            let (text, observation) = if profile.ai_enabled || source != Source::Dictation {
-                (corrected, None)
-            } else {
-                crate::dictation::apple_cleanup::stage(&corrected, numbers_only, cancelled)
-            };
             return with_style(
                 Processed {
-                    text,
-                    nothing: false,
-                    // One step is recorded: the Apple Intelligence pass when
-                    // it ran, else the tagger's.
-                    observation: observation.or(tagged),
+                    text: corrected,
+                    observation: tagged,
                     transformations: profile.transformations.clone(),
                 },
                 style,
@@ -779,7 +636,6 @@ impl Profiles {
                 &profile.vocabulary,
                 &crate::dictation::vocabulary::entries(),
             ),
-            source,
         );
         let (text, observation) = generate_observed(
             &prompt,
@@ -808,7 +664,6 @@ impl Profiles {
         with_style(
             Processed {
                 text: text.unwrap_or(corrected),
-                nothing: false,
                 observation: Some(observation),
                 transformations: profile.transformations.clone(),
             },
@@ -1325,15 +1180,11 @@ fn prompt(
     transcript: &str,
     context: &ContextSnapshot,
     vocabulary: &[VocabularyEntry],
-    source: Source,
 ) -> String {
     let application = context.application.as_deref().unwrap_or("unknown");
     let host = context.browser_host().unwrap_or("none");
-    let caret = crate::dictation::caret_prompt::for_source(context, source)
-        .map(crate::dictation::caret_prompt::section)
-        .unwrap_or_default();
     format!(
-        "{PROTOCOL_PROMPT}\n\nProfile instructions:\n{}\n\n{}Foreground application: {application}\nBrowser host: {host}\n\n{caret}Raw transcript:\n<transcript>\n{transcript}\n</transcript>",
+        "{PROTOCOL_PROMPT}\n\nProfile instructions:\n{}\n\n{}Foreground application: {application}\nBrowser host: {host}\n\nRaw transcript:\n<transcript>\n{transcript}\n</transcript>",
         profile.prompt,
         vocabulary_lines(vocabulary)
     )
@@ -1509,7 +1360,6 @@ fn generate_with_ranked_candidates(
 mod tests {
     use super::generation::{ResponseData, retryable_generation_error, wait_for_generation_retry};
     use super::*;
-    use crate::dictation::caret_text::CaretText;
     use std::net::TcpListener;
     use std::thread;
 
@@ -1551,7 +1401,6 @@ mod tests {
             window_title: None,
             input_revision: None,
             screen_terms: Vec::new(),
-            caret_text: None,
             bundle_name: None,
             mode: None,
         }
@@ -1750,7 +1599,6 @@ mod tests {
             "This is the current transcript.",
             &context("Slack", None),
             &[],
-            Source::Dictation,
         );
         assert!(prompt.contains("Rewrite freely."));
         assert!(prompt.contains("Foreground application: Slack"));
@@ -1759,7 +1607,7 @@ mod tests {
     }
 
     #[test]
-    fn a_prompt_without_caret_text_is_byte_for_byte_todays_prompt() {
+    fn a_prompt_is_the_protocol_the_mode_and_the_transcript() {
         let expected = [
             PROTOCOL_PROMPT,
             "\n\nProfile instructions:\nRewrite freely.\n\nForeground application: Slack\n\
@@ -1772,83 +1620,8 @@ mod tests {
             "This is the current transcript.",
             &context("Slack", None),
             &[],
-            Source::Dictation,
         );
         assert_eq!(prompt, expected);
-    }
-
-    #[test]
-    fn caret_text_joins_the_prompt_ahead_of_the_transcript() {
-        let mut with_caret = context("Slack", None);
-        with_caret.caret_text = Some(CaretText {
-            before: "We ship on ".into(),
-            selected: "Friday".into(),
-            after: " morning.".into(),
-        });
-        let prompt = prompt(
-            &Profile::new("default", "Rewrite freely."),
-            "we ship on friday morning.",
-            &with_caret,
-            &[],
-            Source::Dictation,
-        );
-        assert!(
-            prompt.contains("<before_cursor>\nWe ship on \n</before_cursor>"),
-            "{prompt}"
-        );
-        assert!(
-            prompt.contains("<selected_text>\nFriday\n</selected_text>"),
-            "{prompt}"
-        );
-        assert!(
-            prompt.contains("The selected text will be replaced and will not remain."),
-            "{prompt}"
-        );
-        assert!(
-            prompt.contains("<after_cursor>\n morning.\n</after_cursor>"),
-            "{prompt}"
-        );
-        let caret = prompt.find("<before_cursor>").unwrap();
-        let raw = prompt.find("Raw transcript:").unwrap();
-        assert!(caret < raw, "the context sits before the transcript");
-    }
-
-    #[test]
-    fn empty_caret_parts_leave_no_tags_and_typed_text_reads_none() {
-        let mut with_caret = context("Slack", None);
-        with_caret.caret_text = Some(CaretText {
-            before: "Only before".into(),
-            ..CaretText::default()
-        });
-        let dictation = prompt(
-            &Profile::new("default", "Rewrite freely."),
-            "Ship it.",
-            &with_caret,
-            &[],
-            Source::Dictation,
-        );
-        assert!(dictation.contains("<before_cursor>\nOnly before\n</before_cursor>"));
-        assert!(!dictation.contains("<selected_text>"));
-        assert!(!dictation.contains("<after_cursor>"));
-        assert!(!dictation.contains("will be replaced"));
-        let typed = prompt(
-            &Profile::new("default", "Rewrite freely."),
-            "Ship it.",
-            &with_caret,
-            &[],
-            Source::TypedText,
-        );
-        assert!(!typed.contains("<before_cursor>"), "{typed}");
-        assert_eq!(
-            typed,
-            prompt(
-                &Profile::new("default", "Rewrite freely."),
-                "Ship it.",
-                &context("Slack", None),
-                &[],
-                Source::TypedText,
-            )
-        );
     }
 
     #[test]
@@ -1868,7 +1641,6 @@ mod tests {
             "Ship the avatar change.",
             &context("Slack", None),
             &vocabulary,
-            Source::Dictation,
         );
         assert!(prompt.contains(
             "Vocabulary (spell these exactly when the speaker means them): cappuccino (may be \
@@ -1885,211 +1657,10 @@ mod tests {
         assert_eq!(profiles.select(&context("Zed", None)).name, "default");
     }
 
-    fn voice_prompt(text: &str) -> crate::dictation::voice_prompt::Instruction {
-        crate::dictation::voice_prompt::instruction(text, "rewrite this")
-            .expect("the phrase is in the transcript")
-    }
-
-    #[test]
-    fn a_spoken_instruction_replaces_the_rewrite_and_carries_context() {
-        let instruction = voice_prompt("We ship Friday. rewrite this make it formal");
-        let vocabulary = [VocabularyEntry {
-            term: "Rune".into(),
-            sounds_like: vec!["roon".into()],
-        }];
-        let rewrite = Profile::new("Mode", "Keep it short.").ai_enabled(true);
-        let request = voice_prompt_request(
-            &rewrite,
-            &instruction,
-            &context("Slack", Some("https://x.com/home")),
-            &vocabulary,
-        );
-        assert!(request.contains("Keep it short."), "{request}");
-        assert!(request.contains("make it formal"), "{request}");
-        assert!(request.contains("We ship Friday"), "{request}");
-        assert!(
-            request.contains("Foreground application: Slack"),
-            "{request}"
-        );
-        assert!(request.contains("Browser host: x.com"), "{request}");
-        assert!(
-            request.contains("Rune (may be transcribed as roon)"),
-            "{request}"
-        );
-        assert!(request.contains(PROTOCOL_PROMPT), "{request}");
-
-        // A mode with its rewrite off uses the same request without its
-        // prompt as background.
-        let plain = voice_prompt_request(
-            &Profile::new("Mode", "Keep it short."),
-            &instruction,
-            &context("Slack", None),
-            &[],
-        );
-        assert!(!plain.contains("Keep it short."), "{plain}");
-        assert!(plain.contains("make it formal"), "{plain}");
-    }
-
-    #[test]
-    fn a_failed_voice_prompt_pastes_its_text_or_the_whole_transcript() {
-        let both = voice_prompt("Ship it. rewrite this make it formal");
-        assert_eq!(
-            voice_prompt_fallback(&both, "Ship it. rewrite this make it formal"),
-            "Ship it."
-        );
-        let text_only = voice_prompt("Ship it. rewrite this");
-        assert_eq!(
-            voice_prompt_fallback(&text_only, "Ship it. rewrite this"),
-            "Ship it."
-        );
-        // Nothing before the phrase: the whole corrected transcript falls back.
-        let prompt_only = voice_prompt("rewrite this an email to Bob");
-        assert_eq!(
-            voice_prompt_fallback(&prompt_only, "rewrite this an email to Bob"),
-            "rewrite this an email to Bob"
-        );
-    }
-
-    #[test]
-    fn text_only_and_prompt_only_requests_ask_for_the_right_thing() {
-        let profile = Profile::new("Mode", "");
-        let text_only = voice_prompt("We ship Friday. rewrite this");
-        let request = voice_prompt_request(&profile, &text_only, &context("Zed", None), &[]);
-        assert!(
-            request.contains("Rewrite the dictated text below so it is clear and concise"),
-            "{request}"
-        );
-        assert!(request.contains("We ship Friday."), "{request}");
-        assert!(!request.contains("<instruction>"), "{request}");
-
-        let prompt_only = voice_prompt("rewrite this an email to Bob");
-        let request = voice_prompt_request(&profile, &prompt_only, &context("Zed", None), &[]);
-        assert!(
-            request.contains("Write exactly what the spoken instruction asks for"),
-            "{request}"
-        );
-        assert!(request.contains("an email to Bob"), "{request}");
-        assert!(!request.contains("<text>"), "{request}");
-
-        // A mode whose rewrite is on but has no prompt adds no empty header.
-        let request = voice_prompt_request(
-            &Profile::new("Mode", "   ").ai_enabled(true),
-            &text_only,
-            &context("Zed", None),
-            &[],
-        );
-        assert!(!request.contains("Background instructions"), "{request}");
-    }
-
-    #[test]
-    fn a_closed_or_locked_voice_prompt_gate_leaves_processing_alone() {
-        use crate::policy::{Lock, Policy};
-        let profiles = Profiles::new(Profile::new("default", "").ai_enabled(false));
-        let context = context("Zed", None);
-        let transcript = "We ship Friday. rewrite this make it formal";
-        let cancelled = AtomicBool::new(false);
-
-        let dictated_expected = "We ship Friday. Rewrite this make it formal";
-        // Labs › Rewrite by voice off: no phrase is even resolved.
-        let processed = profiles.process_cancellable_with(
-            transcript,
-            "en",
-            &context,
-            &cancelled,
-            Source::Dictation,
-            None,
-        );
-        assert_eq!(processed.text, dictated_expected);
-        assert!(!processed.nothing);
-
-        // An organization's DisableOpenCodeProcessing lock closes the gate,
-        // even with the lab's saved switch on.
-        let locked =
-            crate::labs::voice_prompt_under(Policy::default().with(Lock::OpenCodeProcessing));
-        assert!(!locked);
-        let locked_phrase = locked.then(crate::labs::voice_prompt_phrase);
-        let processed = profiles.process_cancellable_with(
-            transcript,
-            "en",
-            &context,
-            &cancelled,
-            Source::Dictation,
-            locked_phrase.as_deref(),
-        );
-        assert_eq!(processed.text, dictated_expected);
-
-        // Typed text never splits on the phrase.
-        let processed = profiles.process_cancellable_with(
-            transcript,
-            "en",
-            &context,
-            &cancelled,
-            Source::TypedText,
-            Some("rewrite this"),
-        );
-        assert_eq!(processed.text, transcript);
-        assert!(!processed.nothing);
-    }
-
-    #[test]
-    fn a_voice_prompt_that_asks_nothing_ends_through_process_cancellable() {
-        let profiles = Profiles::new(Profile::new("default", ""));
-        let processed = profiles.process_cancellable_with(
-            "rewrite this thanks a lot",
-            "en",
-            &context("Zed", None),
-            &AtomicBool::new(false),
-            Source::Dictation,
-            Some("rewrite this"),
-        );
-        assert_eq!(processed.text, "");
-        assert!(processed.nothing, "the listeners finish quietly");
-        assert!(processed.transformations.is_empty());
-    }
-
-    #[test]
-    fn a_voice_prompt_answer_or_its_fallback_keeps_the_modes_transformations() {
-        let both = voice_prompt("Ship it. rewrite this make it formal");
-        let transformations = vec!["lowercase".to_string()];
-        let answered = voice_prompt_answer(
-            &both,
-            Some("Make it formal.".into()),
-            "Ship it. rewrite this make it formal",
-            &transformations,
-            None,
-        );
-        assert_eq!(answered.text, "Make it formal.");
-        assert_eq!(answered.transformations, transformations);
-        let failed = voice_prompt_answer(
-            &both,
-            None,
-            "Ship it. rewrite this make it formal",
-            &transformations,
-            None,
-        );
-        assert_eq!(failed.text, "Ship it.");
-        assert_eq!(failed.transformations, transformations);
-    }
-
-    #[test]
-    fn a_voice_prompt_with_nothing_to_ask_pastes_nothing_and_runs_no_transformations() {
-        let processed = voice_prompt_processed(
-            &Profile::new("Mode", "").transformations(vec!["lowercase".into()]),
-            &voice_prompt("rewrite this thanks"),
-            "rewrite this thanks",
-            &context("Zed", None),
-            &AtomicBool::new(false),
-        );
-        assert_eq!(processed.text, "");
-        assert!(processed.transformations.is_empty());
-        assert!(processed.observation.is_none());
-    }
-
     #[test]
     fn tech_terms_spell_the_final_text_unless_verbatim() {
         let processed = |_: ()| Processed {
             text: "open a p r for the api".into(),
-            nothing: false,
             observation: None,
             transformations: Vec::new(),
         };
@@ -2252,7 +1823,6 @@ mod tests {
             &context,
             &cancelled,
             Source::Dictation,
-            None,
             true,
             casual,
         );
@@ -2273,7 +1843,6 @@ mod tests {
             &context,
             &cancelled,
             Source::TypedText,
-            None,
             true,
             casual,
         );
@@ -2284,7 +1853,6 @@ mod tests {
             &context,
             &cancelled,
             Source::Dictation,
-            None,
             false,
             casual,
         );
@@ -2315,9 +1883,8 @@ mod tests {
         };
         let said = "Um, so call ravi on Thursday.";
         let run = |text: &str, language: &str, source: Source, labs: DictationLabs| {
-            profiles.process_cancellable_inner(
-                text, language, &context, &cancelled, source, None, true, labs,
-            )
+            profiles
+                .process_cancellable_inner(text, language, &context, &cancelled, source, true, labs)
         };
         crate::dictation::cleanup::stand_in_v2(Some(Ok(&["um", "so"])));
 
@@ -2436,12 +2003,10 @@ mod tests {
                 &context("Zed", None),
                 &AtomicBool::new(false),
                 Source::Dictation,
-                None,
                 true,
                 on,
             );
             assert_eq!(processed.text, "Um, so we go");
-            assert!(!processed.nothing);
             let observation = processed.observation.unwrap();
             assert_eq!(observation.profile, "Clean up what I say");
             assert_eq!(observation.fallback.as_deref(), Some(why));
@@ -2482,31 +2047,7 @@ mod tests {
         assert!(processed.observation.is_none());
     }
 
-    /// Only a mode that opts in carries Labs › Neutral voice into its
-    /// profile; every other mode behaves as before.
-    #[test]
-    fn only_a_mode_that_asks_for_neutral_voice_carries_it() {
-        use crate::app_settings::{DictationMode, DictationProcessingSettings};
-        let profiles = Profiles::from_settings(&DictationProcessingSettings {
-            modes: vec![
-                DictationMode {
-                    applications: vec!["Notes".into()],
-                    ..Default::default()
-                },
-                DictationMode {
-                    applications: vec!["Slack".into()],
-                    neutral_voice: true,
-                    ..Default::default()
-                },
-            ],
-            ..Default::default()
-        });
-        assert!(!profiles.select(&context("Notes", None)).neutral_voice);
-        assert!(profiles.select(&context("Slack", None)).neutral_voice);
-        assert!(!profiles.select(&context("Zed", None)).neutral_voice);
-    }
-
-    /// Labs › Each shortcut picks a mode: a capture that names a mode uses
+    /// Each shortcut picks a mode: a capture that names a mode uses
     /// it whatever app is in front, even one no app rule ever selects, and a
     /// name that is not a mode falls back to matching.
     #[test]
@@ -2517,12 +2058,10 @@ mod tests {
                 DictationMode {
                     name: "Email".into(),
                     applications: vec!["Mail".into()],
-                    neutral_voice: true,
                     ..Default::default()
                 },
                 DictationMode {
                     name: "Terminal".into(),
-                    prompt_rewrite: true,
                     ..Default::default()
                 },
             ],
@@ -2533,48 +2072,23 @@ mod tests {
             ..context(app, None)
         };
         // The app in front names no mode; the shortcut's pick does.
-        assert!(profiles.select(&picked("Zed", "Email")).neutral_voice);
-        assert!(profiles.select(&picked("Zed", "Terminal")).prompt_rewrite);
+        assert_eq!(profiles.select(&picked("Zed", "Email")).name, "Email");
+        assert_eq!(profiles.select(&picked("Zed", "Terminal")).name, "Terminal");
         // The pick outranks the app's own mode.
-        assert!(profiles.select(&picked("Mail", "Terminal")).prompt_rewrite);
+        assert_eq!(
+            profiles.select(&picked("Mail", "Terminal")).name,
+            "Terminal"
+        );
         // A saved name that is no longer a mode matches as before.
-        assert!(!profiles.select(&picked("Zed", "Deleted")).neutral_voice);
-        assert!(profiles.select(&picked("Mail", "Deleted")).neutral_voice);
+        assert_ne!(profiles.select(&picked("Zed", "Deleted")).name, "Email");
+        assert_eq!(profiles.select(&picked("Mail", "Deleted")).name, "Email");
         // No pick at all is unchanged.
-        assert!(!profiles.select(&context("Zed", None)).neutral_voice);
-        assert!(profiles.select(&context("Mail", None)).neutral_voice);
+        assert_ne!(profiles.select(&context("Zed", None)).name, "Email");
+        assert_eq!(profiles.select(&context("Mail", None)).name, "Email");
         // A mode no app rule selects still answers, and with its own
         // vocabulary.
         let terminal = profiles.select(&picked("Zed", "TERMINAL"));
-        assert!(terminal.prompt_rewrite);
-    }
-
-    #[test]
-    fn only_a_mode_that_asks_for_a_prompt_rewrite_carries_it() {
-        use crate::app_settings::{DictationMode, DictationProcessingSettings};
-        let profiles = Profiles::from_settings(&DictationProcessingSettings {
-            modes: vec![DictationMode {
-                applications: vec!["Terminal".into()],
-                prompt_rewrite: true,
-                ..Default::default()
-            }],
-            ..Default::default()
-        });
-        assert!(profiles.select(&context("Terminal", None)).prompt_rewrite);
-        assert!(!profiles.select(&context("Notes", None)).prompt_rewrite);
-        // With the lab off, the opted-in mode's dictation runs as before.
-        let processed = profiles.process_cancellable(
-            "so in the settings page the save button stays grey after I change the language",
-            "en",
-            &context("Terminal", None),
-            &AtomicBool::new(false),
-            Source::Dictation,
-        );
-        assert_eq!(
-            processed.text,
-            "so in the settings page the save button stays grey after I change the language"
-        );
-        assert!(processed.observation.is_none());
+        assert_eq!(terminal.name, "Terminal");
     }
 
     #[test]
@@ -2673,7 +2187,6 @@ mod tests {
                 let actual =
                     runtime.process(text, "en", &context, &transformations, Source::Dictation);
                 assert_eq!(actual.text, expected.text, "{}", clip["id"]);
-                assert_eq!(actual.nothing, expected.nothing);
                 assert_eq!(
                     actual
                         .observation
@@ -2765,7 +2278,6 @@ mod tests {
             &context("Zed", None),
             &AtomicBool::new(false),
             Source::Dictation,
-            None,
             false,
             labs,
         );
@@ -2781,7 +2293,6 @@ mod tests {
             &context("Zed", None),
             &AtomicBool::new(true),
             Source::TypedText,
-            None,
             false,
             labs,
         );
@@ -3552,7 +3063,6 @@ mod tests {
             &ctx,
             &cancelled,
             Source::Dictation,
-            None,
             true,
             DictationLabs::default(),
         );
@@ -3571,7 +3081,6 @@ mod tests {
             &ctx,
             &cancelled,
             Source::Dictation,
-            None,
             true,
             v2_on,
         );
@@ -3588,7 +3097,6 @@ mod tests {
             &ctx,
             &cancelled,
             Source::Dictation,
-            None,
             true,
             DictationLabs::default(),
         );
@@ -3600,7 +3108,6 @@ mod tests {
             &ctx,
             &cancelled,
             Source::Dictation,
-            None,
             true,
             DictationLabs {
                 dictation_style: Some(DictationStyle::Verbatim),
@@ -3615,7 +3122,6 @@ mod tests {
             &ctx,
             &cancelled,
             Source::TypedText,
-            None,
             true,
             DictationLabs::default(),
         );
@@ -3645,7 +3151,6 @@ mod tests {
                     &context,
                     &cancelled,
                     Source::Dictation,
-                    None,
                     true,
                     labs,
                 )

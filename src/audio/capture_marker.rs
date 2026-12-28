@@ -1,5 +1,5 @@
 //! Whether a dictation capture is under way, on every OS. Background work
-//! such as meeting transcription defers to it, and Labs › Leave dictation out
+//! such as meeting transcription defers to it, and Leave dictation out
 //! of meetings silences the meeting's microphone while it holds.
 
 use std::sync::atomic::{AtomicUsize, Ordering};

@@ -18,14 +18,9 @@ use super::settle::PasteSettleGate;
 use crate::continuation::{Continuation, InputActivity};
 use crate::keyboard;
 
-mod audio;
 mod chromium;
 mod promise;
 pub(super) mod this_mac;
-
-pub(crate) fn audio_fits_wav_cap(sample_count: usize) -> bool {
-    audio::fits_wav_cap(sample_count)
-}
 
 /// Every paste into another app since this process started, bumped before
 /// the app is touched. A watch that outlives its paste compares it to tell a
@@ -60,8 +55,7 @@ pub struct Paster {
 #[derive(Clone, Copy)]
 pub enum PasteMode {
     Continue,
-    Standalone,
-    /// Labs › Copy dictation only: the text goes to the clipboard as an
+    /// Copy dictation only: the text goes to the clipboard as an
     /// ordinary entry and nothing is pasted, typed, or restored.
     CopyOnly,
     /// Labs › YOLO mode: pastes as `Continue` does, but what may be sent
@@ -84,8 +78,7 @@ enum Typing {
     /// a ⌘V that races their own pasteboard change notification.
     Burst,
     /// Type one character at a time, paced: Microsoft's Windows App reads a
-    /// synthetic shortcut as its bare key (#1048), so it gets typed text, as
-    /// does Omnissa Horizon with Labs › Type into Omnissa Horizon on.
+    /// synthetic shortcut as its bare key (#1048), so it gets typed text.
     Paced,
 }
 
@@ -115,10 +108,6 @@ const BAD_PASTEBOARD_FLAVOR: i32 = -25133;
 // synthetic ⌘V as a bare "v" (#1048), so Hex types its dictation instead,
 // one paced key at a time.
 const REMOTE_DESKTOP_CLIENTS: &[&str] = &["com.microsoft.rdc.macos", "com.microsoft.windowsapp"];
-// Omnissa Horizon deployments often disable clipboard redirection, so a paste
-// inserts nothing (#3601). With Labs › Type into Omnissa Horizon on, Hex types
-// into its client the same paced way.
-const HORIZON_CLIENT: &str = "com.omnissa.horizon.client.mac";
 const SYSTEM_TRANSLATED_FLAVOR: u32 = 1 << 8;
 /// `kPasteboardFlavorPromised`: the owner provides the data only when asked.
 const PROMISED_FLAVOR: u32 = 1 << 9;
@@ -234,24 +223,12 @@ impl Paster {
     /// spacing, are part of what the app holds and so of what a watch
     /// compares. Copy-only returns an empty string, as nothing was inserted.
     pub fn paste(&mut self, text: &str, mode: PasteMode) -> Result<String> {
-        self.paste_with_audio(text, mode, None)
-    }
-
-    /// Like [`Self::paste`], optionally attaching 16 kHz mono dictation audio
-    /// when pasting through the clipboard into the OpenCode desktop app
-    /// (Labs › Paste dictation audio). Every other mode and target ignores it.
-    pub fn paste_with_audio(
-        &mut self,
-        text: &str,
-        mode: PasteMode,
-        audio: Option<&[f32]>,
-    ) -> Result<String> {
         if matches!(mode, PasteMode::CopyOnly) {
             self.copy_only(text)?;
             return Ok(String::new());
         }
         if matches!(mode, PasteMode::Send) {
-            let inserted = self.paste_with_audio(text, PasteMode::Continue, audio)?;
+            let inserted = self.paste(text, PasteMode::Continue)?;
             self.continuation.clear();
             return Ok(inserted);
         }
@@ -262,16 +239,10 @@ impl Paster {
             keyboard::post_return_paced(super::pacing::return_gap(bundle_id.as_deref()))?;
             return Ok(String::new());
         }
-        self.insert_text(text, mode, None, audio)
+        self.insert_text(text, None)
     }
 
-    fn insert_text(
-        &mut self,
-        text: &str,
-        mode: PasteMode,
-        target: Option<&dyn Fn() -> bool>,
-        audio: Option<&[f32]>,
-    ) -> Result<String> {
+    fn insert_text(&mut self, text: &str, target: Option<&dyn Fn() -> bool>) -> Result<String> {
         // Before the clipboard is touched: macOS 27.3 drops ⌘V silently for a
         // process without the posting grant, which would otherwise look like
         // a paste that landed.
@@ -282,18 +253,14 @@ impl Paster {
         // field may only learn from text taken before this paste.
         note_paste();
         let revision = self.activity.revision();
-        let joinable = !matches!(mode, PasteMode::Standalone);
-        let text = self
-            .continuation
-            .join(revision, joinable, text)
-            .unwrap_or_else(|| {
-                // Read as the paste commits, so the toggle applies at once.
-                if crate::labs::smart_spacing() {
-                    with_smart_spacing(text)
-                } else {
-                    text.to_string()
-                }
-            });
+        let text = self.continuation.join(revision, text).unwrap_or_else(|| {
+            // Read as the paste commits, so the toggle applies at once.
+            if crate::labs::smart_spacing() {
+                with_smart_spacing(text)
+            } else {
+                text.to_string()
+            }
+        });
         // Paste Last rechecks the app and field it captured, so a new focus
         // never receives an older dictation or capture.
         let focused = || target.is_none_or(|check| check());
@@ -304,34 +271,24 @@ impl Paster {
                     "this app requires typing; Paste Last cannot type line breaks"
                 ));
             }
-            Some(typing) if focused() => {
-                self.type_into_frontmost(&text, joinable, typing, focused)?
-            }
+            Some(typing) if focused() => self.type_into_frontmost(&text, typing, focused)?,
             Some(_) => return Err(eyre!("paste target changed")),
-            None => {
-                self.paste_through_clipboard(&text, joinable, bundle_id.as_deref(), audio, focused)?
-            }
+            None => self.paste_through_clipboard(&text, bundle_id.as_deref(), focused)?,
         }
-        self.continuation.record(revision, joinable, text.clone());
+        self.continuation.record(revision, text.clone());
         Ok(text)
     }
 
     /// Inserts `text` as synthesized key events instead of a clipboard paste,
     /// for the apps [`typing_for_frontmost`] names. Nothing is captured for a
-    /// restore; Labs › Keep dictation on clipboard still leaves the text on
+    /// restore; Keep dictation on clipboard still leaves the text on
     /// the clipboard after typing.
     fn type_into_frontmost(
         &mut self,
         text: &str,
-        joinable: bool,
         typing: Typing,
         focused: impl Fn() -> bool,
     ) -> Result<()> {
-        // Standalone text starts its own sentence, never a continuation of
-        // the dictation before it.
-        if !joinable {
-            self.continuation.clear();
-        }
         match typing {
             Typing::Burst => {
                 tracing::debug!("typing instead of pasting into Chromium 155 or 156");
@@ -383,9 +340,7 @@ impl Paster {
     fn paste_through_clipboard(
         &mut self,
         text: &str,
-        joinable: bool,
         bundle_id: Option<&str>,
-        audio: Option<&[f32]>,
         focused: impl Fn() -> bool,
     ) -> Result<()> {
         let generation = {
@@ -423,21 +378,11 @@ impl Paster {
             if self.clipboard.changeCount() != previous_change_count {
                 return Err(eyre!("clipboard changed while Hex EU+ was preserving it"));
             }
-            // Standalone text starts its own sentence, once the clipboard is
-            // safely preserved; a failure before this leaves the continuation
-            // alone, as it inserted nothing.
-            if !joinable {
-                self.continuation.clear();
-            }
             // Read as the paste commits, so the toggle applies at once.
             let keep = crate::labs::keep_on_clipboard();
-            let audio_wav = audio::prepare_for_paste(bundle_id, audio);
             // A restored paste is offered lazily whenever AppKit can serve the
             // read, so its restore can wait for the target to ask for it.
-            // Audio+text pastes are always written eagerly.
-            let written = if let Some(wav) = &audio_wav {
-                audio::write_clipboard_audio_and_text(&self.clipboard, text, wav).map(|()| None)
-            } else if !keep && promise::reads_can_be_served() {
+            let written = if !keep && promise::reads_can_be_served() {
                 promise::offer_lazily(&self.clipboard, text).map(Some)
             } else {
                 let entry = if keep {
@@ -463,20 +408,7 @@ impl Paster {
             };
             if keep {
                 restore.keep();
-                if audio_wav.is_some() {
-                    let inserted_change_count = self.clipboard.changeCount();
-                    let text_only = audio::text_only_snapshot(text);
-                    Some((
-                        restore.register(
-                            Some(text_only),
-                            previous_change_count,
-                            inserted_change_count,
-                        ),
-                        None,
-                    ))
-                } else {
-                    None
-                }
+                None
             } else {
                 let inserted_change_count = self.clipboard.changeCount();
                 // A lazy paste nobody reads is written out as the text itself,
@@ -566,7 +498,7 @@ impl Paster {
 /// bundle identifier decides first, so a remote desktop client never pays for
 /// the Chromium check; every other app keeps it.
 fn typing_for_frontmost(bundle_id: Option<&str>) -> Option<Typing> {
-    if bundle_id.is_some_and(|id| gets_typed_text(id, crate::labs::horizon_typing())) {
+    if bundle_id.is_some_and(is_remote_desktop_client) {
         return Some(Typing::Paced);
     }
     chromium::frontmost_has_clipboard_race().then_some(Typing::Burst)
@@ -576,15 +508,7 @@ fn typing_for_frontmost(bundle_id: Option<&str>) -> Option<Typing> {
 fn remote_desktop_client_in_front() -> bool {
     crate::dictation::context::frontmost_bundle_id()
         .as_deref()
-        .is_some_and(|id| gets_typed_text(id, crate::labs::horizon_typing()))
-}
-
-/// Whether the app `bundle_id` names gets its dictation typed: a remote
-/// desktop client always, and Omnissa Horizon's client while
-/// `horizon_typing` (Labs › Type into Omnissa Horizon) is on.
-fn gets_typed_text(bundle_id: &str, horizon_typing: bool) -> bool {
-    is_remote_desktop_client(bundle_id)
-        || (horizon_typing && HORIZON_CLIENT.eq_ignore_ascii_case(bundle_id))
+        .is_some_and(is_remote_desktop_client)
 }
 
 fn is_remote_desktop_client(bundle_id: &str) -> bool {
@@ -763,7 +687,7 @@ fn is_unfulfilled_file_promise(flags: u32, data_type: &str) -> bool {
 
 /// nspasteboard.org markers asking clipboard managers not to record a write.
 /// The transcript is only on the clipboard for the duration of the paste,
-/// unless Labs › Keep dictation on clipboard leaves it there, when it is an
+/// unless Keep dictation on clipboard leaves it there, when it is an
 /// ordinary clipboard entry.
 pub(super) const CLIPBOARD_MANAGER_MARKERS: [&str; 2] = [
     "org.nspasteboard.TransientType",
@@ -779,7 +703,7 @@ enum TextEntry {
     /// Nothing read the paste, so the dictation stays: still marked, but an
     /// ordinary entry, as it outlives the paste.
     Unread,
-    /// Labs › Keep dictation on clipboard and Labs › Copy dictation only: an
+    /// Keep dictation on clipboard and Copy dictation only: an
     /// ordinary clipboard entry.
     Kept,
 }
@@ -887,7 +811,7 @@ fn cf_data(value: CfDataRef) -> Result<Vec<u8>> {
     Ok(unsafe { std::slice::from_raw_parts(bytes, length as usize) }.to_vec())
 }
 
-/// Labs › Smart spacing: one leading space when the character before the
+/// Smart spacing: one leading space when the character before the
 /// focused app's cursor asks for it. A selection, or a cursor the app
 /// doesn't expose through Accessibility, leaves the text unchanged.
 fn with_smart_spacing(text: &str) -> String {
@@ -944,7 +868,7 @@ mod tests {
 
     fn continuation_of(revision: u64, inserted: &str) -> Continuation {
         let mut continuation = Continuation::default();
-        continuation.record(revision, true, inserted.into());
+        continuation.record(revision, inserted.into());
         continuation
     }
 
@@ -1149,22 +1073,6 @@ mod tests {
         }
     }
 
-    /// Omnissa Horizon's client gets typed text only while Labs › Type into
-    /// Omnissa Horizon is on (#3601); off, it keeps the clipboard paste.
-    #[test]
-    fn types_into_omnissa_horizon_only_with_its_lab_on() {
-        assert!(!gets_typed_text("com.omnissa.horizon.client.mac", false));
-        assert!(gets_typed_text("com.omnissa.horizon.client.mac", true));
-        assert!(gets_typed_text("COM.OMNISSA.HORIZON.CLIENT.MAC", true));
-        for client in ["com.microsoft.rdc.macos", "com.microsoft.windowsapp"] {
-            assert!(gets_typed_text(client, false), "{client}");
-            assert!(gets_typed_text(client, true), "{client}");
-        }
-        for other in ["com.apple.Safari", "com.apple.TextEdit"] {
-            assert!(!gets_typed_text(other, true), "{other}");
-        }
-    }
-
     #[test]
     fn smart_spacing_adds_a_space_only_where_one_belongs() {
         for previous in ['a', 'Z', '7', '.', '?', ')', '”'] {
@@ -1345,7 +1253,7 @@ mod tests {
             "the pending restore stands down"
         );
         drop(restore);
-        assert_eq!(paster.continuation.join(0, true, "next"), None);
+        assert_eq!(paster.continuation.join(0, "next"), None);
     }
 
     #[test]

@@ -43,10 +43,10 @@ pub enum StatusItemAction {
     SelectModel(TranscriptionModelId),
     CancelModelPreparation,
     PasteLast,
-    /// Labs › Copy dictation audio: the newest kept recording as a file on
+    /// Copy dictation audio: the newest kept recording as a file on
     /// the clipboard.
     CopyLastDictationAudio,
-    /// Copy History entry `id` (Labs › Copy recent dictations).
+    /// Copy History entry `id` (Copy recent dictations).
     CopyRecentDictation(u64),
     /// Join a calendar meeting from the menu: opens its call link without
     /// recording and records the occurrence so no reminder pops (Labs ›
@@ -54,7 +54,7 @@ pub enum StatusItemAction {
     JoinCalendarMeeting(CalendarMeeting),
     StartMeeting,
     StopMeeting,
-    /// Labs › Mute the microphone while recording: the recording's microphone
+    /// Mute the microphone while recording: the recording's microphone
     /// leaves or returns.
     ToggleMeetingMicrophoneMute,
     CopyLastMeetingTranscript,
@@ -246,7 +246,7 @@ objc2::define_class!(
             let _ = self.ivars().actions.try_send(StatusItemAction::StopMeeting);
         }
 
-        /// Labs › Mute the microphone while recording: Hex's microphone leaves
+        /// Mute the microphone while recording: Hex's microphone leaves
         /// the recording while the call's audio keeps it.
         #[unsafe(method(muteMeeting:))]
         fn mute_meeting(&self, _sender: &AnyObject) {
@@ -329,12 +329,12 @@ enum Row {
     /// Labs › Pause from menu bar: hidden until the menu opens with it on.
     PauseHex,
     PasteLast,
-    /// Labs › Copy dictation audio: hidden until the menu opens with it on.
+    /// Copy dictation audio: hidden until the menu opens with it on.
     CopyLastDictationAudio,
-    /// Labs › Copy recent dictations: hidden until the menu opens with it on.
+    /// Copy recent dictations: hidden until the menu opens with it on.
     CopyRecentDictation,
     CopyLastMeetingTranscript,
-    /// Labs › Mute the microphone while recording: hidden until a meeting
+    /// Mute the microphone while recording: hidden until a meeting
     /// records with the lab on.
     MuteMeeting,
     SpeechModel,
@@ -738,7 +738,7 @@ pub fn install() -> Result<Receiver<StatusItemAction>> {
         let _: () = msg_send![&*menu, setDelegate: &*target];
     }
     item.setMenu(Some(&menu));
-    // Labs › Hide menu bar icon: the item stays installed, only hidden.
+    // Hide menu bar icon: the item stays installed, only hidden.
     item.setVisible(icon_shown(crate::labs::hide_menu_bar_icon(), false));
 
     STATUS_ITEM.with(|status_item| {
@@ -853,7 +853,7 @@ struct MeetingMenu {
     recording: bool,
     can_start: bool,
     can_stop: bool,
-    /// Labs › Mute the microphone while recording: the row's title while it
+    /// Mute the microphone while recording: the row's title while it
     /// shows, which is only while a recording runs with the lab on.
     mute: Option<String>,
     /// One Copy Section item per live chapter.
@@ -910,7 +910,7 @@ fn meeting_menu(state: &crate::meeting::watcher::MeetingMenuState, enabled: bool
         } => {
             let elapsed = crate::meeting::format_duration(started.elapsed().as_millis() as u64);
             let mut status = format!("{} · {} · {elapsed}", tr("Recording"), menu_title(title));
-            // Labs › Mute the microphone while recording says so in place of
+            // Mute the microphone while recording says so in place of
             // the silence warning, which the microphone's own track no longer
             // shows while Hex leaves it out.
             let muted = crate::meeting::microphone_muted();
@@ -956,13 +956,13 @@ fn button_timer(elapsed: &str, hide: bool) -> String {
     }
 }
 
-/// Whether the menu-bar icon shows: always, unless Labs › Hide menu bar
+/// Whether the menu-bar icon shows: always, unless Hide menu bar
 /// icon is on and no meeting is under way.
 fn icon_shown(hide: bool, meeting_active: bool) -> bool {
     !hide || meeting_active
 }
 
-/// Labs › Mute the microphone while recording's row: choosing it does what
+/// Mute the microphone while recording's row: choosing it does what
 /// the title says. Its title follows the switch itself, so a lab turned off
 /// under a muted recording reads Mute Microphone again as the row goes.
 fn mute_title() -> String {
@@ -1004,7 +1004,7 @@ fn recent_title(text: &str) -> String {
 }
 
 /// Rebuilds Copy Recent Dictation as the menu opens. History is read only
-/// while Labs › Copy recent dictations is on; the item stays hidden while
+/// while Copy recent dictations is on; the item stays hidden while
 /// it is off, History is off, or nothing is listed.
 fn refresh_recent_dictations() {
     let Some(mtm) = MainThreadMarker::new() else {
@@ -1061,7 +1061,7 @@ fn relabel() {
     });
 }
 
-/// Shows Copy Last Dictation Audio while Labs › Copy dictation audio is on,
+/// Shows Copy Last Dictation Audio while Copy dictation audio is on,
 /// as the menu opens; `validateMenuItem:` dims it while nothing kept audio.
 fn refresh_copy_dictation_audio() {
     let shown = crate::labs::copy_dictation_audio();

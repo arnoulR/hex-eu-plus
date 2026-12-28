@@ -91,20 +91,12 @@ impl PhysicalKeyboard {
     };
 }
 
-/// Labs › Tap or hold. Unit tests never read the saved Labs switches; they
+/// Tap or hold. Unit tests never read the saved Labs switches; they
 /// turn it on per machine.
 const TAP_OR_HOLD: fn() -> bool = if cfg!(test) {
     || false
 } else {
     crate::labs::tap_or_hold
-};
-
-/// Labs › Double-tap Option, Command, or Globe. Unit tests turn it on per machine,
-/// as they do Tap or hold.
-const DOUBLE_TAP_MODIFIERS: fn() -> bool = if cfg!(test) {
-    || false
-} else {
-    crate::labs::double_tap_modifiers
 };
 
 /// Labs › Hold through other keys. Unit tests turn it on per machine, as they
@@ -203,21 +195,18 @@ pub struct DictationHotkey {
     /// dictation shortcut has its own mode and always takes its cancel key.
     cancel_in_any_mode: bool,
     /// A held capture takes the cancel shortcut by its key alone, with the
-    /// trigger's modifiers still down (Labs › Cancel in any mode).
+    /// trigger's modifiers still down (Cancel in any mode).
     cancel_by_key_while_held: bool,
     /// Labs › Middle mouse dictation: Escape cancels this machine's
     /// hands-free capture in every trigger mode, and the tap keeps it from
     /// the app in front.
     escape_cancels_lock: bool,
-    /// Labs › Tap or hold, read at each Toggle release: a press held past
+    /// Tap or hold, read at each Toggle release: a press held past
     /// the hold threshold finishes on release instead of locking.
     tap_or_hold: fn() -> bool,
     /// Labs › Stop immediately in Toggle mode, read at each press that stops
     /// a locked Toggle capture: that press finishes without a release tail.
     toggle_stop_immediately: fn() -> bool,
-    /// Labs › Double-tap Option, Command, or Globe, read as the mode is applied: a
-    /// modifier-only binding may start a double-tap-only capture.
-    double_tap_modifiers: fn() -> bool,
     /// Labs › Hold through other keys, read as a key joins a held
     /// modifier-only capture: a second or more in, the key is the app's, not a
     /// chord.
@@ -277,7 +266,6 @@ impl DictationHotkey {
             escape_cancels_lock: false,
             tap_or_hold: TAP_OR_HOLD,
             toggle_stop_immediately: super::hotkey_action::TOGGLE_STOP_IMMEDIATELY,
-            double_tap_modifiers: DOUBLE_TAP_MODIFIERS,
             hold_through_keys: HOLD_THROUGH_KEYS,
             cancel_confirm: Default::default(),
             binding,
@@ -307,8 +295,7 @@ impl DictationHotkey {
     }
 
     /// Whether a key press is the cancel shortcut: exactly, or by its key
-    /// alone while a held capture has the trigger's modifiers down (Labs ›
-    /// Cancel in any mode).
+    /// alone while a held capture has the trigger's modifiers down (Cancel in any mode).
     fn cancel_pressed(&self, cancel: RuntimeHotkey, code: u16, flags: u64) -> bool {
         cancel.matches_key_press(code, flags)
             || (self.cancel_by_key_while_held
@@ -414,7 +401,7 @@ impl DictationHotkey {
     }
 
     pub fn set_double_tap_only(&mut self, enabled: bool) {
-        let allowed = self.binding.key_code.is_some() || (self.double_tap_modifiers)();
+        let allowed = self.binding.key_code.is_some() || cfg!(target_os = "macos");
         self.double_tap_only = enabled && allowed && self.double_tap_enabled;
         // Active captures still need their release to reach the audio owner.
         if !self.double_tap_only && self.state.is_pending_gesture() {
@@ -427,7 +414,7 @@ impl DictationHotkey {
         self.toggle = enabled;
     }
 
-    /// Applies a Labs › More dictation shortcuts row's activation mode.
+    /// Applies a More dictation shortcuts row's activation mode.
     /// Double-tap is enabled first because double-tap only reads it, then
     /// double-tap only, then Toggle.
     pub fn set_trigger(&mut self, mode: crate::app_settings::ExtraDictationMode) {
@@ -439,7 +426,7 @@ impl DictationHotkey {
 
     /// Whether this machine takes its cancel shortcut in every trigger mode,
     /// and, while a capture is held, by its key alone with the trigger's
-    /// modifiers down (Labs › Cancel in any mode).
+    /// modifiers down (Cancel in any mode).
     pub fn set_cancel_in_any_mode(&mut self, enabled: bool) {
         self.cancel_in_any_mode = enabled;
         self.cancel_by_key_while_held = enabled;
@@ -522,7 +509,7 @@ impl DictationHotkey {
         true
     }
 
-    /// A physical Caps Lock press (Labs › Caps Lock dictation). From Idle it
+    /// A physical Caps Lock press (Caps Lock dictation). From Idle it
     /// locks a hands-free capture; from a lock it finishes it. A hold
     /// capture, a pending double tap, or another recording is left alone.
     pub fn caps_lock_toggle(&mut self) -> Option<HotkeyAction> {
@@ -1159,7 +1146,7 @@ impl DictationHotkey {
                 };
                 Some(HotkeyAction::Start)
             }
-            // With Labs › Tap or hold, a Toggle press held past the hold
+            // With Tap or hold, a Toggle press held past the hold
             // threshold is push-to-talk: it falls through to finish below.
             State::Recording { started_at, .. }
                 if trigger_released

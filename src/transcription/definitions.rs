@@ -15,10 +15,10 @@ use super::artifacts::{
     FLUID_SPEECH_PRO_ARTIFACT, GIGAAM_V3_E2E_RNNT_ARTIFACT, GRANITE_SPEECH_5_ARTIFACT,
     GRANITE_SPEECH_5_LANGUAGES, IVRIT_WHISPER_ARTIFACT, KB_WHISPER_MEDIUM_ARTIFACT,
     NB_WHISPER_MEDIUM_ARTIFACT, NEMOTRON_3_5_ASR_ARTIFACT, NEMOTRON_3_5_LANGUAGES,
-    NEMOTRON_3_5_LOCALES, ORUKEET_ARTIFACT, PARAKEET_ULTRA_ARTIFACT,
-    PARAKEET_UNIFIED_ENGLISH_ARTIFACT, PARAKEET_V2_ARTIFACT, PARAKEET_V3_ARTIFACT,
-    PARAKEET_V3_LANGUAGES, QWEN_1_7B_ARTIFACT, QWEN_ARTIFACT, QWEN_LANGUAGES, QWENCLEO_ARTIFACT,
-    UNDERDOG_BARK_3_CLEAN_ARTIFACT, UNDERDOG_BARK_3_PRO_ARTIFACT, WHISPER_ARTIFACT,
+    NEMOTRON_3_5_LOCALES, ORUKEET_ARTIFACT, PARAKEET_UNIFIED_ENGLISH_ARTIFACT,
+    PARAKEET_V2_ARTIFACT, PARAKEET_V3_ARTIFACT, PARAKEET_V3_LANGUAGES, QWEN_1_7B_ARTIFACT,
+    QWEN_ARTIFACT, QWEN_LANGUAGES, QWENCLEO_ARTIFACT, UNDERDOG_BARK_3_CLEAN_ARTIFACT,
+    UNDERDOG_BARK_3_PRO_ARTIFACT, WHISPER_ARTIFACT,
 };
 use super::languages::LANGUAGES;
 use super::models::TranscriptionModelId;
@@ -98,7 +98,7 @@ impl Deref for ModelRef {
     }
 }
 
-/// How Labs › Only my languages limits Auto on a model, decided from its
+/// How Only my languages limits Auto on a model, decided from its
 /// definition so Settings needn't load it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum AutoLanguages {
@@ -190,13 +190,12 @@ impl GgufArtifact {
 impl ModelDefinition {
     /// A catalog GGUF model, or an import that is on, present, and unchanged.
     pub fn available(&self) -> bool {
-        self.available_where(crate::labs::k_quant_models(), crate::labs::parakeet_ultra())
+        self.available_where(crate::labs::k_quant_models())
     }
 
-    /// [`available`] against `k_quants` and `parakeet_ultra` rather than this
-    /// process's Labs switches (Smaller model files, Parakeet Ultra), so a
-    /// test or `hex settings apply` can decide them from settings.
-    pub(crate) fn available_where(&self, k_quants: bool, parakeet_ultra: bool) -> bool {
+    /// [`available`] against `k_quants` rather than this process's Labs
+    /// switch (Smaller model files), so a test or `hex settings apply` can decide them from settings.
+    pub(crate) fn available_where(&self, k_quants: bool) -> bool {
         match (&self.runtime, self.id) {
             (ModelRuntime::AppleSpeech, _) => false,
             (ModelRuntime::Gguf(_), id) if !id.is_custom() && !hexs_offers(id) => false,
@@ -204,7 +203,6 @@ impl ModelDefinition {
                 super::custom_models::usable(id)
                     && (!super::custom_models::uses_k_quants(id) || k_quants)
             }
-            (ModelRuntime::Gguf(_), TranscriptionModelId::ParakeetUltra) => parakeet_ultra,
             (ModelRuntime::Gguf(_), _) => true,
         }
     }
@@ -294,7 +292,7 @@ impl ModelDefinition {
             .collect()
     }
 
-    /// How Labs › Only my languages limits this model's Auto, as Settings
+    /// How Only my languages limits this model's Auto, as Settings
     /// shows it before the model loads: Whisper, Qwen3-ASR, and Cohere
     /// Transcribe 2 pick among the chosen languages; everything transcribe.cpp
     /// decodes through Parakeet (v3 and its kin, Nemotron 3.5) and Granite's
@@ -312,7 +310,7 @@ impl ModelDefinition {
         }
     }
 
-    /// The languages Labs › Only my languages offers for this model: every
+    /// The languages Only my languages offers for this model: every
     /// language it supports, without Auto.
     pub fn auto_language_choices(&self) -> Vec<&'static str> {
         match self.auto_languages() {
@@ -626,23 +624,6 @@ pub const MODELS: &[ModelDefinition] = &[
         supports_language_detection: false,
     },
     ModelDefinition {
-        id: TranscriptionModelId::ParakeetUltra,
-        name: text("Parakeet Ultra"),
-        // As fast as Parakeet v3 on apollo's Vulkan GPU (191x against 211x
-        // on a FLEURS English clip), so it keeps v3's figure.
-        realtime: "~33x",
-        // LibriSpeech test-clean, transcribe.cpp's published conversion
-        // benchmark (`model_benchmarks`); not measured in Hex.
-        word_error_rate: Some(1.80),
-        streams: false,
-        runtime: gguf(&PARAKEET_ULTRA_ARTIFACT),
-        languages: languages(PARAKEET_V3_LANGUAGES),
-        // Like v3, its base: it detects the language from the audio and has
-        // no language input, so it is offered under Auto.
-        accepts_language_hint: false,
-        supports_language_detection: true,
-    },
-    ModelDefinition {
         id: TranscriptionModelId::Nemotron35Asr,
         name: text("Nemotron 3.5 ASR"),
         // On apollo's Vulkan GPU it ran 0.55 to 0.97 times as fast as
@@ -749,7 +730,7 @@ mod hexs_tests {
     fn hexs_offers_only_its_seven_catalog_models() {
         let offered: Vec<_> = MODELS
             .iter()
-            .filter(|model| model.available_where(true, true))
+            .filter(|model| model.available_where(true))
             .map(|model| model.id)
             .collect();
         assert_eq!(

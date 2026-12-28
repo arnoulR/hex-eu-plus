@@ -23,7 +23,7 @@ pub(super) fn handle_hotkey_action(
     action: HotkeyAction,
     raw: bool,
     print: Option<PrintReply>,
-    // Labs › Each shortcut picks a mode: the mode the shortcut that started
+    // Each shortcut picks a mode: the mode the shortcut that started
     // this capture names, if any.
     picked_mode: Option<String>,
     action_at: CaptureInstant,
@@ -37,22 +37,19 @@ pub(super) fn handle_hotkey_action(
 ) -> Result<bool> {
     match action {
         HotkeyAction::Start => {
-            let ocr = crate::dictation::ocr_capture::OcrCapture::start_for_capture();
             if !start_with_hud(indicator, || dictation.start(action_at))? {
                 return Ok(false);
             }
-            worker.begin_hotkey(ocr);
             // This capture remembers the press it started from. The latch
             // clears once the stream is back, but this capture still owes
             // the tone its cold press deferred.
             release.begin();
-            // Labs › Return to app: this paste goes back to the app in front
+            // Return to app: this paste goes back to the app in front
             // now, even if another one comes forward while the person talks.
             worker.remember_return_to_app();
             // Labs › Clean up what I say: the tagger's model downloads if
             // it is missing, and loads, while the person talks.
             crate::dictation::cleanup::prepare();
-            crate::voice_remote::prepare();
             // Labs › YOLO mode: a shortcut started this capture
             // unless a `hex dictation` command says otherwise below.
             worker.set_started_by_shortcut(true);
@@ -98,7 +95,6 @@ pub(super) fn handle_hotkey_action(
             .map(drop)
         }
         HotkeyAction::Discard(_) | HotkeyAction::Cancel | HotkeyAction::CancelShortcut => {
-            worker.cancel_hotkey();
             context.cancel();
             feedback::retract_start();
             if action == HotkeyAction::CancelShortcut {

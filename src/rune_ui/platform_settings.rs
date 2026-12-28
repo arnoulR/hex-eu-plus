@@ -13,6 +13,7 @@ use super::controls::{
     folder_label, folding, icon_row, icon_toggle_row, nested, note, section, select_sized,
     setting_row,
 };
+use super::labs::moved;
 use super::lists::{PermissionControl, permission_control};
 use super::paste_access::PasteAccess;
 use super::platform::{CalendarRequest, MeetingRequest, NotesAvailability, Os, PlatformRequest};
@@ -27,6 +28,7 @@ use crate::calendar::{CalendarAccess, CallProvider};
 use crate::desktop::i18n::{tr, tr_fill, tr_named};
 use crate::desktop::onboarding::{PermissionAction, PermissionKind, PermissionWarning};
 use crate::labs::Feature;
+use crate::meeting::audio_source::SourceChoice;
 
 /// A permission's row key, its name as System Settings lists it, and what
 /// Hex cannot do without it.
@@ -303,21 +305,6 @@ fn on_this_mac_detail(availability: NotesAvailability) -> &'static str {
     }
 }
 
-/// Why Labs › Clean up with Apple Intelligence can't run on this Mac now: the
-/// same words Summaries uses, so every Apple Intelligence row gives one
-/// reason. `None` while it can run.
-pub(super) fn clean_up_note(availability: NotesAvailability) -> Option<String> {
-    let reason = match availability {
-        NotesAvailability::Available => return None,
-        NotesAvailability::DeviceNotEligible => tr("This Mac does not support Apple Intelligence"),
-        NotesAvailability::NotEnabled => tr("Turn on Apple Intelligence in System Settings"),
-        NotesAvailability::ModelNotReady => tr("The Apple Intelligence model is still downloading"),
-        NotesAvailability::UnsupportedSystem => tr("Requires macOS 26 or later"),
-        NotesAvailability::Unknown => tr("Apple Intelligence is unavailable"),
-    };
-    Some(reason.to_owned())
-}
-
 /// Meetings › Settings › After a meeting › Summaries: who writes a meeting's
 /// title and summary, with the OpenCode model nested under it while OpenCode
 /// writes them. A Mac picks Off, On this Mac, or OpenCode; elsewhere a
@@ -542,9 +529,8 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
     let mut after = Vec::new();
     let mut export: Vec<CardRow> = Vec::new();
     if meetings.enabled {
-        // Labs › Choose meeting audio: which app or output the system track
-        // records. Off, the row isn't there and every output is recorded.
-        if Feature::MeetingAudioSource.on(&ui.settings) {
+        // Which app or output the system track records.
+        if Feature::MeetingAudioSource.managed().is_none() {
             recording.push(meeting_audio_row(ui, p, layer).into());
         }
         recording.push(
@@ -596,8 +582,10 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
             )
             .into(),
         );
-        // Labs › Meeting shortcut: start or stop recording a meeting with a
-        // keyboard shortcut.
+        // Start or stop recording a meeting with a keyboard shortcut.
+        if ui.records_shortcuts() {
+            rows.extend(moved::rows(ui, p, moved::MEETING_START, layer));
+        }
         if Feature::MeetingShortcut.on(&ui.settings) && ui.records_shortcuts() {
             rows.extend(super::general::shortcut_rows(
                 ui,
@@ -609,7 +597,9 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
                 Some(tr("Start or stop recording a meeting")),
             ));
         }
+        recording.extend(moved::rows(ui, p, moved::MEETING_RECORDING, layer));
         after.extend(summaries_rows(ui, p, layer));
+        after.extend(moved::rows(ui, p, moved::MEETING_AFTER, layer));
         // Hex EU+: the notice that announces a recording in an invitation.
         recording.push(invitation_notice_row(p).into());
         after.push(retention_row(ui, p, layer).into());
@@ -761,11 +751,16 @@ fn invitation_notice_row(p: Paint) -> El {
     )
 }
 
-/// Labs › Choose meeting audio: the app or output a meeting's system track
+/// The app or output a meeting's system track
 /// records. All computer audio first, then every output, then every app
 /// playing now; a saved choice that isn't there stays listed with why.
 fn meeting_audio_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
-    let choice = ui.settings.labs.meeting_audio_source_choice.clone();
+    // A choice saved while the feature is off records nothing by itself.
+    let choice = if Feature::MeetingAudioSource.on(&ui.settings) {
+        ui.settings.labs.meeting_audio_source_choice.clone()
+    } else {
+        SourceChoice::All
+    };
     let options = super::meetings::audio_source::choices(&choice, ui.meeting_audio.sources());
     // A chosen app that stopped or a device that was unplugged stays in the
     // list, so the saved selection never silently vanishes.
@@ -801,7 +796,10 @@ fn meeting_audio_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         }
         picker = picker.item(item.on_select(move |ui: &mut Ui| {
             ui.open = None;
-            ui.update(|settings| settings.labs.meeting_audio_source_choice = option.clone());
+            ui.update(|settings| {
+                Feature::MeetingAudioSource.set(settings, option != SourceChoice::All);
+                settings.labs.meeting_audio_source_choice = option.clone();
+            });
         }));
     }
     icon_row(

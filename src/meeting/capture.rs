@@ -176,8 +176,7 @@ impl PacketSink {
                 .unwrap_or_else(|error| error.into_inner())
                 .observe(sample_rate, &samples);
         }
-        // A muted microphone, or either track of a paused recording (Labs ›
-        // Pause meeting recordings), keeps its packets' length, and with it
+        // A muted microphone, or either track of a paused recording (Pause meeting recordings), keeps its packets' length, and with it
         // the WAV timeline the two tracks share, but carries exact zeros. The
         // switches are read here, past each source's own silence watch, which
         // must keep hearing what the source really carries.
@@ -206,21 +205,21 @@ impl PacketSink {
 }
 
 /// Whether the recording leaves the microphone out of its track right now
-/// (Labs › Mute the microphone while recording): set by the controller while
+/// (Mute the microphone while recording): set by the controller while
 /// a meeting records and cleared when one starts, ends, or the lab goes off,
 /// so every recording begins with the microphone in. Read as each microphone
 /// packet arrives.
 static MICROPHONE_MUTED: AtomicBool = AtomicBool::new(false);
 
 /// Whether the microphone's audio is left out of the recording now: the
-/// controller's switch, and Labs › Mute the microphone while recording still
+/// controller's switch, and Mute the microphone while recording still
 /// on. Turning the lab off therefore restores audio without stopping.
 pub fn microphone_muted() -> bool {
     MICROPHONE_MUTED.load(Ordering::Relaxed) && crate::labs::meeting_microphone_mute()
 }
 
 /// Whether each microphone packet arriving now goes silent: muted by hand,
-/// or (Labs › Leave dictation out of meetings) a dictation is capturing.
+/// or (Leave dictation out of meetings) a dictation is capturing.
 /// Neither touches the other, so a hand mute outlasts the dictation.
 fn microphone_left_out() -> bool {
     leaves_out_microphone(
@@ -252,7 +251,7 @@ pub fn set_microphone_muted(muted: bool) {
 
 /// Applies a mute request from the Meetings pane or the menu bar, and
 /// reports whether it landed. It acts only while a recording runs with
-/// Labs › Mute the microphone while recording on; anything else leaves the
+/// Mute the microphone while recording on; anything else leaves the
 /// switch as it is, so an idle request cannot mute the next recording.
 pub(super) fn request_microphone_mute(recording: bool, lab: bool, muted: bool) -> bool {
     if !recording || !lab {
@@ -1619,7 +1618,7 @@ mod tests {
         assert!(!silence.stalled(), "the new stream must carry sound again");
     }
 
-    /// Labs › Mute the microphone while recording: a muted microphone's
+    /// Mute the microphone while recording: a muted microphone's
     /// packets carry exact zeros at the length they arrived at, so the WAV
     /// timeline and every position they share with the call's audio stay put;
     /// the system track and an unmuted microphone are untouched.
@@ -1653,7 +1652,7 @@ mod tests {
         assert_eq!(call.samples, vec![0.25, 0.5], "the call keeps recording");
     }
 
-    /// Labs › Leave dictation out of meetings: a dictation silences the
+    /// Leave dictation out of meetings: a dictation silences the
     /// microphone only with the lab on, and a hand mute stays whether or not
     /// anyone dictates.
     #[test]
@@ -1681,7 +1680,7 @@ mod tests {
             .unwrap_or_else(|error| error.into_inner())
     }
 
-    /// Labs › Mute the microphone while recording: a request lands only on a
+    /// Mute the microphone while recording: a request lands only on a
     /// recording under way with the lab on; anything else leaves the switch
     /// alone, so an idle request cannot mute the next recording.
     #[test]
@@ -1711,7 +1710,7 @@ mod tests {
         set_microphone_muted(false);
     }
 
-    /// Labs › Mute the microphone while recording's gate also holds the
+    /// Mute the microphone while recording's gate also holds the
     /// switch: turning the lab off clears it on the next pass, so turning it
     /// back on later in the same recording does not silently mute again.
     #[test]

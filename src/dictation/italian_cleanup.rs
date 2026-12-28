@@ -4,7 +4,7 @@
 //! can do safely:
 //!
 //! - hesitation sounds leave ("ehm", "eehm", "uhm", "hmm", "mmm", "mmh"),
-//!   with their commas, spaces, and capitals closed up as Labs › Remove
+//!   with their commas, spaces, and capitals closed up as Remove
 //!   filler words does in English. Discourse markers that are often real
 //!   words ("cioè", "tipo", "diciamo", "allora", "anzi") stay, and so do
 //!   "eh", "ah", "mah", "beh", and "boh", which carry meaning or sound like

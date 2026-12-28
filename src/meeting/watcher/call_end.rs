@@ -1,5 +1,5 @@
 //! Stop when the call ends for a recording Hex did not start on its own
-//! (Labs › Stop every call recording when the call ends): whether one stops,
+//! (Stop every call recording when the call ends): whether one stops,
 //! and the one call app a recording started by hand watches.
 
 use color_eyre::eyre::Result;

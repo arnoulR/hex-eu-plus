@@ -278,7 +278,7 @@ pub enum ModelCommand {
         model: String,
         /// A language the model supports (default: its best match for the
         /// current language), or a comma list such as en,es: Auto, picking
-        /// only among those (Labs › Only my languages).
+        /// only among those (Only my languages).
         #[arg(long)]
         language: Option<String>,
         #[command(flatten)]

@@ -192,23 +192,6 @@ fn the_local_build_footer_keeps_its_commit_in_the_description() {
     }
 }
 
-/// The stats dialog's daily chart is one image, and its name carries today's
-/// count and the busiest day's.
-#[test]
-fn the_stats_chart_names_todays_and_the_busiest_days_counts() {
-    let rt = runtime("history-stats");
-    let tree = rt.accessibility_json();
-    let chart = nodes(&tree)
-        .into_iter()
-        .find(|(path, node)| path.ends_with("/bars") && node["role"] == "image")
-        .map(|(_, node)| node)
-        .expect("the daily chart");
-    assert_eq!(
-        name(chart),
-        "Dictations per day: 5 today, 9 on the busiest day"
-    );
-}
-
 /// The sidebar is a list whose shown pane is selected, and choosing
 /// another through accessibility switches to it, as a click does.
 #[test]
@@ -322,34 +305,8 @@ fn the_sounds_sheet_names_its_slider_and_play_buttons() {
         .iter()
         .filter(|(path, node)| path.contains("set-") && node["key"] == "play")
         .collect();
-    // Every set but Rise and fall, which waits for its lab.
-    assert_eq!(plays.len(), crate::feedback::SoundSet::ALL.len() - 1);
-    assert!(
-        !plays
-            .iter()
-            .any(|(path, _)| path.contains("set-riseandfall"))
-    );
+    assert_eq!(plays.len(), crate::feedback::SoundSet::ALL.len());
     assert!(plays.iter().all(|(_, node)| name(node) == "Play"));
-}
-
-/// Labs › Rise and fall sounds lists Rise and fall in the Sounds sheet. A
-/// saved Rise and fall with the lab off checks Classic keys, which plays,
-/// and stays saved.
-#[test]
-fn the_sounds_sheet_lists_rise_and_fall_with_its_lab() {
-    use crate::feedback::SoundSet;
-    let mut rt = runtime("sound-sets");
-    rt.state.settings.sound_theme = SoundSet::RiseAndFall;
-    settle(&mut rt);
-    assert!(rt.find("set-riseandfall").is_none());
-    assert!(rt.find("set-classic/check/mark").is_some());
-    assert_eq!(rt.state.settings.sound_theme, SoundSet::RiseAndFall);
-
-    rt.state.settings.labs.rise_and_fall_sounds = true;
-    settle(&mut rt);
-    assert!(rt.find("set-riseandfall").is_some());
-    assert!(rt.find("set-riseandfall/check/mark").is_some());
-    assert!(rt.find("set-classic/check/mark").is_none());
 }
 
 /// The model picker is a dialog named by its title, the only part of the
@@ -468,49 +425,32 @@ fn airpods_stereo_lab_switch_is_off_by_default_and_flips_through_accessibility()
     assert!(states(&node(&rt, "lab-airpods-stereo")).contains(&"checked"));
 }
 
+/// The recording indicator's looks are one menu in General, named and showing
+/// the look in use.
 #[test]
-fn classic_indicator_lab_switch_is_off_by_default_and_flips_through_accessibility() {
-    let mut rt = runtime("mac-labs");
-    assert!(!rt.state.settings.labs.classic_indicator);
-    let row = node(&rt, "lab-classic-indicator");
-    assert_eq!(row["role"], "switch");
-    assert_eq!(name(&row), "Classic indicator");
-    assert!(!states(&row).contains(&"checked"));
-
-    assert!(rt.accessibility_action("lab-classic-indicator", Action::Click, None));
+fn the_indicator_style_is_one_menu_that_reads_its_choice() {
+    let mut rt = runtime("mac-settings");
+    let menu = node(&rt, "indicator-style-control-trigger");
+    assert_eq!(name(&menu), "Indicator style");
+    assert_eq!(menu["value"], "Standard");
+    rt.update(|ui, _| ui.settings.labs.liquid_glass_hud = true);
     settle(&mut rt);
-    assert!(rt.state.settings.labs.classic_indicator);
-    assert!(states(&node(&rt, "lab-classic-indicator")).contains(&"checked"));
+    assert_eq!(
+        node(&rt, "indicator-style-control-trigger")["value"],
+        "Liquid Glass"
+    );
 }
 
-#[cfg(target_os = "macos")]
+/// A switch that left Labs reads its name and flips the same saved setting.
 #[test]
-fn liquid_glass_hud_lab_switch_is_off_by_default_and_flips_through_accessibility() {
-    let mut rt = runtime("mac-labs");
-    assert!(!rt.state.settings.labs.liquid_glass_hud);
-    let row = node(&rt, "lab-liquid-glass-hud");
+fn a_moved_switch_flips_through_accessibility() {
+    let mut rt = runtime("mac-settings");
+    let row = node(&rt, "cancel-any-mode");
     assert_eq!(row["role"], "switch");
-    assert_eq!(name(&row), "Liquid Glass HUD");
+    assert_eq!(name(&row), "Cancel in any mode");
     assert!(!states(&row).contains(&"checked"));
-
-    assert!(rt.accessibility_action("lab-liquid-glass-hud", Action::Click, None));
+    assert!(rt.accessibility_action("cancel-any-mode", Action::Click, None));
     settle(&mut rt);
-    assert!(rt.state.settings.labs.liquid_glass_hud);
-    assert!(states(&node(&rt, "lab-liquid-glass-hud")).contains(&"checked"));
-}
-
-#[cfg(target_os = "macos")]
-#[test]
-fn voice_remote_lab_switch_is_off_by_default_and_flips_through_accessibility() {
-    let mut rt = runtime("mac-labs");
-    assert!(!rt.state.settings.labs.voice_remote);
-    let row = node(&rt, "lab-voice-remote");
-    assert_eq!(row["role"], "switch");
-    assert_eq!(name(&row), "Voice remote");
-    assert!(!states(&row).contains(&"checked"));
-
-    assert!(rt.accessibility_action("lab-voice-remote", Action::Click, None));
-    settle(&mut rt);
-    assert!(rt.state.settings.labs.voice_remote);
-    assert!(states(&node(&rt, "lab-voice-remote")).contains(&"checked"));
+    assert!(rt.state.settings.labs.cancel_any_mode);
+    assert!(states(&node(&rt, "cancel-any-mode")).contains(&"checked"));
 }

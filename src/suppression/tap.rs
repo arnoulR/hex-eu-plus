@@ -212,12 +212,10 @@ pub(super) fn run_event_tap(
     // SAFETY: This is the dedicated event-tap thread's current run loop.
     let current_run_loop = unsafe { CFRunLoopGetCurrent() };
     let filter_mouse = filters_mouse(crate::app_settings::runtime_hotkeys());
-    let dictation_key = crate::labs::microphone_key();
     let mut taps = Box::new(TapSet {
         context: context_ptr,
         run_loop: current_run_loop,
         filter_mouse,
-        dictation_key,
         taps: TapKind::ALL.map(|kind| ManagedTap {
             kind,
             attached: None,
@@ -227,9 +225,6 @@ pub(super) fn run_event_tap(
         }),
     });
     for tap in &mut taps.taps {
-        if !tap.kind.wanted(dictation_key) {
-            continue;
-        }
         // SAFETY: `context` outlives `taps`, which is declared after it.
         if let Err(message) = unsafe { tap.attach(context_ptr, current_run_loop, filter_mouse) } {
             match tap.kind {
@@ -292,8 +287,8 @@ pub(super) enum TapKind {
     Key,
     Observation,
     Physical,
-    /// Labs › Microphone key alone's session tap. It exists only while that
-    /// lab is on; with it off the microphone key stays macOS's.
+    /// The microphone key's session tap. The key stays macOS's unless a
+    /// shortcut uses it or one is being recorded.
     DictationKey,
 }
 
@@ -312,12 +307,6 @@ impl TapKind {
             Self::Physical => "hid",
             Self::DictationKey => "dictation",
         }
-    }
-
-    /// Whether this tap should exist now. Only the microphone key's tap comes
-    /// and goes with a lab.
-    pub(super) fn wanted(self, microphone_key: bool) -> bool {
-        !matches!(self, Self::DictationKey) || microphone_key
     }
 
     pub(super) fn slot(self, context: &EventTapContext) -> &AtomicPtr<c_void> {
@@ -420,17 +409,13 @@ pub(super) struct TapSet {
     /// Whether the key tap, rather than the passive one, receives mouse
     /// events (`tap_masks`).
     pub(super) filter_mouse: bool,
-    /// Whether Labs › Microphone key alone was on when the set last checked;
-    /// its tap exists only then.
-    pub(super) dictation_key: bool,
     pub(super) taps: [ManagedTap; 4],
 }
 
 impl TapSet {
     /// Re-enables a disabled tap and recreates an invalidated or missing one.
     /// Also moves mouse events between the session taps once a mouse
-    /// shortcut is bound or unbound, and adds or drops the microphone key's
-    /// tap as its lab turns on or off.
+    /// shortcut is bound or unbound.
     pub(super) fn check(&mut self) {
         // SAFETY: `context` outlives this set (see `run_event_tap`).
         let context = unsafe { &*self.context };
@@ -441,35 +426,8 @@ impl TapSet {
             tracing::info!(filter_mouse, "moving mouse events between event taps");
             self.filter_mouse = filter_mouse;
         }
-        let dictation_key = crate::labs::microphone_key();
-        if dictation_key != self.dictation_key {
-            tracing::info!(
-                microphone_key = dictation_key,
-                "Labs › Microphone key alone changed; its session tap follows"
-            );
-            self.dictation_key = dictation_key;
-        }
         for tap in &mut self.taps {
             let kind = tap.kind.as_str();
-            if !tap.kind.wanted(self.dictation_key) {
-                if tap.attached.take().is_some() {
-                    tap.kind
-                        .slot(context)
-                        .store(ptr::null_mut(), Ordering::Release);
-                    tracing::info!(tap = kind, "removed the event tap its lab turned off");
-                    // Only this tap comes and goes, and only a press the
-                    // listener took has a release to lose: end that capture.
-                    // Removing the recorder's press cancels nothing.
-                    let mut microphone_key = context
-                        .microphone_key
-                        .lock()
-                        .unwrap_or_else(|error| error.into_inner());
-                    interrupted |= microphone_key.holds_listener_press();
-                    microphone_key.clear();
-                }
-                tap.failing = false;
-                continue;
-            }
             let recreate = match &tap.attached {
                 None => true,
                 Some(_)

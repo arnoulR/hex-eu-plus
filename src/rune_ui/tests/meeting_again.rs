@@ -1,4 +1,4 @@
-//! Labs › Transcribe meetings again in a meeting's detail, headless: the ⋯
+//! Transcribe meetings again in a meeting's detail, headless: the ⋯
 //! menu offers it only with the lab on and the audio saved, a language row
 //! starts the run, and a run under way shows its progress and Cancel.
 

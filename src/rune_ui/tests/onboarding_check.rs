@@ -528,6 +528,8 @@ fn the_login_ask_speaks_each_platforms_wording() {
             );
             assert!(
                 !off.iter()
+                    // The settings window behind the first run names both.
+                    .skip_while(|text| *text != "Hex EU+ is ready")
                     .any(|text| text.contains("Mac") || text.contains("menu bar")),
                 "{caps:?}: {off:?}"
             );
@@ -544,6 +546,7 @@ fn the_login_ask_speaks_each_platforms_wording() {
         );
         assert!(
             !on.iter()
+                .skip_while(|text| *text != "Hex EU+ is ready")
                 .any(|text| text.contains("Mac") || text.contains("menu bar")),
             "{caps:?}: {on:?}"
         );

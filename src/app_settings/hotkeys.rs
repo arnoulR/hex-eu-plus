@@ -1181,17 +1181,17 @@ pub struct RuntimeHotkeys {
     pub raw_dictation: Option<RuntimeHotkey>,
     /// Labs › Transform typed text (Linux), while it is on and bound.
     pub typed_text: Option<RuntimeHotkey>,
-    /// Labs › Second dictation shortcut, while it is on and bound.
+    /// Second dictation shortcut, while it is on and bound.
     pub second_dictation: Option<RuntimeHotkey>,
     /// Labs › Model switch shortcut, while it is on and bound to a saved
     /// other model.
     pub model_switch: Option<RuntimeHotkey>,
-    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
+    /// Meeting shortcut, while Meetings and the lab are on and bound.
     pub meeting: Option<RuntimeHotkey>,
     /// Labs › Translate (macOS), while it is available, the lab is on, and
     /// the shortcut is bound and shares no key.
     pub translate: Option<RuntimeHotkey>,
-    /// Labs › More dictation shortcuts (macOS), while the Lab is on and each
+    /// More dictation shortcuts (macOS), while the Lab is on and each
     /// row is bound and shares no key.
     pub extra_dictation: [Option<RuntimeHotkey>; MAX_EXTRA_DICTATION_SHORTCUTS],
     /// Each extra row's activation mode, folded to one its binding can
@@ -1201,8 +1201,7 @@ pub struct RuntimeHotkeys {
     /// Hex takes it only while a toggled recording runs, and with
     /// [`Self::cancel_any_mode`] while any recording runs.
     pub cancel: Option<RuntimeHotkey>,
-    /// Whether that cancel shortcut applies in every trigger mode (Labs ›
-    /// Cancel in any mode), not only in Toggle.
+    /// Whether that cancel shortcut applies in every trigger mode (Cancel in any mode), not only in Toggle.
     pub cancel_any_mode: bool,
 }
 
@@ -1231,7 +1230,7 @@ impl RuntimeHotkeys {
 
 impl AppSettings {
     /// Whether a recording takes its cancel shortcut in every trigger mode
-    /// (Labs › Cancel in any mode): a held Hold capture, and a capture a
+    /// (Cancel in any mode): a held Hold capture, and a capture a
     /// double-tap locked, discard it as a toggled one does.
     pub fn cancel_in_any_mode(&self) -> bool {
         crate::labs::Feature::CancelAnyMode.saved_on(self)
@@ -1363,7 +1362,7 @@ mod tests {
     }
 
     /// The saved cancel shortcut takes effect in Toggle only, as it always
-    /// has, until Labs › Cancel in any mode turns it on for every trigger
+    /// has, until Cancel in any mode turns it on for every trigger
     /// mode (issue 3399).
     #[test]
     fn a_custom_cancel_shortcut_takes_effect_in_every_mode_only_with_its_lab() {

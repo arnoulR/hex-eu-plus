@@ -13,7 +13,7 @@ use super::{
     AXUIElementSetAttributeValue, AXUIElementSetMessagingTimeout, AxUiElementRef,
     CF_NUMBER_SINT64_TYPE, CFArrayGetCount, CFArrayGetTypeID, CFArrayGetValueAtIndex, CFEqual,
     CFGetTypeID, CFNumberGetTypeID, CFNumberGetValue, CFRetain, CFStringGetTypeID, CfObject,
-    CfTypeRef, Keep, MESSAGING_TIMEOUT_SECS, cf_string_literal, cf_string_lossy, copy_attribute,
+    CfTypeRef, MESSAGING_TIMEOUT_SECS, cf_string_literal, cf_string_lossy, copy_attribute,
     copy_element, copy_elements, copy_string, kCFBooleanTrue,
 };
 
@@ -334,7 +334,7 @@ fn text(value: CfTypeRef) -> Option<String> {
     if !is(value, unsafe { CFStringGetTypeID() }) {
         return None;
     }
-    cf_string_lossy(value, MAX_STRING_UNITS, Keep::Head).filter(|text| !text.is_empty())
+    cf_string_lossy(value, MAX_STRING_UNITS).filter(|text| !text.is_empty())
 }
 
 fn number(value: CfTypeRef) -> Option<i64> {

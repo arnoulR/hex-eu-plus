@@ -12,7 +12,7 @@
 //! replays the call on the physical output; a manual recording hears every
 //! active output. A change in the chosen outputs reopens the source.
 //!
-//! Labs › Choose meeting audio replaces that with one source: one output
+//! Choose meeting audio replaces that with one source: one output
 //! endpoint, looped back alone and recorded as silence while it is unplugged,
 //! or one app, through WASAPI process loopback
 //! ([process_loopback](self::process_loopback)). A chosen source never falls
@@ -50,7 +50,7 @@ pub(super) fn ensure_system_audio() -> Result<()> {
 }
 
 /// Opens the system track's audio: every output as always, or the one output
-/// or app Labs › Choose meeting audio names. A chosen source re-reads the
+/// or app Choose meeting audio names. A chosen source re-reads the
 /// choice on its route check and reopens when it differs, so a turned-off
 /// lab, or a new choice, applies mid-recording.
 pub(super) fn open_system_audio(
@@ -116,7 +116,7 @@ fn outputs() -> Result<Vec<OutputDevice>> {
 }
 
 /// The string naming an output: cpal's endpoint id where the device has
-/// one, else its name. Labs › Choose meeting audio lists these, a saved
+/// one, else its name. Choose meeting audio lists these, a saved
 /// Output choice names one, and [`SingleOutputSource`] matches one, so all
 /// three have to agree.
 fn endpoint_key(endpoint: Option<&str>, name: &str) -> String {
@@ -336,7 +336,7 @@ impl LoopbackSource {
     /// hearing every one, or the app's own endpoints changed (see
     /// `loopback_route::should_reopen`). A temporary absence of the app's
     /// sessions, or an enumeration failure, keeps the current outputs. With
-    /// Labs › Choose meeting audio off the choice is every output, so it never
+    /// Choose meeting audio off the choice is every output, so it never
     /// reopens for one.
     fn route_change(&self) -> Option<&'static str> {
         if !effective().is_all() {
@@ -533,7 +533,7 @@ impl LiveSource for LoopbackSource {
     }
 }
 
-/// The one output Labs › Choose meeting audio names, looped back alone.
+/// The one output Choose meeting audio names, looped back alone.
 ///
 /// A chosen output is never replaced by another: while it is unplugged this
 /// source sends nothing, and the track writer pads the gap. The 2 s route

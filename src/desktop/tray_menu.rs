@@ -57,7 +57,7 @@ mod tray {
     pub(crate) enum TrayCommand {
         Show,
         PasteLast,
-        /// Labs › Copy dictation audio: the newest kept recording as a file
+        /// Copy dictation audio: the newest kept recording as a file
         /// on the clipboard.
         CopyLastDictationAudio,
         UseModel(TranscriptionModelId),
@@ -110,7 +110,7 @@ mod tray {
         pub(crate) models: Vec<ModelMenuEntry>,
         /// `None` while Meetings is off.
         pub(crate) meetings: Option<MeetingTray>,
-        /// Labs › Copy dictation audio: `None` hides its item, `Some`
+        /// Copy dictation audio: `None` hides its item, `Some`
         /// lists it, enabled while a kept recording can be copied.
         pub(crate) dictation_audio: Option<bool>,
     }
@@ -171,7 +171,7 @@ mod tray {
                 TrayItem::action("paste-last", tr("Paste last dictation")).enabled(self.listening),
             );
             if let Some(has_audio) = self.dictation_audio {
-                // Labs › Copy dictation audio: dimmed while no History entry
+                // Copy dictation audio: dimmed while no History entry
                 // kept its audio.
                 menu.push(
                     TrayItem::action("copy-last-dictation-audio", tr("Copy last dictation audio"))
@@ -377,7 +377,7 @@ mod tests {
             TrayCommand::from_id("meeting-stop"),
             Some(TrayCommand::StopMeeting)
         );
-        // Labs › Copy dictation audio lists its item after Paste last
+        // Copy dictation audio lists its item after Paste last
         // dictation, dimmed while no kept recording can be copied.
         let audio = TrayView {
             dictation_audio: Some(false),

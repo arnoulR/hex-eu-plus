@@ -11,7 +11,7 @@ use super::Model;
 pub(super) enum ModelSlot {
     /// A model is loaded on the worker thread.
     Loaded(Box<Model>),
-    /// Unloaded for idleness (Labs › Free memory when idle) or about to reload
+    /// Unloaded for idleness (Free memory when idle) or about to reload
     /// in place: still counts as held so callers never load a second copy, and
     /// reloads before the next command that needs it.
     Parked {
@@ -152,7 +152,7 @@ pub(super) enum HeldState {
         /// not the device, as the reason it doesn't stream.
         model_streams: bool,
     },
-    /// Unloaded for idleness (Labs › Free memory when idle): still counts as
+    /// Unloaded for idleness (Free memory when idle): still counts as
     /// held so callers never load a second copy, and reports no live device.
     Parked {
         selection: TranscriptionSelection,

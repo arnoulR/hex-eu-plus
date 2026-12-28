@@ -1,4 +1,4 @@
-//! Hover Lock -> Submit controls for the dictation HUD overlay (Labs › Liquid
+//! Hover Lock -> Submit controls for the dictation HUD overlay (Liquid
 //! Glass HUD, macOS). Runs strictly while recording on a non-island pill when
 //! the lab is enabled: Lock while holding a hold-to-talk shortcut, Submit once
 //! hands-free (never while transcribing or hidden), using `OverlayInput::Regions`
@@ -35,7 +35,7 @@ const HOVER_HALO: f32 = 8.0;
 pub(super) const SUBMIT_GUARD: Duration = Duration::from_millis(400);
 
 /// Whether the pointer is currently hovering the live recording HUD while
-/// Labs › Liquid Glass HUD is enabled, so clicking Lock within
+/// Liquid Glass HUD is enabled, so clicking Lock within
 /// `MINIMUM_HOLD_DURATION` is never mistaken for a chord.
 static POINTER_OVER_HUD: AtomicBool = AtomicBool::new(false);
 
@@ -65,7 +65,7 @@ static SUBMIT_ICON: Icon = Icon {
 /// Hover Lock -> Submit animation and overlay input state owned by `Hud`.
 ///
 /// Defaults to `OverlayInput::None` (zero AppKit event monitors when idle,
-/// transcribing, hidden, or when Labs › Liquid Glass HUD is off). While
+/// transcribing, hidden, or when Liquid Glass HUD is off). While
 /// recording with the lab on, `OverlayInput::Regions` stays armed with zero
 /// `.hit()` regions while unhovered (100% click-through), avoiding Rune's
 /// dedicated 120 Hz region-polling timer and eliminating Hex's duplicate
@@ -310,7 +310,7 @@ impl WingGeom {
     }
 }
 
-/// The HUD overlay's Rune view. While Labs › Liquid Glass HUD is on and a
+/// The HUD overlay's Rune view. While Liquid Glass HUD is on and a
 /// recording pill can hover-lock, mounts `hud-hover-zone` with
 /// `on_hover_change` (omitting `.hit()` and all visual children while
 /// unhovered so paint instances stay empty and the compositor skips Rune's UI
@@ -421,7 +421,7 @@ pub(super) fn view(hud: &Hud, _cx: &mut Cx<Hud>) -> El {
 }
 
 impl Hud {
-    /// Hover controls show only while Labs › Liquid Glass HUD is on and the
+    /// Hover controls show only while Liquid Glass HUD is on and the
     /// HUD is recording on a non-island pill: Lock while holding, Submit once
     /// hands-free (never while transcribing, processing, or hidden).
     pub(super) fn can_hover_lock(&self) -> bool {

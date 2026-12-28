@@ -6,22 +6,6 @@ use super::{
     column_for_code, current,
 };
 
-/// Whether the active language writes a decimal fraction with a comma:
-/// German, Spanish, French, Hungarian, Polish, Portuguese, Russian,
-/// Turkish, and Ukrainian.
-pub(crate) fn decimal_comma() -> bool {
-    let column = current();
-    column == column_for_code("de")
-        || column == column_for_code("es")
-        || column == column_for_code("pl")
-        || column == column_for_code("uk")
-        || column == FRENCH_COLUMN
-        || column == HUNGARIAN_COLUMN
-        || column == PORTUGUESE_COLUMN
-        || column == RUSSIAN_COLUMN
-        || column == TURKISH_COLUMN
-}
-
 /// A count with its thousands grouped for the active language: `1,284` in
 /// English and Chinese or Japanese, `1.284` in German, Spanish,
 /// Portuguese, and Turkish, and `1 284` with a narrow no-break space in French,
@@ -70,27 +54,6 @@ mod tests {
         set_current(column_for_code(code));
         check();
         set_current(column_for_code("en"));
-    }
-
-    #[test]
-    fn decimal_comma_follows_the_interface_language() {
-        for (code, comma) in [
-            ("de", true),
-            ("es", true),
-            ("fr", true),
-            ("hu", true),
-            ("pl", true),
-            ("pt", true),
-            ("tr", true),
-            ("ru", true),
-            ("uk", true),
-            ("en", false),
-            ("ja", false),
-            ("zh", false),
-            ("zh-Hant", false),
-        ] {
-            in_language(code, || assert_eq!(decimal_comma(), comma, "{code}"));
-        }
     }
 
     #[test]

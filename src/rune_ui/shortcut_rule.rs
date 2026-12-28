@@ -60,7 +60,7 @@ pub(crate) fn shortcut_rule(slot: HotkeySlot, binding: &HotkeyBinding) -> Result
         #[cfg(not(target_os = "macos"))]
         HotkeySlot::Translate => ShortcutTarget::Dictation,
         HotkeySlot::Cancel => ShortcutTarget::Cancel,
-        // Labs › Second dictation shortcut: its own shortcut's rules on every
+        // Second dictation shortcut: its own shortcut's rules on every
         // OS, so Windows and Linux require a key and macOS keeps accepting a
         // shortcut without one.
         HotkeySlot::SecondDictation => ShortcutTarget::SecondDictation,
@@ -69,7 +69,7 @@ pub(crate) fn shortcut_rule(slot: HotkeySlot, binding: &HotkeyBinding) -> Result
         // key on macOS too.
         HotkeySlot::ModelSwitch => ShortcutTarget::ModelSwitch,
         HotkeySlot::Meeting => ShortcutTarget::Meeting,
-        // Labs › More dictation shortcuts (macOS): each row records under its
+        // More dictation shortcuts (macOS): each row records under its
         // own shortcut's rules where they exist, the dictation shortcut's
         // everywhere else.
         #[cfg(target_os = "macos")]

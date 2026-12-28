@@ -15,6 +15,7 @@ use super::controls::{
     toggle_row,
 };
 use super::icons::MIC;
+use super::labs::moved;
 use super::lists::{STEP_BADGE, Tone, lead_mark, tone_tag};
 use super::modes::{application_icon, monogram};
 use super::settings::toggle_menu;
@@ -217,7 +218,20 @@ pub(super) fn pane(ui: &Ui, p: Paint, reduced: bool, layer: &mut Vec<El>) -> El 
     if ui.settings.labs.dictation_style {
         content = content.child(dictation_style(ui, p, layer));
     }
-    content = content.child(cleanup::clean_up_what_i_say(ui, p));
+    content = content
+        .child(cleanup::clean_up_what_i_say(ui, p))
+        .child(section(
+            p,
+            "spoken-text",
+            tr("Spoken text"),
+            moved::rows(ui, p, moved::CLEANUP, layer),
+        ))
+        .child(section(
+            p,
+            "output-pasting",
+            tr("Pasting"),
+            moved::rows(ui, p, moved::PASTING, layer),
+        ));
     if super::general::chinese::shown(ui) {
         content = content.child(chinese_spacing(ui, p));
     }

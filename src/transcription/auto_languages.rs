@@ -1,4 +1,4 @@
-//! Labs › Only my languages: a dictation on Auto is transcribed only in the
+//! Only my languages: a dictation on Auto is transcribed only in the
 //! languages the person speaks (#1330).
 //!
 //! This is the one seam between Hex's settings and transcribe.cpp's language
@@ -251,13 +251,7 @@ mod tests {
         ] {
             assert_eq!(kind(model), AutoLanguages::Pick, "{model:?}");
         }
-        for model in [
-            ParakeetV3,
-            Orukeet,
-            FluidSpeechPro,
-            ParakeetUltra,
-            GraniteSpeech5,
-        ] {
+        for model in [ParakeetV3, Orukeet, FluidSpeechPro, GraniteSpeech5] {
             assert_eq!(kind(model), AutoLanguages::Script, "{model:?}");
         }
         // Nemotron 3.5 decodes through Parakeet, so it blocks scripts too.

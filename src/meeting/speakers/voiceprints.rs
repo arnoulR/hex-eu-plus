@@ -48,8 +48,8 @@ use gates::{
     UtteranceSignals, corrected_spans, decide_sandwich_speaker,
     decide_unnamed_speaker_with_signals, has_conflicting_speaker, merge_voice_attributions,
 };
+pub(in crate::meeting::speakers) use wav::WavSpanReader;
 use wordless::{clear_split_conflicts, try_floor_wordless_handoff};
-pub(in crate::meeting::speakers) use {wav::WavSpanReader, wordless::voiced_handoff_bounds};
 
 /// Hard floor below which neutral zero-ring vocalizations abstain unless
 /// VAD-bounded voiced context confirms >= 750 ms of consistent speech.

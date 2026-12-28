@@ -6,6 +6,7 @@ use super::*;
 use crate::app_settings::{MeetingSummaries, RecordingAudioBehavior};
 use crate::calendar::CalendarAccess;
 use crate::labs::Feature;
+use labs::moved;
 
 /// A feature that is off: its rows still show up, say so, and lead to its
 /// setup screen, onto the row there when the setup screen has one.
@@ -44,6 +45,17 @@ impl Catalog {
             off,
         });
         self.all.last_mut().expect("an entry was just added")
+    }
+
+    /// The rows of features that left Labs.
+    fn moved(&mut self, ui: &Ui, pane: Pane, section: Option<&'static str>, features: &[Feature]) {
+        for row in moved::found(ui, features) {
+            let entry = self.add(pane, row.key, section, tr_both(row.title));
+            entry.keywords(row.keywords);
+            if let Some(about) = row.about {
+                entry.about(about);
+            }
+        }
     }
 
     fn pane(&mut self, pane: Pane, keywords: &'static str) {
@@ -193,14 +205,24 @@ fn general(ui: &Ui, c: &mut Catalog) {
                 .about(tr("Discards the recording"))
                 .keywords("escape abort discard stop shortcut hotkey");
         }
-        if Feature::SecondDictationShortcut.on(&ui.settings) {
+        c.moved(ui, g, Some(tr("Shortcuts")), moved::SHORTCUTS);
+        if general::can_add(ui) {
+            c.add(
+                g,
+                "add-shortcut",
+                Some(tr("Shortcuts")),
+                tr_both("Add shortcut"),
+            )
+            .about(tr("Another key that dictates"))
+            .keywords("second more extra hotkey keybind another mode");
+        }
+        if general::second_shown(ui) {
             c.add(
                 g,
                 "second-dictation-shortcut",
-                None,
+                Some(tr("Shortcuts")),
                 tr_both("Second dictation shortcut"),
             )
-            .about(tr("Dictates like the shortcut above"))
             .keywords("hotkey keybind another extra");
         }
         if Feature::ModelSwitchShortcut.on(&ui.settings) {
@@ -255,6 +277,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
     }
     c.add(g, "transcription", None, tr_both("Speech model"))
         .keywords("model whisper parakeet transcription engine download");
+    c.moved(ui, g, Some(tr("Dictation")), moved::MODELS);
     c.add(
         g,
         crate::rune_ui::agent_card::Prompt::ALL[0].key(),
@@ -338,6 +361,8 @@ fn general(ui: &Ui, c: &mut Catalog) {
         c.add(g, "speech-engine", dictation, tr_both("Speech engine"))
             .keywords("gpu cpu vulkan cuda acceleration backend");
     }
+    let dictation = Some(tr("Indicator"));
+    c.moved(ui, g, dictation, moved::INDICATOR);
     c.add(g, "indicator", dictation, tr_both("Recording indicator"))
         .about(tr("Dictation HUD"))
         .keywords("hud overlay pill waveform position bottom top");
@@ -379,6 +404,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
             .about(tr("Lets you transcribe a dictation again"))
             .keywords("keep audio recordings save retranscribe");
     }
+    c.moved(ui, g, history, moved::HISTORY);
     c.add(
         g,
         "history-clear-row",
@@ -410,6 +436,7 @@ fn general(ui: &Ui, c: &mut Catalog) {
         c.add(g, "dock-icon", application, tr_both("Show Dock icon"))
             .keywords("dock menu bar app icon hide");
     }
+    c.moved(ui, g, application, moved::APP);
     c.add(g, "sound-set", application, tr_both("Sounds"))
         .about(tr("Preview the tones Hex EU+ plays when you dictate."))
         .keywords("sound volume tones beeps audio feedback chime");
@@ -438,6 +465,8 @@ fn output(ui: &Ui, c: &mut Catalog) {
         "Removes ums and repeats, and writes numbers, emails, and links as text",
     ))
     .keywords("filler words ums cleanup format numbers emails");
+    c.moved(ui, o, Some(tr("Spoken text")), moved::CLEANUP);
+    c.moved(ui, o, Some(tr("Pasting")), moved::PASTING);
     if general::chinese::shown(ui) {
         c.add(
             o,
@@ -591,7 +620,12 @@ fn meetings(ui: &Ui, c: &mut Catalog) {
                 .keywords("calendar accounts which calendars include");
         }
     }
-    if Feature::MeetingAudioSource.on(&ui.settings) {
+    c.moved(ui, m, recording, moved::MEETING_RECORDING);
+    c.moved(ui, m, after, moved::MEETING_AFTER);
+    if ui.records_shortcuts() {
+        c.moved(ui, m, None, moved::MEETING_START);
+    }
+    if Feature::MeetingAudioSource.managed().is_none() {
         c.add(
             m,
             "meeting-audio-source",

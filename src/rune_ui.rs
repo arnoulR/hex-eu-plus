@@ -617,17 +617,6 @@ impl Ui {
             ui.platform.live_typing_unsupported = live_typing_unsupported;
             ui.platform.compositor_hotkeys = compositor_hotkeys;
         }
-        // A mouse-button shortcut went back to its default: say so once.
-        if ui.settings.mouse_shortcut_notice {
-            let base = ui.settings.clone();
-            ui.settings.mouse_shortcut_notice = false;
-            if let Err(error) = base.update(&ui.settings).map(|saved| ui.settings = saved) {
-                tracing::warn!(%error, "could not clear the mouse shortcut note");
-            }
-            ui.error.get_or_insert_with(|| {
-                tr("Mouse shortcuts are in Labs now, so your mouse-button shortcut went back to the default. Turn on Labs › Mouse shortcuts to use one again.").to_owned()
-            });
-        }
         ui.history = history::HistoryPane::shared(store);
         ui.output = output::OutputPane::shuffled();
         ui.modes.load_personal_commands();
@@ -1059,7 +1048,7 @@ impl Ui {
             Modal::SoundSets => sound_sets::on_close(self),
             Modal::Vocabulary => vocabulary::on_close(self),
             Modal::Calls => calls::on_close(self),
-            Modal::HistoryStats | Modal::AgentSetup => {}
+            Modal::AgentSetup => {}
         }
     }
 
@@ -1109,7 +1098,7 @@ impl Ui {
         self.pane = pane;
         match pane {
             Pane::General => self.host.refresh_login_item(&mut self.platform),
-            Pane::History => self.history.reload(self.settings.labs.history_stats),
+            Pane::History => self.history.reload(),
             Pane::HudLab => self.ask(platform::PlatformRequest::ConfigureHud(self.platform.hud)),
             _ => {}
         }
@@ -1365,7 +1354,7 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
     #[cfg(hex_live_knobs)]
     let p = knobs::paint(p, ui);
     // The native title bar takes the window's background and light/dark mode,
-    // so its text and buttons stay readable while Labs › Appearance forces a
+    // so its text and buttons stay readable while Appearance forces a
     // theme. winit repaints the frame from the OS theme on every settings
     // broadcast, so `match_title_bar` records this frame's theme and a window
     // subclass re-applies it after each one while a theme is forced.
@@ -1458,9 +1447,6 @@ fn view(ui: &Ui, cx: &mut Cx<Ui>) -> El {
         Some(Modal::SoundSets) => layer.extend(sound_sets::modal(ui, p)),
         Some(Modal::Vocabulary) => layer.extend(vocabulary::modal(ui, p)),
         Some(Modal::Calls) => layer.extend(calls::modal(ui, p)),
-        Some(Modal::HistoryStats) => {
-            layer.extend(history::stats_modal(ui, p, cx).into_iter().flatten());
-        }
         Some(Modal::AgentSetup) => layer.extend(agent_card::modal(ui, p)),
         None => {}
     }

@@ -28,11 +28,14 @@ mod description;
 mod feature;
 mod gates;
 mod group;
+mod place;
+pub(crate) mod retired;
 
 pub use self::cli::{LabsCommand, run, run_retired_experiments};
 pub use self::feature::Feature;
 pub use self::gates::*;
 pub use self::group::Group;
+pub use self::place::Place;
 
 /// Where people send feedback on Labs features.
 pub const FEEDBACK_URL: &str = "https://github.com/anomalyco/hex/issues/new";
@@ -157,7 +160,7 @@ static LOADED: AtomicBool = AtomicBool::new(false);
 /// never take this lock.
 static WRITE_LOCK: Mutex<()> = Mutex::new(());
 
-/// Clamped minutes for Labs › Free memory when idle, paired with
+/// Clamped minutes for Free memory when idle, paired with
 /// `Feature::UnloadIdle` in [`BANK`].
 static UNLOAD_IDLE_MINUTES: AtomicU64 = AtomicU64::new(15);
 
@@ -165,7 +168,7 @@ static UNLOAD_IDLE_MINUTES: AtomicU64 = AtomicU64::new(15);
 /// `Feature::KeepMicrophoneOpen` in [`BANK`]: 0 turns it off.
 static MICROPHONE_LINGER_SECONDS: AtomicU64 = AtomicU64::new(0);
 
-/// Labs › HUD height's gap in points above the Dock, paired with
+/// HUD height's gap in points above the Dock, paired with
 /// `Feature::HudHeight` in [`BANK`].
 static HUD_BOTTOM_GAP: AtomicU64 = AtomicU64::new(HUD_BOTTOM_GAP_DEFAULT as u64);
 
@@ -176,27 +179,13 @@ static CAPS_LOCK_SLOW_BLINK: AtomicBool = AtomicBool::new(false);
 /// None while YOLO mode is off; an empty app list sends everywhere.
 static YOLO_MODE_APPS: RwLock<Option<Vec<String>>> = RwLock::new(None);
 
-/// None while Labs › Only my languages is off; otherwise the saved list.
+/// None while Only my languages is off; otherwise the saved list.
 static AUTO_LANGUAGES: RwLock<Option<Vec<String>>> = RwLock::new(None);
-
-/// The words that start a voice prompt. An invalid saved phrase reads as the
-/// default.
-static VOICE_PROMPT_PHRASE: LazyLock<RwLock<String>> =
-    LazyLock::new(|| RwLock::new(crate::dictation::voice_prompt::DEFAULT_PHRASE.to_owned()));
 
 /// The words that finish a hands-free dictation. An invalid saved phrase reads
 /// as the default.
 static STOP_PHRASE_TEXT: LazyLock<RwLock<String>> =
     LazyLock::new(|| RwLock::new(crate::dictation::stop_phrase::DEFAULT_PHRASE.to_owned()));
-
-/// The signature appended to each normal dictation. Empty appends nothing; an
-/// invalid saved text reads as the default.
-static SIGNATURE_TEXT: LazyLock<RwLock<String>> =
-    LazyLock::new(|| RwLock::new(crate::dictation::signature::DEFAULT_TEXT.to_owned()));
-
-/// Whether the signature ends the dictation's line ("see you soon x") instead
-/// of taking a line of its own.
-static SIGNATURE_SAME_LINE: AtomicBool = AtomicBool::new(false);
 
 /// The words Labs › Clipboard phrase replaces with the clipboard. An invalid
 /// saved phrase reads as the default.
@@ -264,39 +253,16 @@ fn linger_seconds(settings: &LabsSettings) -> u64 {
         .map_or(0, |window| window.as_secs())
 }
 
-/// Records the trigger phrase matching reads; an invalid value never turns
-/// matching off.
-fn store_voice_prompt_phrase(phrase: &str) {
-    *VOICE_PROMPT_PHRASE
-        .write()
-        .unwrap_or_else(|error| error.into_inner()) =
-        crate::dictation::voice_prompt::accepted_phrase(phrase);
-}
-
 /// Records the phrase that finishes a hands-free dictation; an invalid value
 /// never turns matching off.
 fn store_stop_phrase_text(phrase: &str) {
     *STOP_PHRASE_TEXT
         .write()
         .unwrap_or_else(|error| error.into_inner()) =
-        crate::dictation::voice_prompt::accepted_phrase_or(
+        crate::dictation::trigger_phrase::accepted_phrase_or(
             phrase,
             crate::dictation::stop_phrase::DEFAULT_PHRASE,
         );
-}
-
-/// Records the signature each normal dictation gets; invalid text reads as
-/// the default, and empty stays empty so it appends nothing.
-fn store_signature_text(signature: &str) {
-    let signature = signature.trim();
-    let accepted = if crate::dictation::signature::text_problem(signature).is_none() {
-        signature
-    } else {
-        crate::dictation::signature::DEFAULT_TEXT
-    };
-    *SIGNATURE_TEXT
-        .write()
-        .unwrap_or_else(|error| error.into_inner()) = accepted.to_owned();
 }
 
 /// Records the words replaced with the clipboard; an invalid value never
@@ -305,7 +271,7 @@ fn store_clipboard_phrase_text(phrase: &str) {
     *CLIPBOARD_PHRASE_TEXT
         .write()
         .unwrap_or_else(|error| error.into_inner()) =
-        crate::dictation::voice_prompt::accepted_phrase_or(
+        crate::dictation::trigger_phrase::accepted_phrase_or(
             phrase,
             crate::dictation::clipboard_phrase::DEFAULT_PHRASE,
         );
@@ -351,10 +317,7 @@ fn store_all(settings: &LabsSettings) {
         .unwrap_or_else(|error| error.into_inner()) = (settings.only_my_languages
         && reaches(Feature::OnlyMyLanguages))
     .then(|| settings.auto_languages.clone());
-    store_voice_prompt_phrase(&settings.voice_prompt_phrase);
     store_stop_phrase_text(&settings.stop_phrase_text);
-    store_signature_text(&settings.signature_text);
-    SIGNATURE_SAME_LINE.store(settings.signature_same_line, Ordering::Release);
     store_clipboard_phrase_text(&settings.clipboard_phrase_text);
     store_dictation_style_choice(settings.dictation_style_choice);
     store_meeting_audio_source_choice(settings.meeting_audio_source_choice.clone());
@@ -366,8 +329,7 @@ fn store_all(settings: &LabsSettings) {
     }
 }
 
-/// Whether the main window draws dark: the OS's appearance, unless Labs ›
-/// Appearance is on and names one. Resolved for each view, so System keeps
+/// Whether the main window draws dark: the OS's appearance, unless Appearance is on and names one. Resolved for each view, so System keeps
 /// following the OS live. Overlay windows (the HUD, capsules, live text) keep
 /// following the OS themselves.
 pub fn window_dark(labs: &LabsSettings, system_dark: bool) -> bool {
@@ -441,7 +403,6 @@ pub fn log_launch() {
         clean_up_what_i_say = crate::app_settings::clean_up_what_i_say(),
         screen_vocabulary = crate::app_settings::screen_vocabulary(),
         learn_from_corrections = crate::app_settings::learn_from_corrections(),
-        cursor_context = cursor_context(),
         copy_dictation_audio = copy_dictation_audio(),
         hold_through_keys = hold_through_keys(),
         "labs"
@@ -488,10 +449,12 @@ mod tests {
             .to_string();
         assert!(error.contains("graduated"), "{error}");
         assert_eq!(Feature::from_name("meeting-platform-icons"), None);
-        // Yearly stats is part of Dictation stats now.
-        let error = resolve("yearly-stats", |_| true).unwrap_err().to_string();
-        assert!(error.contains("history-stats"), "{error}");
-        assert_eq!(Feature::from_name("yearly-stats"), None);
+        for retired in retired::RETIRED {
+            let error = resolve(retired.name, |_| true).unwrap_err().to_string();
+            assert_eq!(error, retired.note);
+            assert_eq!(Feature::from_name(retired.name), None);
+            assert_eq!(Feature::for_settings_key(retired.settings_key), None);
+        }
         for name in [
             "clean-up-what-i-say",
             "clean-up-what-i-say-v2",
@@ -581,27 +544,6 @@ mod tests {
     }
 
     #[test]
-    fn history_stats_strip_requires_dictation_stats_and_no_policy_lock() {
-        let none = crate::policy::Policy::default();
-        let locked = none.with(crate::policy::Lock::Labs);
-        for (stats, strip) in [(false, false), (true, false), (false, true), (true, true)] {
-            let mut settings = AppSettings::default();
-            settings.labs.history_stats = stats;
-            settings.labs.history_stats_strip = strip;
-            let expected = stats && strip;
-            assert_eq!(
-                history_stats_strip_enabled_under(&settings, none),
-                expected,
-                "stats={stats}, strip={strip}"
-            );
-            assert!(
-                !history_stats_strip_enabled_under(&settings, locked),
-                "Lock::Labs must hold the strip off"
-            );
-        }
-    }
-
-    #[test]
     fn an_audience_reaches_the_builds_it_names() {
         assert!(Audience::Everyone.reaches(false));
         assert!(Audience::Everyone.reaches(true));
@@ -611,21 +553,15 @@ mod tests {
 
     #[test]
     fn the_developer_tools_are_dev_only() {
-        for feature in [
-            Feature::VoiceFilter,
-            Feature::VoiceRemote,
-            Feature::Translate,
-        ] {
+        for feature in [Feature::VoiceFilter, Feature::Translate] {
             assert_eq!(feature.audience(), Audience::Dev, "{}", feature.name());
             assert!(resolve(feature.name(), |f| f.audience().reaches(false)).is_err());
         }
         let labs = LabsSettings {
-            voice_remote: true,
             translate: true,
             ..LabsSettings::default()
         };
         let stable = encode_where(&labs, |f| f.audience().reaches(false));
-        assert!(!stable.is_on(Feature::VoiceRemote));
         assert!(!stable.is_on(Feature::Translate));
     }
 
@@ -745,25 +681,6 @@ mod tests {
     }
 
     #[test]
-    fn speaker_diarization_is_a_meetings_lab_for_everyone_on_every_os_off_by_default() {
-        let feature = Feature::SpeakerDiarization;
-        assert_eq!(feature.name(), "speaker-diarization");
-        assert_eq!(feature.settings_key(), "labs.speaker_diarization");
-        assert_eq!(feature.group(), Group::Meetings);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert_eq!(feature.added(), 20261210);
-        assert!(!feature.on(&AppSettings::default()));
-        assert!(feature.on_this_os());
-        assert_eq!(feature.title(), "Speaker diarization");
-        assert_eq!(Feature::from_name("speaker-diarization"), Some(feature));
-        assert_eq!(
-            Feature::for_settings_key("labs.speaker_diarization"),
-            Some(feature)
-        );
-    }
-
-    #[test]
     fn keep_cancelled_words_is_a_macos_history_lab_for_everyone_off_by_default() {
         let feature = Feature::KeepCancelledWords;
         assert_eq!(feature.name(), "keep-cancelled-words");
@@ -840,22 +757,6 @@ mod tests {
         assert!(!feature.on(&AppSettings::default()));
         assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
         assert_eq!(Feature::from_name("liquid-glass-hud"), Some(feature));
-    }
-
-    #[test]
-    fn the_voice_remote_lab_is_a_dev_macos_dictation_lab_off_by_default() {
-        let feature = Feature::VoiceRemote;
-        assert_eq!(feature.name(), "voice-remote");
-        assert_eq!(feature.settings_key(), "labs.voice_remote");
-        assert_eq!(feature.title(), "Voice remote");
-        assert_eq!(feature.group(), Group::Dictation);
-        assert_eq!(feature.audience(), Audience::Dev);
-        assert_eq!(feature.oses(), &[Os::Macos]);
-        assert_eq!(feature.added(), 20261201);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
-        assert!(resolve(feature.name(), |f| f.audience().reaches(false)).is_err());
-        assert_eq!(Feature::from_name("voice-remote"), Some(feature));
     }
 
     #[test]
@@ -973,44 +874,6 @@ mod tests {
         assert_eq!(Feature::from_name("airpods-stereo"), Some(feature));
         assert_eq!(
             Feature::for_settings_key("labs.airpods_stereo"),
-            Some(feature)
-        );
-    }
-
-    #[test]
-    fn the_paste_dictation_audio_lab_is_a_macos_output_lab_off_by_default() {
-        let feature = Feature::PasteDictationAudio;
-        assert_eq!(feature.name(), "paste-dictation-audio");
-        assert_eq!(feature.settings_key(), "labs.paste_dictation_audio");
-        assert_eq!(feature.title(), "Paste dictation audio");
-        assert_eq!(feature.group(), Group::Output);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos]);
-        assert_eq!(feature.added(), 20261212);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
-        assert_eq!(Feature::from_name("paste-dictation-audio"), Some(feature));
-        assert_eq!(
-            Feature::for_settings_key("labs.paste_dictation_audio"),
-            Some(feature)
-        );
-    }
-
-    #[test]
-    fn the_horizon_typing_lab_is_a_macos_output_lab_off_by_default() {
-        let feature = Feature::HorizonTyping;
-        assert_eq!(feature.name(), "horizon-typing");
-        assert_eq!(feature.settings_key(), "labs.horizon_typing");
-        assert_eq!(feature.title(), "Type into Omnissa Horizon");
-        assert_eq!(feature.group(), Group::Output);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos]);
-        assert_eq!(feature.added(), 20261208);
-        assert!(!feature.on(&AppSettings::default()));
-        assert_eq!(feature.on_this_os(), cfg!(target_os = "macos"));
-        assert_eq!(Feature::from_name("horizon-typing"), Some(feature));
-        assert_eq!(
-            Feature::for_settings_key("labs.horizon_typing"),
             Some(feature)
         );
     }
@@ -1243,38 +1106,13 @@ mod tests {
         assert_eq!(labs.caps_lock_light, CapsLockLight::Steady);
         assert_eq!(labs.dictation_style_choice, DictationStyle::Polished);
         assert_eq!(
-            labs.voice_prompt_phrase,
-            crate::dictation::voice_prompt::DEFAULT_PHRASE
-        );
-        assert_eq!(
             labs.stop_phrase_text,
             crate::dictation::stop_phrase::DEFAULT_PHRASE
-        );
-        assert_eq!(
-            labs.signature_text,
-            crate::dictation::signature::DEFAULT_TEXT
         );
         assert_eq!(
             labs.clipboard_phrase_text,
             crate::dictation::clipboard_phrase::DEFAULT_PHRASE
         );
-    }
-
-    #[test]
-    fn local_ocr_is_a_dictation_lab_on_every_os_off_by_default() {
-        let feature = Feature::LocalOcr;
-        assert_eq!(feature.name(), "local-ocr");
-        assert_eq!(feature.settings_key(), "labs.local_ocr");
-        assert_eq!(feature.title(), "Read text from screen");
-        assert_eq!(feature.group(), Group::Dictation);
-        assert_eq!(feature.audience(), Audience::Everyone);
-        assert_eq!(feature.oses(), &[Os::Macos, Os::Windows, Os::Linux]);
-        assert_eq!(feature.added(), 20261218);
-        assert!(!feature.on(&AppSettings::default()));
-        assert!(feature.on_this_os());
-        assert_eq!(Feature::from_name("local-ocr"), Some(feature));
-        assert_eq!(Feature::for_settings_key("labs.local_ocr"), Some(feature));
-        assert!(!local_ocr());
     }
 
     #[test]

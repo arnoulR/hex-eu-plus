@@ -91,21 +91,6 @@ fn base_aware_updates_keep_other_writers_and_nested_unknown_fields() {
     assert_eq!(saved["meetings"]["future"]["mode"], "keep");
 }
 
-/// The retired Yearly stats switch is an understood migration input, not an
-/// unknown setting: a load never copies it back into the file, and its choice
-/// lands on Dictation stats.
-#[test]
-fn a_retired_yearly_stats_key_never_returns_to_the_file() {
-    let file = SettingsFile::new(br#"{"labs":{"yearly_stats":true}}"#);
-    AppSettings::load_from(&file.path).unwrap();
-    let saved: Value = serde_json::from_slice(&fs::read(&file.path).unwrap()).unwrap();
-    assert!(
-        saved["labs"].get("yearly_stats").is_none(),
-        "the retired key is stripped: {saved}"
-    );
-    assert_eq!(saved["labs"]["history_stats"], json!(true));
-}
-
 /// The retired Inline settings search switch loads into New settings window
 /// and never returns to the file.
 #[test]
@@ -650,7 +635,7 @@ fn an_invalid_dictation_style_choice_resets_only_that_field() {
     assert!(file.backups().is_empty());
 }
 
-/// Labs › Choose meeting audio's saved source is hand-editable, so a broken
+/// Choose meeting audio's saved source is hand-editable, so a broken
 /// or unknown value keeps every other setting and loads as all computer
 /// audio instead of refusing the file.
 #[test]
@@ -723,25 +708,6 @@ fn a_microphone_linger_window_from_the_choices_keeps_its_seconds() {
 }
 
 #[test]
-fn an_invalid_voice_prompt_phrase_loads_the_default_and_keeps_its_switch() {
-    let original =
-        br#"{"labs":{"voice_prompt":true,"voice_prompt_phrase":"nope","filler_words":true}}"#;
-    let file = SettingsFile::new(original);
-    let settings = AppSettings::load_from(&file.path).unwrap();
-    assert!(
-        settings.labs.voice_prompt,
-        "the switch stays as saved; only the phrase falls back"
-    );
-    assert_eq!(
-        settings.labs.voice_prompt_phrase,
-        crate::dictation::voice_prompt::DEFAULT_PHRASE
-    );
-    assert!(settings.labs.filler_words);
-    assert_eq!(fs::read(&file.path).unwrap(), original);
-    assert!(file.backups().is_empty());
-}
-
-#[test]
 fn an_invalid_stop_phrase_loads_the_default_and_keeps_its_switch() {
     let original =
         br#"{"labs":{"stop_phrase":true,"stop_phrase_text":"nope","filler_words":true}}"#;
@@ -777,74 +743,6 @@ fn an_invalid_clipboard_phrase_loads_the_default_and_keeps_its_switch() {
     assert!(settings.labs.filler_words);
     assert_eq!(fs::read(&file.path).unwrap(), original);
     assert!(file.backups().is_empty());
-}
-
-#[test]
-fn an_invalid_signature_loads_the_default_and_keeps_its_switch() {
-    let original =
-        br#"{"labs":{"signature":true,"signature_text":"two\nlines","filler_words":true}}"#;
-    let file = SettingsFile::new(original);
-    let settings = AppSettings::load_from(&file.path).unwrap();
-    assert!(
-        settings.labs.signature,
-        "the switch stays as saved; only the text falls back"
-    );
-    assert_eq!(
-        settings.labs.signature_text,
-        crate::dictation::signature::DEFAULT_TEXT
-    );
-    assert!(settings.labs.filler_words);
-    assert_eq!(fs::read(&file.path).unwrap(), original);
-    assert!(file.backups().is_empty());
-}
-
-#[test]
-fn an_empty_signature_stays_empty_and_appends_nothing() {
-    let original = br#"{"labs":{"signature":true,"signature_text":"","filler_words":true}}"#;
-    let file = SettingsFile::new(original);
-    let settings = AppSettings::load_from(&file.path).unwrap();
-    assert!(settings.labs.signature);
-    assert!(settings.labs.signature_text.is_empty());
-    assert_eq!(
-        crate::dictation::signature::append("we ship friday", &settings.labs.signature_text, true),
-        None
-    );
-}
-
-#[test]
-fn a_settings_file_without_the_same_line_option_keeps_the_signature_on_its_own_line() {
-    let (settings, repaired) =
-        decode_value(&mut json!({"labs": {"signature": true, "signature_text": "x"}}));
-    assert!(!repaired);
-    assert!(settings.labs.signature);
-    assert!(!settings.labs.signature_same_line);
-    assert_eq!(
-        crate::dictation::signature::append_with(
-            "see you soon",
-            &settings.labs.signature_text,
-            true,
-            settings.labs.signature_same_line,
-        ),
-        Some("see you soon\nx".to_owned())
-    );
-}
-
-#[test]
-fn a_saved_same_line_option_loads() {
-    let (settings, repaired) = decode_value(
-        &mut json!({"labs": {"signature": true, "signature_text": "x", "signature_same_line": true}}),
-    );
-    assert!(!repaired);
-    assert!(settings.labs.signature_same_line);
-    assert_eq!(
-        crate::dictation::signature::append_with(
-            "see you soon",
-            &settings.labs.signature_text,
-            true,
-            settings.labs.signature_same_line,
-        ),
-        Some("see you soon x".to_owned())
-    );
 }
 
 #[test]
@@ -1326,27 +1224,6 @@ fn a_managed_lock_reads_off_and_never_rewrites_the_saved_switch() {
     assert!(unmanaged.labs.filler_words);
 }
 
-/// A file whose Yearly stats switch predates the merge keeps that choice
-/// under a managed Labs lock: the lock reads Dictation stats off in memory,
-/// but the save must not write the false back with the migration recorded.
-#[test]
-fn a_managed_lock_saves_a_retired_yearly_stats_choice_as_dictation_stats() {
-    use crate::policy::{Lock, Policy};
-    let file = SettingsFile::new(br#"{"labs":{"yearly_stats":true}}"#);
-    let policy = Policy::default().with(Lock::Labs);
-    let (mut settings, _) = AppSettings::read_managed_from(&file.path, policy).unwrap();
-    assert!(!settings.labs.history_stats, "the lock reads the lab off");
-
-    settings.sound_effects = false;
-    settings.write_managed_to(&file.path, policy).unwrap();
-    let saved: serde_json::Value = serde_json::from_slice(&fs::read(&file.path).unwrap()).unwrap();
-    assert_eq!(
-        saved["labs"]["history_stats"],
-        json!(true),
-        "the file's own Yearly stats choice survives the lock"
-    );
-    assert!(saved["labs"].get("yearly_stats").is_none());
-}
 /// Labs › Model switch shortcut saves both selections in one write: the saved
 /// other model becomes the one that runs, and the one that ran becomes the
 /// way back. A reload sees the same pair.

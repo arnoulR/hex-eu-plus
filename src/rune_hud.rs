@@ -183,7 +183,7 @@ impl HudSender {
                 .update_if(move |hud, _| windows_pacing::meter_update(hud, event));
             return;
         }
-        // With Labs › Liquid Glass HUD on (macOS), 100 Hz audio meters and
+        // With Liquid Glass HUD on (macOS), 100 Hz audio meters and
         // hold-state flips drive the 120 Hz Metal compositor directly without
         // dirtying `view()`. With the lab off, run the exact stock path.
         #[cfg(target_os = "macos")]
@@ -954,7 +954,7 @@ pub(crate) struct DotUniforms {
     /// of the plate's middle the dots' middle sits, pt.
     ears: [f32; 4],
     /// The Liquid Glass capsule's rim, top glint, a spare, and shadow, 0–1
-    /// (Labs › Liquid Glass HUD).
+    /// (Liquid Glass HUD).
     glass: [f32; 4],
     /// A plate widened by the recording's time or hover Lock -> Submit: where the dots' own plate
     /// sits from the pill's middle (pt) and its half width, then how far the
@@ -1322,7 +1322,7 @@ impl Compositor<Hud> for HudCompositor {
                 && !f.rt.state.hover.zone_mounted()
                 && f.rt.state.hover.input_mode == rune::OverlayInput::None
             {
-                // Exact stock macOS path while Labs › Liquid Glass HUD is off
+                // Exact stock macOS path while Liquid Glass HUD is off
                 // and no recording shows its time.
                 let hud = &mut f.rt.state;
                 hud.reduce = reduce;

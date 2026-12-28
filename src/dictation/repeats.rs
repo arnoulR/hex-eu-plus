@@ -1,4 +1,4 @@
-//! Labs › Remove filler words, part two (#4199): stuttered and
+//! Remove filler words, part two (#4199): stuttered and
 //! pause-repeated function words leave a French or English dictation, with
 //! no model involved.
 //!

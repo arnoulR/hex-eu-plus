@@ -39,7 +39,7 @@ pub(super) struct CaptureState {
     /// Every press acts as the second tap of a double-tap: releasing it
     /// locks the capture, and the next press finishes it.
     pub(super) toggle: bool,
-    /// Labs › Cancel in any mode: the cancel key discards a recording in
+    /// Cancel in any mode: the cancel key discards a recording in
     /// every trigger mode, and a held one matches it by the key alone.
     pub(super) cancel_any_mode: bool,
 }
@@ -188,7 +188,7 @@ impl CaptureState {
     }
 
     /// Whether the cancel shortcut is Hex's now: in Toggle mode or with
-    /// Labs › Cancel in any mode, and only while a capture records, so the
+    /// Cancel in any mode, and only while a capture records, so the
     /// key stays with every app otherwise.
     pub(super) fn wants_cancel(&self) -> bool {
         (self.toggle || self.cancel_any_mode)
@@ -196,7 +196,7 @@ impl CaptureState {
     }
 
     /// Whether a held capture takes the cancel key by its key alone, with
-    /// the trigger's own modifiers still down (Labs › Cancel in any mode).
+    /// the trigger's own modifiers still down (Cancel in any mode).
     pub(super) fn cancel_by_key(&self) -> bool {
         self.cancel_any_mode && matches!(self.phase, Capture::Held { .. })
     }

@@ -310,11 +310,6 @@ fn system_text_scale_zooms_the_window_and_keeps_panes_unclipped() {
             Some("close-vocabulary"),
         ),
         ("meetings-calls", "calls-sheet", Some("close-calls")),
-        (
-            "history-stats",
-            "history-stats-dialog",
-            Some("history-stats-close"),
-        ),
     ];
     for (scene, dialog_key, action_key) in modals {
         for scale in [1.5_f32, 2.0] {

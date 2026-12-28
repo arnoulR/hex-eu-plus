@@ -1,17 +1,17 @@
-//! Labs › HUD height's card while on: the slider and nudge buttons for how
+//! HUD height's row while on: the slider and nudge buttons for how
 //! far above the Dock (or the screen's bottom edge) the dictation HUD sits
 //! when its position is Bottom.
 
-use rune::{El, row, text};
+use rune::{El, row};
 use rune_theme_opencode::icons::{MINUS, PLUS};
 
 use super::super::Ui;
-use super::super::controls::{DESCRIPTION, Paint, icon_button};
+use super::super::controls::{Paint, icon_button};
 use super::super::lists::inline_slider;
 use crate::app_settings::HUD_BOTTOM_GAP_MAX;
 use crate::desktop::i18n::{tr, tr_fill};
 
-/// How wide the gap's slider is inside its card.
+/// How wide the gap's slider is.
 const SLIDER_WIDTH: f32 = 150.0;
 
 pub(super) fn body(ui: &Ui, p: Paint) -> El {
@@ -20,18 +20,9 @@ pub(super) fn body(ui: &Ui, p: Paint) -> El {
     let display = tr_fill("{} pt", &gap.to_string());
     let value = f32::from(gap) / f32::from(HUD_BOTTOM_GAP_MAX);
     row()
-        .key("hud-height-row")
+        .key("hud-height-control")
         .gap(8.0)
         .center_y()
-        .flex_wrap()
-        .child(
-            text(tr("Height"))
-                .key("label")
-                .font(DESCRIPTION)
-                .color(p.muted())
-                // The slider reads its name.
-                .a11y_hidden(),
-        )
         .child(inline_slider(
             p,
             "hud-height-slider",

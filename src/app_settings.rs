@@ -31,7 +31,6 @@ pub(crate) use persistence::LaunchNote;
 mod indicator_widget;
 mod shortcut_repair;
 mod slots;
-mod typing_speed;
 
 pub use chinese::{ChineseScript, chinese_script, cjk_spacing};
 pub(crate) use dictation_defaults::clean_up_may_run;
@@ -50,9 +49,6 @@ pub use meetings::*;
 #[cfg_attr(not(target_os = "macos"), allow(unused_imports))]
 pub(crate) use microphone_key::{MicrophoneKey, MicrophoneKeyTap};
 pub use slots::{HotkeySlot, ShortcutRefusal, ShortcutValidationError, validate_shortcut};
-pub use typing_speed::{
-    DEFAULT_TYPING_WPM, MAX_TYPING_WPM, MIN_TYPING_WPM, clamp as clamp_typing_wpm,
-};
 
 const DEFAULT_RECORDING_DUCK_VOLUME: f32 = 0.2;
 const DEFAULT_DOUBLE_TAP_LOCK: bool = true;
@@ -334,11 +330,11 @@ pub struct AppSettings {
     pub translate_target: String,
     /// Labs › Translate: speak each finished translation aloud.
     pub translate_speak: bool,
-    /// Labs › Second dictation shortcut: another shortcut that dictates
+    /// Second dictation shortcut: another shortcut that dictates
     /// exactly as `dictation_hotkey` does. Unbound by default and ignored
     /// while its Labs toggle is off.
     pub second_dictation_hotkey: Option<HotkeyBinding>,
-    /// Labs › More dictation shortcuts (macOS): up to
+    /// More dictation shortcuts (macOS): up to
     /// [`MAX_EXTRA_DICTATION_SHORTCUTS`] more, each with its own binding and
     /// activation mode. Saved rows stay while the Lab is off but never
     /// register or match.
@@ -379,13 +375,6 @@ pub struct AppSettings {
     )]
     pub retired_voice_action: Option<serde_json::Value>,
     pub history_retention: crate::history::HistoryRetention,
-    /// Words a minute the person types, which Dictation stats' time saved
-    /// compares against what they dictated; clamped to 10–200.
-    #[serde(
-        default = "typing_speed::default_wpm",
-        deserialize_with = "typing_speed::deserialize"
-    )]
-    pub typing_wpm: u32,
     pub meetings: MeetingSettings,
     /// Capture settings from a build with captures, kept as they were.
     #[serde(rename = "capture", skip_serializing_if = "Option::is_none")]
@@ -405,10 +394,6 @@ pub struct AppSettings {
     /// Let other apps see the dictation shortcut's key presses too
     /// (Windows), so a push-to-talk key can drive both.
     pub share_dictation_shortcut: bool,
-    /// A mouse-button shortcut went back to its default because Labs ›
-    /// Mouse shortcuts is off; the window says so once, then clears it.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub mouse_shortcut_notice: bool,
     /// The interface language code; `None` follows the system language.
     pub ui_language: Option<String>,
     pub indicator_position: IndicatorPosition,
@@ -451,7 +436,6 @@ const MIGRATIONS: &[&str] = &[
     MEETING_RETENTION_DEFAULT_MIGRATION,
     MEETING_SUMMARIES_MIGRATION,
     MEETING_LABS_SETTINGS_MIGRATION,
-    labs::YEARLY_STATS_MERGE_MIGRATION,
     labs::SIDEBAR_SEARCH_MERGE_MIGRATION,
 ];
 /// Meeting retention first saved `forever` as its default; that default is
@@ -518,7 +502,6 @@ impl Default for AppSettings {
             dictation_processing: DictationProcessingSettings::default(),
             retired_voice_action: None,
             history_retention: crate::history::HistoryRetention::default(),
-            typing_wpm: DEFAULT_TYPING_WPM,
             meetings: MeetingSettings::default(),
             capture_from_other_build: None,
             experimental: ExperimentalSettings::default(),
@@ -527,7 +510,6 @@ impl Default for AppSettings {
             paste_with_shift: false,
             gnome_keyboard_shortcuts: false,
             share_dictation_shortcut: false,
-            mouse_shortcut_notice: false,
             ui_language: None,
             indicator_position: IndicatorPosition::default(),
             indicator_timer: false,
@@ -567,7 +549,7 @@ impl KeyboardModelChoice {
         };
         // An import stays mapped while it is missing or off, like the
         // saved selection; switching to it then runs the default model.
-        if self.model.is_labs_gated() {
+        if self.model.is_custom() {
             return crate::transcription::models::validate_saved(&selection);
         }
         let model = crate::transcription::models::validate(&selection)?;
@@ -826,10 +808,7 @@ impl AppSettings {
         ));
         set_microphone_selection(self.microphone.as_deref());
         #[cfg(target_os = "macos")]
-        crate::dictation::config::update_dictation_profiles(
-            &self.dictation_processing,
-            self.labs.voice_prompt,
-        );
+        crate::dictation::config::update_dictation_profiles(&self.dictation_processing);
         chinese::apply_chinese_output(self.chinese_script, self.cjk_spacing);
         dictation_defaults::apply_dictation_defaults(self);
         crate::dictation::vocabulary::apply(&self.vocabulary, self.vocabulary_boost);
@@ -906,7 +885,6 @@ impl AppSettings {
         }
         self.migrate_meeting_summaries();
         self.migrate_meeting_labs();
-        self.migrate_yearly_stats_lab();
         self.migrate_sidebar_search_lab();
     }
 
@@ -1002,7 +980,7 @@ impl AppSettings {
     }
 
     fn migrate_disabled_transcription_model(&mut self) {
-        if self.transcription.model.is_labs_gated()
+        if self.transcription.model.is_custom()
             || crate::transcription::models::definition(self.transcription.model).available()
         {
             return;
@@ -1015,13 +993,13 @@ impl AppSettings {
     }
 
     /// The cancel shortcut while it takes effect: in Toggle mode, or in
-    /// every trigger mode while Labs › Cancel in any mode is on.
+    /// every trigger mode while Cancel in any mode is on.
     pub fn active_cancel_hotkey(&self) -> Option<&HotkeyBinding> {
         (self.shortcut_mode == crate::dictation::ShortcutMode::Toggle || self.cancel_in_any_mode())
             .then_some(&self.cancel_hotkey)
     }
 
-    /// Labs › Second dictation shortcut's binding while it takes effect:
+    /// Second dictation shortcut's binding while it takes effect:
     /// its toggle on, bound, sharing no key with another active shortcut,
     /// and, on Linux and Windows, naming a key (both register a key). On
     /// macOS a shortcut without a key can still run. Otherwise Hex matches,
@@ -1050,7 +1028,7 @@ impl AppSettings {
             .filter(|binding| !self.hotkey_in_use(HotkeySlot::ModelSwitch, binding))
     }
 
-    /// Labs › Meeting shortcut's binding while it takes effect: Meetings and
+    /// Meeting shortcut's binding while it takes effect: Meetings and
     /// the lab on (and unlocked), bound with a key, and sharing no key with
     /// another active shortcut. Otherwise nothing matches, suppresses, or
     /// registers it.
@@ -1480,37 +1458,6 @@ mod tests {
         assert!(AppSettings::default().has_migration(labs::SIDEBAR_SEARCH_MERGE_MIGRATION));
     }
 
-    /// The retired Yearly stats lab is part of Dictation stats now: a saved
-    /// switch turns Dictation stats on once, and is never written back.
-    #[test]
-    fn retired_yearly_stats_becomes_dictation_stats_once() {
-        let migrated = |json: &str| {
-            let mut settings: AppSettings = serde_json::from_str(json).unwrap();
-            settings.apply_one_time_migrations_with(|_| true);
-            assert!(settings.has_migration(labs::YEARLY_STATS_MERGE_MIGRATION));
-            let written = serde_json::to_value(&settings).unwrap();
-            assert!(
-                written["labs"].get("yearly_stats").is_none(),
-                "the retired switch is never written"
-            );
-            assert!(settings.labs.yearly_stats.is_none());
-            settings.labs
-        };
-        assert!(migrated(r#"{"labs":{"yearly_stats":true}}"#).history_stats);
-        assert!(!migrated(r#"{"labs":{"yearly_stats":false}}"#).history_stats);
-        assert!(!migrated("{}").history_stats);
-
-        // A later choice sticks, even beside a stale retired switch.
-        let mut settings: AppSettings = serde_json::from_str(
-            r#"{"labs":{"history_stats":false,"yearly_stats":true},"migrations":["yearly-stats-merge"]}"#,
-        )
-        .unwrap();
-        settings.apply_one_time_migrations_with(|_| true);
-        assert!(!settings.labs.history_stats);
-        assert!(settings.labs.yearly_stats.is_none());
-        assert!(AppSettings::default().has_migration(labs::YEARLY_STATS_MERGE_MIGRATION));
-    }
-
     #[test]
     fn keyboard_model_switching_is_opt_in_and_source_mappings_round_trip() {
         let mut settings: AppSettings = serde_json::from_str("{}").unwrap();
@@ -1678,7 +1625,7 @@ mod tests {
         assert_eq!(settings.translate_hotkey.is_none(), live);
     }
 
-    /// Labs › Second dictation shortcut (issue 627): its binding takes
+    /// Second dictation shortcut (issue 627): its binding takes
     /// effect on every OS with its toggle on, never sharing a key with
     /// another shortcut, and the other shortcuts' checks count it. Linux and
     /// Windows register a key, so a shortcut without one never runs there.
@@ -1888,12 +1835,10 @@ mod tests {
         let loaded = AppSettings::load_from(&dir.path).unwrap();
         assert_eq!(loaded.dictation_hotkey, HotkeyBinding::default());
 
-        let mut settings = AppSettings {
+        let settings = AppSettings {
             dictation_hotkey: back_button.clone(),
             ..AppSettings::default()
         };
-        // macOS keeps a mouse shortcut only with Labs › Mouse shortcuts on.
-        settings.labs.mouse_shortcuts = true;
         fs::write(&dir.path, serde_json::to_vec(&settings).unwrap()).unwrap();
         let loaded = AppSettings::load_from(&dir.path).unwrap();
         assert_eq!(loaded.dictation_hotkey, back_button);
@@ -1907,26 +1852,6 @@ mod tests {
         assert!(!voice_filter_enabled(false, false));
         assert!(voice_filter_enabled(true, false));
         assert!(voice_filter_enabled(false, true));
-    }
-
-    #[test]
-    fn mouse_shortcuts_go_back_to_their_default_while_their_labs_toggle_is_off() {
-        let mouse = HotkeyBinding {
-            modifiers: HotkeyModifiers::default(),
-            key: HotkeyKey::mouse(3),
-        };
-        let mut settings = AppSettings {
-            dictation_hotkey: mouse.clone(),
-            ..Default::default()
-        };
-        settings.labs.mouse_shortcuts = true;
-        settings.repair_mouse_shortcuts();
-        assert_eq!(settings.dictation_hotkey, mouse);
-        assert!(!settings.mouse_shortcut_notice);
-        settings.labs.mouse_shortcuts = false;
-        settings.repair_mouse_shortcuts();
-        assert_eq!(settings.dictation_hotkey, HotkeyBinding::default());
-        assert!(settings.mouse_shortcut_notice);
     }
 
     #[test]
@@ -2073,7 +1998,7 @@ mod tests {
         assert_eq!(
             settings.active_meeting_hotkey(),
             None,
-            "inactive while Meetings and Labs › Meeting shortcut are off"
+            "inactive while Meetings and Meeting shortcut are off"
         );
         assert!(!settings.hotkey_in_use(HotkeySlot::PasteLast, &chord));
 
@@ -2081,7 +2006,7 @@ mod tests {
         assert_eq!(
             settings.active_meeting_hotkey(),
             None,
-            "inactive while Labs › Meeting shortcut is off"
+            "inactive while Meeting shortcut is off"
         );
         assert!(!settings.hotkey_in_use(HotkeySlot::PasteLast, &chord));
 
@@ -2485,27 +2410,6 @@ mod tests {
         let serialized = serde_json::to_value(settings).unwrap();
 
         assert!(serialized.get("prevent_system_sleep").is_none());
-    }
-
-    #[test]
-    fn a_missing_typing_speed_loads_forty_and_a_saved_one_is_clamped() {
-        let missing: AppSettings = serde_json::from_str("{}").unwrap();
-        assert_eq!(missing.typing_wpm, crate::app_settings::DEFAULT_TYPING_WPM);
-
-        let slow: AppSettings = serde_json::from_str(r#"{"typing_wpm":5}"#).unwrap();
-        assert_eq!(slow.typing_wpm, crate::app_settings::MIN_TYPING_WPM);
-        let fast: AppSettings = serde_json::from_str(r#"{"typing_wpm":500}"#).unwrap();
-        assert_eq!(fast.typing_wpm, crate::app_settings::MAX_TYPING_WPM);
-        let saved: AppSettings = serde_json::from_str(r#"{"typing_wpm":65}"#).unwrap();
-        assert_eq!(saved.typing_wpm, 65);
-
-        let directory = TestSettingsDir::new("typing-wpm");
-        std::fs::write(&directory.path, br#"{"typing_wpm":900}"#).unwrap();
-        let loaded = AppSettings::load_from(&directory.path).unwrap();
-        assert_eq!(loaded.typing_wpm, crate::app_settings::MAX_TYPING_WPM);
-        let persisted: AppSettings =
-            serde_json::from_slice(&std::fs::read(&directory.path).unwrap()).unwrap();
-        assert_eq!(persisted.typing_wpm, crate::app_settings::MAX_TYPING_WPM);
     }
 
     #[test]

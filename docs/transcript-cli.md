@@ -8,7 +8,6 @@ use `/Applications/Hex.app/Contents/MacOS/hex` if `hex` is not on your PATH.
 hex history --since 3d --app 'OpenCode Beta' --grep problems --json
 hex history --since 2026-10-20 --until 2026-10-21 --raw --oldest-first --limit 500
 hex history --since 7d --search 'problems board' --json
-hex history stats --since 7d --json   # Labs › Dictation stats
 hex meetings list --since 7d --json
 hex meetings show latest --md
 hex meetings show 1790000500000-1002 --json
@@ -18,7 +17,7 @@ hex meetings show 1790003000000-1005 --chapter 2
 hex meetings show latest --srt > call.srt
 hex meetings search 'release schedule'
 hex meetings search --meeting latest 'release schedule'
-hex meetings search pricing --tag Acme --json     # Labs › Meeting tags
+hex meetings search pricing --tag Acme --json     # Meeting tags
 hex meetings list --tag Acme --since 7d --json
 hex meetings tags list --prefix ac --json
 hex meetings tags add 1790000500000-1002 Kickoff
@@ -30,7 +29,7 @@ hex meetings tags remove 1790000500000-1002 Kickoff
 `history` returns successful retained results, including Send and Voice Action.
 Each result has a timestamp, application, recorded processing mode if present,
 and final text. `--raw` adds the stored pre-processing transcript. Older entries
-may have no app or mode; Hex does not infer missing metadata. With Labs › Keep
+may have no app or mode; Hex does not infer missing metadata. With Keep
 recordings on, an entry whose WAV is still beside the store adds its absolute
 path as `recording` in JSON; every other entry omits it.
 
@@ -55,27 +54,6 @@ path as `recording` in JSON; every other entry omits it.
   cleanup. Missing settings use seven days. Invalid settings fail rather than
   silently widening the retention window. Off preserves existing entries and
   prevents new ones, matching the History pane.
-
-## History stats sum up what is retained
-
-`history stats` (Labs › Dictation stats, `hex labs on history-stats`, off by
-default) prints a summary of the retained entries: dictations, words (the
-inserted text split on whitespace), words per minute (words over recorded
-audio minutes, counting only entries with audio; unknown without any), how
-many entries Output changed (inserted text differs from the transcript, ignoring
-surrounding whitespace), the daily streak (consecutive local days with an entry,
-ending today or, with none yet today, yesterday), and active days. The printed
-text names the five most used applications, and the JSON's `top_apps` carries
-the same five. `--json` also carries the last 30 local days' dictation counts
-(oldest first, empty days at zero) and each mode's Output time: its runs,
-median, and slowest processing time, rewrite plus any transformations. The
-daily series always ends today and ignores `--until`, and it is empty when
-nothing matches the filters; Output time leaves out runs that fell back and
-runs that only applied transformations. With the toggle off it fails, naming
-the command that turns it on, before History is read. `--since` and `--until`
-narrow it with the same time syntax; the retention window always applies. It
-counts only what History still holds: nothing is kept after retention removes
-an entry, and which replacements fired is not tracked.
 
 ## Meetings use the same queries as MCP
 
@@ -139,7 +117,7 @@ read around it with `show --from/--to`.
 
 ## Meeting tags (Labs)
 
-With Labs › Meeting tags on (`hex labs on meeting-tags`), the commands read and
+With Meeting tags on (`hex labs on meeting-tags`), the commands read and
 write the same tags as the Meetings pane:
 
 - `meetings list --tag NAME` lists only meetings with that tag, and
@@ -204,15 +182,13 @@ fields; incompatible field changes require a new version. All `*_ms` fields are
 integer milliseconds. Absolute timestamps use Unix time. Nullable fields are
 present as `null`, except `raw_text`, which is omitted without `--raw`,
 `score` and `snippet`, which are omitted without `--search`, `recording`, which
-is omitted unless Labs › Keep recordings still holds the entry's audio file,
+is omitted unless Keep recordings still holds the entry's audio file,
 `range`, which
 is omitted without `--from` or `--to`, `chapters`, which is omitted when a
 meeting has none, `chapter`, which is omitted without `--chapter`, and a
 meeting's `speakers` and an entry's `speaker`, which are omitted unless the
 meeting has named speakers (macOS and Windows, `meetings.speaker_names`), and a
-meeting's `tags`, which is omitted while Labs › Meeting tags is off. `yearly`
-is always present in `hex history stats` output, which refuses while Labs ›
-Dictation stats is off.
+meeting's `tags`, which is omitted while Meeting tags is off.
 JSON goes to stdout; errors go to stderr with a nonzero exit status. Empty
 results are successful responses. `truncated` reports the query's output limit,
 not data already expired or evicted from the store.
@@ -232,34 +208,8 @@ type History = {
     raw_text?: string // present only with --raw
     score?: number // present only with --search; higher is more relevant
     snippet?: string // present only with --search; matches wrapped in **
-    recording?: string // absolute path to the kept WAV; only while Labs › Keep recordings has it
+    recording?: string // absolute path to the kept WAV; only while Keep recordings has it
   }[]
-}
-
-type HistoryStats = { // hex history stats --json
-  version: 1
-  retention: "off" | "day" | "week" | "month" | "forever"
-  dictations: number
-  words: number
-  audio_ms: number
-  typing_wpm: number // the typing speed time_saved_ms assumes; saved as typing_wpm, 40 by default
-  time_saved_ms: number // words / typing_wpm minutes minus audio_ms, floored at 0
-  words_per_minute: number | null // null without recorded audio
-  changed_by_output: number
-  streak_days: number
-  active_days: number
-  hours: number[] // 24 local hours, index 0 = midnight
-  busiest_hour: number | null // 0–23, the earliest hour on a tie
-  daily: { day: number; dictations: number }[] // the last 30 local days, oldest first, zero on empty days, always ending today; empty when nothing matches; day is days since 1970-01-01, local time
-  top_apps: { application: string; dictations: number }[] // at most 5, most first
-  output_time: { profile: string; runs: number; median_ms: number; slowest_ms: number }[] // the 4 most run modes; an even count's median is the mean of its two middle runs, rounded down; fallback and transformation-only runs are left out
-  yearly: { // always present; the command refuses while Labs › Dictation stats is off
-    dictations: number // every kept day, not only what History still retains
-    words: number
-    audio_ms: number
-    hours: number[] // 24 local hours across every kept day
-    days: { day: number; dictations: number; words: number; audio_ms: number; hours: number[] }[] // at most 400 days, oldest first
-  }
 }
 
 type Meeting = {
@@ -272,13 +222,13 @@ type Meeting = {
   in_progress: boolean
   transcript_source: "final" | "rolling" | "missing" // older builds also reported "draft"
   warnings: string[]
-  speakers?: { // only when the meeting has named or voice-clustered speakers (meetings.speaker_names or Labs › Speaker diarization)
+  speakers?: { // only when the meeting has named or voice-clustered speakers (meetings.speaker_names, or an older build's voice clustering)
     id: string // per meeting, short and opaque ("s1"); never a call app's user id
     name: string // cleaned participant name, or "Speaker 1", "Speaker 2", … when separated by voice
     voice?: number // 1-based anonymous voice cluster number when separated by voice
     from: "call_app" | "calendar" | "user" | "voice"
   }[]
-  tags?: string[] // only while Labs › Meeting tags is on; [] when untagged
+  tags?: string[] // only while Meeting tags is on; [] when untagged
 }
 type MeetingList = {
   version: 1

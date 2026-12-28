@@ -48,7 +48,7 @@ impl MeetingIndicatorCorner {
 #[serde(default)]
 pub struct MeetingSettings {
     pub enabled: bool,
-    /// Optional shortcut for Labs › Meeting shortcut: starts a meeting when
+    /// Optional shortcut for Meeting shortcut: starts a meeting when
     /// idle and stops the active one when recording. Unbound by default and
     /// ignored while Meetings or its Labs toggle is off.
     pub hotkey: Option<HotkeyBinding>,

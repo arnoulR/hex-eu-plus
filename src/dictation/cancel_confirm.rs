@@ -22,7 +22,7 @@ pub(crate) const CONFIRM_WINDOW: Duration = Duration::from_secs(3);
 /// the recording will be discarded.
 pub(crate) const NOTICE: &str = "Press again to discard this dictation";
 
-/// The same notice while Labs › Keep cancelled words keeps the recording's
+/// The same notice while Keep cancelled words keeps the recording's
 /// words in History.
 pub(crate) const KEPT_NOTICE: &str = "Press again to cancel (words stay in History)";
 

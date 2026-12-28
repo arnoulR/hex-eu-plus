@@ -1,4 +1,4 @@
-//! Global, configurable shortcuts: the named shortcut slots, Labs › More
+//! Global, configurable shortcuts: the named shortcut slots, More
 //! dictation shortcuts, Caps Lock dictation, and the screenshot and
 //! screen-recording bindings. Fixed local keys live in `contextual`.
 
@@ -65,7 +65,7 @@ pub(super) fn append(ui: &Ui, rows: &mut Vec<Entry>) {
             "hold to dictate release to finish",
         )),
         Trigger::Tap => {
-            // Labs › Tap or hold adds push-to-talk to Toggle mode on Mac and
+            // Tap or hold adds push-to-talk to Toggle mode on Mac and
             // Linux.
             if enabled(ui, Feature::TapOrHold) {
                 rows.push(Entry::new(
@@ -298,8 +298,7 @@ fn portal_trigger(ui: &Ui, name: &str) -> Option<Vec<String>> {
     }
 }
 
-/// The cancel key that takes effect now, if any. Toggle mode and Labs ›
-/// Cancel in any mode use the saved cancel shortcut. On macOS a held Hold
+/// The cancel key that takes effect now, if any. Toggle mode and Cancel in any mode use the saved cancel shortcut. On macOS a held Hold
 /// capture also takes Escape once the hold threshold has made the press
 /// Hex's. The shortcuts portal never binds Escape, so Wayland has no cancel
 /// key to show here.

@@ -1,5 +1,5 @@
 //! What a meeting's system track records: all computer audio (the default),
-//! one output device, or one application (Labs › Choose meeting audio).
+//! one output device, or one application (Choose meeting audio).
 //!
 //! The listing functions never fail: a sound server, COM apartment, or Core
 //! Audio read that cannot answer lists nothing, which keeps the Meetings pane
@@ -59,7 +59,7 @@ pub(crate) enum SourceChoice {
 }
 
 /// The choice a meeting's system track records now: the saved one while
-/// Labs › Choose meeting audio is on, else all computer audio. A backend
+/// Choose meeting audio is on, else all computer audio. A backend
 /// reads it as it opens and on each route check, so another choice reopens
 /// the source mid-recording.
 pub(crate) fn effective() -> SourceChoice {

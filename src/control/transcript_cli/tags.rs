@@ -1,4 +1,4 @@
-//! `hex meetings tags`: Labs › Meeting tags from the command line, with the
+//! `hex meetings tags`: Meeting tags from the command line, with the
 //! Meetings pane's rules: a tag is reused whatever its case, other tags stay
 //! as they are, and the exported Markdown's frontmatter follows.
 
@@ -38,14 +38,14 @@ pub enum TagsCommand {
     },
 }
 
-/// Whether Labs › Meeting tags is on in the saved settings (this command
+/// Whether Meeting tags is on in the saved settings (this command
 /// never applies them to the process). Unreadable settings read off.
 pub(super) fn saved_on() -> bool {
     crate::app_settings::AppSettings::read()
         .is_ok_and(|settings| crate::labs::Feature::MeetingTags.saved_on(&settings))
 }
 
-/// Tag filters and edits are refused while Labs › Meeting tags is off.
+/// Tag filters and edits are refused while Meeting tags is off.
 pub(super) fn require_tags(on: bool) -> Result<()> {
     if on {
         Ok(())
