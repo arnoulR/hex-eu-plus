@@ -1,17 +1,9 @@
 name: Check Windows
 
 # The full Windows suite (x64 with Vulkan and ARM64: tests, clippy, the
-# no-Visual-C++-runtime check). It runs where it matters: Release's check and
-# stable channels call it on the candidate commit and publish nothing until it
-# passes, and anyone can run it by hand. Pull requests only compile x64
-# (compile.yml).
+# no-Visual-C++-runtime check).
+# Run it by hand on a branch; pull requests only compile (compile.yml).
 on:
-  workflow_call:
-    inputs:
-      sha:
-        description: The commit to test
-        required: true
-        type: string
   workflow_dispatch:
 
 permissions:
@@ -28,7 +20,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
@@ -98,7 +89,6 @@ jobs:
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
-          ref: ${{ inputs.sha || github.sha }}
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:

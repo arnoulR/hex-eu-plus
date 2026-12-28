@@ -83,9 +83,9 @@ knows the meeting was announced:
 into the call's chat at the start. It says that you are transcribing locally, that only text is
 kept, the retention period, and that nobody else is recorded unless everyone agrees.
 
-**Why it helps.** Both notices meet the information duty of Art. 13. The invitation notice
-informs people *before* the meeting, which is the strongest form. The chat notice leaves a
-written, time-stamped trace inside the call itself.
+**Why it helps.** Both notices help with the information duty of Art. 13, but do not meet it on
+their own (see Limits). The invitation notice informs people *before* the meeting, which is the
+strongest form. The chat notice leaves a written, time-stamped trace inside the call itself.
 
 **Limits.** The texts are short and cover the basics. Your organisation may need to add who the
 controller is, the purpose, and a link to its privacy notice. The marker is detected only when

@@ -46,6 +46,12 @@ fi
 
 export HEX_NO_AUDIO=1
 
+# Tests get an empty data folder, so the speech models and settings of the Hex
+# installed on this computer can't change their results.
+HEX_APPLICATION_SUPPORT_DIR="$(mktemp -d)" || exit 12
+export HEX_APPLICATION_SUPPORT_DIR
+trap 'rm -rf "$HEX_APPLICATION_SUPPORT_DIR"' EXIT
+
 if command -v cargo-nextest >/dev/null 2>&1; then
     stage "test (nextest${1:+: $*})"
     cargo nextest run --locked "${packages[@]}" --no-tests=warn "$@" || exit 12

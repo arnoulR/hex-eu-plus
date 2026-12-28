@@ -1,9 +1,11 @@
 # Download Hosting
 
+This page describes upstream Hex's hosting. Hex EU+ publishes no downloads.
+
 ## Public Paths
 
 ```ts
-anoma.ly/release/hex/                      the Anomaly release service (docs/releasing.md)
+anoma.ly/release/hex/                      the Anomaly release service
 ├── index.json, desktop/stable.json        what the site, installers, and apps read
 └── files/<sha256>/<name>                  hex-<v>-macos-arm64.{zip,dmg}, hex-<v>-windows-<arch>.exe,
                                            hex-setup-<v>-windows-<arch>.exe,
@@ -28,8 +30,6 @@ downloads.hex.kitlangton.dev, .com         legacy bucket, frozen at 2.3.1; relea
 github.com/anomalyco/hex/releases/tag/v<version>       identical-byte mirror of every file (app-v through 2.3.1)
 ```
 
-`docs/releasing.md` describes the Worker config, the workflow that publishes
-these, the credentials, and the transition from the legacy bucket.
 `hex-production-files` was seeded with byte copies of everything the old bucket
 served. A Configuration Rule in the anoma.ly zone disables **Browser Integrity
 Check** for `/hex/files/` on anoma.ly and dev.anoma.ly: the zone check returned
