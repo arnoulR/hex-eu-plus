@@ -17,7 +17,7 @@ use crate::app_settings::{AppSettings, HotkeyBinding, HotkeyKey, HotkeyModifiers
 use crate::desktop::i18n::{tr, tr_fill};
 use crate::dictation::ShortcutMode;
 
-/// The four ways a shortcut triggers, shared with Labs › More dictation
+/// The four ways a shortcut triggers, shared with More dictation
 /// shortcuts' rows, which save it as is.
 pub(super) use crate::app_settings::ExtraDictationMode as Trigger;
 
@@ -83,7 +83,7 @@ impl Trigger {
 
     /// Why this shortcut can't trigger this way, if it can't: a shortcut
     /// without a key can't tell a double-tap from a chord without
-    /// Labs › Double-tap Option, Command, or Globe.
+    /// Double-tap Option, Command, or Globe.
     pub(super) fn unavailable(self, settings: &AppSettings) -> Option<String> {
         self.unavailable_for(
             Some(&settings.dictation_hotkey),
@@ -91,8 +91,8 @@ impl Trigger {
         )
     }
 
-    /// [`Self::unavailable`] for a Labs › More dictation shortcuts row, whose
-    /// binding is its own. `modifiers_allowed` is Labs › Double-tap Option,
+    /// [`Self::unavailable`] for a More dictation shortcuts row, whose
+    /// binding is its own. `modifiers_allowed` is Double-tap Option,
     /// Command, or Globe, which the row follows as the dictation shortcut does.
     pub(super) fn unavailable_for(
         self,
@@ -225,7 +225,8 @@ mod tests {
                 settings.shortcut_mode = ShortcutMode::Toggle;
                 assert_eq!(Trigger::of(&settings), Trigger::Tap);
                 settings.shortcut_mode = ShortcutMode::Hold;
-                let expected = match (lock, only && key) {
+                let allowed = key || settings.double_tap_modifiers_allowed();
+                let expected = match (lock, only && allowed) {
                     (false, _) => Trigger::Hold,
                     (true, true) => Trigger::DoubleTap,
                     (true, false) => Trigger::HoldOrDoubleTap,
@@ -240,15 +241,18 @@ mod tests {
     }
 
     #[test]
-    fn double_tap_needs_a_key() {
-        assert!(Trigger::DoubleTap.unavailable(&settings(false)).is_some());
-        assert!(Trigger::DoubleTap.unavailable(&settings(true)).is_none());
-        for trigger in [Trigger::HoldOrDoubleTap, Trigger::Hold, Trigger::Tap] {
-            assert!(trigger.unavailable(&settings(false)).is_none());
+    fn only_double_tap_can_need_a_key() {
+        for trigger in Trigger::ALL {
+            assert!(trigger.unavailable(&settings(true)).is_none());
+            let lone = settings(false);
+            assert_eq!(
+                trigger.unavailable(&lone).is_some(),
+                trigger == Trigger::DoubleTap && !lone.double_tap_modifiers_allowed()
+            );
         }
     }
 
-    /// A Labs › More dictation shortcuts row follows Labs › Double-tap on a
+    /// A More dictation shortcuts row follows Labs › Double-tap on a
     /// lone modifier as the dictation shortcut does.
     #[test]
     fn a_row_needs_a_key_or_the_lone_modifier_lab() {

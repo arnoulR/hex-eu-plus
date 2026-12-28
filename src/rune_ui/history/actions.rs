@@ -1,4 +1,4 @@
-//! Labs › History actions: the detail card's Compare view and its Transform
+//! History actions: the detail card's Compare view and its Transform
 //! and copy row, split from the pane to keep that file under the source cap.
 
 use rune::{El, Tx, col, row, text};

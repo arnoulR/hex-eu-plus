@@ -63,7 +63,7 @@ pub fn meeting_exclude_dictation() -> bool {
     feature_on(Feature::MeetingExcludeDictation)
 }
 
-/// Labs › Meeting shortcut: start or stop recording a meeting with
+/// Meeting shortcut: start or stop recording a meeting with
 /// `meetings.hotkey` (every OS; read where the shortcut is activated and at
 /// the meeting controller).
 pub fn meeting_shortcut() -> bool {
@@ -79,27 +79,19 @@ pub fn meeting_lifecycle_events() -> bool {
     feature_on(Feature::MeetingLifecycleEvents)
 }
 
-/// Labs › Meeting tags: the Meetings pane edits and filters by a recording's
+/// Meeting tags: the Meetings pane edits and filters by a recording's
 /// tags, and exports write them as YAML frontmatter (every OS; read as the
 /// pane draws and each export is written).
 pub fn meeting_tags() -> bool {
     feature_on(Feature::MeetingTags)
 }
 
-/// Labs › Transcribe meetings again: a finished meeting's saved audio runs
+/// Transcribe meetings again: a finished meeting's saved audio runs
 /// through the final pass again in a chosen language, keeping the old
 /// transcript (every OS; read as each run or restore starts and where the
 /// meeting's menu offers it).
 pub fn meeting_retranscribe() -> bool {
     feature_on(Feature::MeetingRetranscribe)
-}
-
-/// Labs › Speaker diarization: cluster remote voices on `system.wav` into
-/// ephemeral per-meeting `Speaker 1`, `Speaker 2`, … turns when no
-/// higher-priority call-app adapter already named them (every OS; read at
-/// meeting start, on live rolling naming passes, and at finalization).
-pub fn speaker_diarization() -> bool {
-    feature_on(Feature::SpeakerDiarization)
 }
 
 /// Labs › Google Meet speaker names: while a meeting records a
@@ -119,38 +111,15 @@ pub fn hide_meeting_menu_bar_timer() -> bool {
     feature_on(Feature::HideMeetingMenuBarTimer)
 }
 
-/// Mouse buttons may be recorded as shortcuts (macOS).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn mouse_shortcuts() -> bool {
-    feature_on(Feature::MouseShortcuts)
-}
-
-/// The microphone (dictation) key in a laptop keyboard's top row may be a
-/// shortcut, alone or with modifiers (macOS; read as the session tap attaches
-/// and by the tap on every press).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn microphone_key() -> bool {
-    feature_on(Feature::MicrophoneKeyAlone)
-}
-
-/// The mode's OpenCode rewrite is given the text around the cursor as
-/// context, read once as the capture becomes real (macOS; read by the
-/// listener at its hold threshold, its control start, or the released
-/// microphone opening).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn cursor_context() -> bool {
-    feature_on(Feature::CursorContext)
-}
-
 /// A kept dictation recording may be copied from History and the menu bar or
 /// tray as a file on the clipboard (read as each Copy audio runs and each
-/// menu or tray opens). It needs Labs › Keep recordings, which owns every
+/// menu or tray opens). It needs Keep recordings, which owns every
 /// file; this lab stores none of its own.
 pub fn copy_dictation_audio() -> bool {
     feature_on(Feature::CopyDictationAudio) && keep_recordings()
 }
 
-/// Whether `settings` enable Labs › Copy dictation audio (both it and Keep
+/// Whether `settings` enable Copy dictation audio (both it and Keep
 /// recordings on, shipped, available on this OS, and unlocked by policy).
 /// Used by UI views and actions that inspect an explicit `AppSettings`
 /// snapshot rather than the process switch bank.
@@ -172,14 +141,6 @@ pub fn keep_on_clipboard() -> bool {
     feature_on(Feature::KeepOnClipboard)
 }
 
-/// When dictating into the OpenCode desktop app, paste the dictation's audio
-/// alongside the words without saving anything to disk (macOS; read as a
-/// capture is submitted and again as its paste commits).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn paste_dictation_audio() -> bool {
-    feature_on(Feature::PasteDictationAudio)
-}
-
 /// A dictation goes to the clipboard and is never pasted (macOS and
 /// Windows; read as each dictation's output commits).
 #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
@@ -193,14 +154,6 @@ pub fn copy_only() -> bool {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn return_to_app() -> bool {
     feature_on(Feature::ReturnToApp)
-}
-
-/// Omnissa Horizon's Mac client gets each dictation typed one paced key at a
-/// time instead of pasted, for deployments that block the clipboard (macOS;
-/// read as each paste starts and at each typed character).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn horizon_typing() -> bool {
-    feature_on(Feature::HorizonTyping)
 }
 
 /// Spoken formatting phrases become line breaks and quotation marks (read
@@ -233,30 +186,6 @@ pub fn tech_words() -> bool {
 /// processing starts).
 pub fn italian_cleanup() -> bool {
     feature_on(Feature::ItalianCleanup)
-}
-
-/// Labs › Clean up with Apple Intelligence: one on-device pass over each
-/// macOS dictation (read as each dictation's processing starts, and for the
-/// HUD's processing stage).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn clean_up() -> bool {
-    feature_on(Feature::CleanUpWithAppleIntelligence)
-}
-
-/// Labs › Neutral voice: a dictation in a mode that opts in is rewritten into
-/// plain, neutral wording on this Mac, instead of the OpenCode rewrite and
-/// the cleanup (read as each dictation's processing starts, and for the HUD's
-/// processing stage).
-pub fn neutral_voice() -> bool {
-    feature_on(Feature::NeutralVoice)
-}
-
-/// Labs › Rewrite as a prompt: a dictation in a mode that opts in is
-/// restructured into a short prompt for a coding agent on this Mac, instead
-/// of the OpenCode rewrite and the cleanup (read as each dictation's
-/// processing starts, and for the HUD's processing stage).
-pub fn prompt_rewrite() -> bool {
-    feature_on(Feature::PromptRewrite)
 }
 
 /// Labs › Paste short dictations fast: a dictation under its
@@ -296,14 +225,6 @@ pub fn toggle_stop_immediately() -> bool {
     feature_on(Feature::ToggleStopImmediately)
 }
 
-/// Double-tap shortcut mode accepts a shortcut without a key, such as
-/// Option, Globe, or ⌃⌥ (macOS; read as each shortcut machine is
-/// configured).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn double_tap_modifiers() -> bool {
-    feature_on(Feature::DoubleTapModifiers)
-}
-
 /// A key or click joining a held modifier-only shortcut a second or more
 /// after it went down is left to the app in front, so the release still
 /// finishes the dictation (macOS and Windows; read by each OS's shortcut
@@ -311,36 +232,6 @@ pub fn double_tap_modifiers() -> bool {
 #[cfg_attr(not(any(target_os = "macos", target_os = "windows")), allow(dead_code))]
 pub fn hold_through_keys() -> bool {
     feature_on(Feature::HoldThroughKeys)
-}
-
-/// Parakeet Ultra joins the catalog (read wherever a model is listed,
-/// chosen, or run).
-pub fn parakeet_ultra() -> bool {
-    feature_on(Feature::ParakeetUltra)
-}
-
-/// Labs › Dictation stats: History's summary of retained dictations, the
-/// daily rollup that outlives retention, and `hex history stats` (read as
-/// each entry is recorded, when the History pane reloads, and when the
-/// command starts). Off, the rollup is never written or read.
-pub fn history_stats() -> bool {
-    feature_on(Feature::HistoryStats)
-}
-
-/// Labs › Stats on History: the Dictation stats dialog's six headline
-/// numbers as one compact strip above History's list (read as the History
-/// pane draws). It needs Labs › Dictation stats, which owns the numbers
-/// and the rollup.
-pub(crate) fn history_stats_strip_enabled(settings: &AppSettings) -> bool {
-    history_stats_strip_enabled_under(settings, crate::policy::Policy::current())
-}
-
-pub(crate) fn history_stats_strip_enabled_under(
-    settings: &AppSettings,
-    policy: crate::policy::Policy,
-) -> bool {
-    Feature::HistoryStatsStrip.enabled_under(settings, policy)
-        && Feature::HistoryStats.enabled_under(settings, policy)
 }
 
 /// The menu bar's Copy Recent Dictation submenu (macOS; read each time the
@@ -408,7 +299,7 @@ pub fn notch_indicator() -> bool {
     feature_on(Feature::NotchIndicator)
 }
 
-/// Labs › HUD height: with the HUD position Bottom, its plate keeps a chosen
+/// HUD height: with the HUD position Bottom, its plate keeps a chosen
 /// gap above the Dock or the screen's edge (macOS; read each time the HUD is
 /// placed).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -417,7 +308,7 @@ pub fn hud_height() -> bool {
 }
 
 /// The plate's gap above the Dock or the screen's bottom edge at the Bottom
-/// position: Labs › HUD height's saved points, or the fixed 24 pt while the
+/// position: HUD height's saved points, or the fixed 24 pt while the
 /// lab is off (macOS; read each time the HUD is placed).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn hud_bottom_gap() -> f64 {
@@ -428,15 +319,7 @@ pub fn hud_bottom_gap() -> f64 {
     }
 }
 
-/// Labs › Indicator follows mouse: a shown HUD sits beside the pointer
-/// instead of at its Top or Bottom position (macOS; read each time the HUD is
-/// placed, which is every frame while it shows).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn indicator_follows_mouse() -> bool {
-    feature_on(Feature::IndicatorFollowsMouse)
-}
-
-/// Labs › Liquid Glass HUD: the smoked glass shell on the dictation HUD and
+/// Liquid Glass HUD: the smoked glass shell on the dictation HUD and
 /// every floating surface (`rune_ui::glass`), a crisp recording start, and
 /// hover Lock -> Submit on the dictation HUD (macOS; read at the listener,
 /// pointer sync, compositor, and each surface's view).
@@ -445,26 +328,11 @@ pub fn liquid_glass_hud() -> bool {
     feature_on(Feature::LiquidGlassHud)
 }
 
-/// Labs › Classic indicator: the dictation HUD draws Hex's classic slim red
+/// Classic indicator: the dictation HUD draws Hex's classic slim red
 /// recording bar and processing orb instead of Dot scope (every OS; read at
 /// HUD placement, hover-lock gating, event handling, and frame rendering).
 pub fn classic_indicator() -> bool {
     feature_on(Feature::ClassicIndicator)
-}
-
-/// Labs › Rise and fall sounds: dictation plays a saved Rise and fall sound
-/// set instead of Classic keys (every OS; read as each sound plays).
-pub fn rise_and_fall_sounds() -> bool {
-    feature_on(Feature::RiseAndFallSounds)
-}
-
-/// Labs › Voice remote: short standalone spoken commands scroll the
-/// OpenCode or frontmost window and switch OpenCode sessions silently, with
-/// a brief HUD echo and no paste (macOS developer builds; read only when a
-/// shortcut capture starts or finishes, so nothing runs while the lab is off).
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub fn voice_remote() -> bool {
-    feature_on(Feature::VoiceRemote)
 }
 
 /// Dictation's microphone opens through Apple's voice processing, so Control
@@ -613,7 +481,7 @@ pub fn history_actions() -> bool {
     feature_on(Feature::HistoryActions)
 }
 
-/// The languages Labs › Only my languages limits a dictation's Auto to,
+/// The languages Only my languages limits a dictation's Auto to,
 /// as saved (empty: none chosen), or None while off (every OS; read as each
 /// dictation's whole-clip run starts).
 pub fn auto_languages() -> Option<Vec<String>> {
@@ -630,30 +498,6 @@ pub fn auto_languages() -> Option<Vec<String>> {
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn middle_mouse_dictation() -> bool {
     feature_on(Feature::MiddleMouseDictation)
-}
-
-/// A spoken trigger phrase inside a dictation turns what follows it into a
-/// one-off instruction for the mode's OpenCode model (read as each
-/// dictation's processing starts). An organization's
-/// DisableOpenCodeProcessing lock reads as off.
-pub fn voice_prompt() -> bool {
-    voice_prompt_under(crate::policy::Policy::current())
-}
-
-/// [`voice_prompt`] under an explicit policy, so its managed lock is read
-/// where the gate is tested.
-pub(crate) fn voice_prompt_under(policy: crate::policy::Policy) -> bool {
-    feature_on(Feature::VoicePrompt) && !policy.locks(crate::policy::Lock::OpenCodeProcessing)
-}
-
-/// The words that start a voice prompt (read as each dictation's processing
-/// starts, only while [`voice_prompt`] is on).
-pub fn voice_prompt_phrase() -> String {
-    ensure_loaded();
-    VOICE_PROMPT_PHRASE
-        .read()
-        .unwrap_or_else(|error| error.into_inner())
-        .clone()
 }
 
 /// Labs › Stop phrase: a spoken phrase at the end of a hands-free dictation
@@ -673,32 +517,6 @@ pub fn stop_phrase_text() -> String {
         .read()
         .unwrap_or_else(|error| error.into_inner())
         .clone()
-}
-
-/// Labs › Signature: a normal dictation's final text carries the saved
-/// signature on its own line at the end, before it is pasted, kept in
-/// History, and remembered for Paste Last (every OS; read as each output
-/// commits).
-pub fn signature() -> bool {
-    feature_on(Feature::Signature)
-}
-
-/// The signature line appended while [`signature`] is on (read as each
-/// output commits, only while the gate is on). Empty appends nothing.
-pub fn signature_text() -> String {
-    ensure_loaded();
-    SIGNATURE_TEXT
-        .read()
-        .unwrap_or_else(|error| error.into_inner())
-        .clone()
-}
-
-/// Whether the signature ends the dictation's line ("see you soon x") instead
-/// of taking a line of its own while [`signature`] is on (read as each output
-/// commits).
-pub fn signature_same_line() -> bool {
-    ensure_loaded();
-    SIGNATURE_SAME_LINE.load(Ordering::Acquire)
 }
 
 /// Labs › Translate: whether the translate gate is on for this process
@@ -727,7 +545,7 @@ pub fn clipboard_phrase_text() -> String {
         .clone()
 }
 
-/// Labs › Choose meeting audio: the app or output a meeting's computer
+/// Choose meeting audio: the app or output a meeting's computer
 /// audio records, or None while the lab is off (every OS; read by each
 /// system capture source as it opens and on its route check).
 pub fn meeting_audio_source() -> Option<crate::meeting::audio_source::SourceChoice> {
@@ -756,13 +574,6 @@ pub fn dictation_style() -> Option<crate::app_settings::DictationStyle> {
 pub fn caps_lock_slow_blink() -> bool {
     ensure_loaded();
     CAPS_LOCK_SLOW_BLINK.load(Ordering::Acquire)
-}
-
-/// Labs › Read text from screen: read text from the focused window
-/// screenshot locally and add it as dictation context (every OS; read as each
-/// dictation capture starts).
-pub fn local_ocr() -> bool {
-    feature_on(Feature::LocalOcr)
 }
 
 /// A proxy that answers 407 with Negotiate or NTLM gets the signed-in
@@ -836,7 +647,7 @@ pub fn yolo_mode_apps() -> Option<Vec<String>> {
         .clone()
 }
 
-/// Labs › Keep cancelled words: a cancelled dictation's words still go to
+/// Keep cancelled words: a cancelled dictation's words still go to
 /// History, labeled Cancelled, instead of being discarded (macOS; read as
 /// each deliberate cancel decides, and when the confirm notice says what a
 /// second press does).
@@ -854,7 +665,7 @@ pub fn drop_transcribe() -> bool {
 }
 
 /// How long the speech model may sit unused before the engine unloads it,
-/// while Labs › Free memory when idle is on.
+/// while Free memory when idle is on.
 pub fn unload_idle() -> Option<std::time::Duration> {
     feature_on(Feature::UnloadIdle)
         .then(|| std::time::Duration::from_secs(UNLOAD_IDLE_MINUTES.load(Ordering::Acquire) * 60))

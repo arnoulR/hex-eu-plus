@@ -129,7 +129,6 @@ macro_rules! define_features {
             /// (in addition to `Lock::Labs`, which locks every Labs feature).
             pub const fn lock(self) -> Option<crate::policy::Lock> {
                 match self {
-                    Self::VoicePrompt => Some(crate::policy::Lock::OpenCodeProcessing),
                     _ if matches!(self.group(), Group::Meetings) => {
                         Some(crate::policy::Lock::Meetings)
                     }
@@ -147,44 +146,29 @@ define_features! {
     TerminalPaste => app(paste_with_shift), "terminal-paste", Output, Everyone, WINDOWS, 20261030;
     KeyboardModelSwitching => app(keyboard_model_switching.enabled), "keyboard-model-switching", Models, Everyone, EVERY, 20261030;
     ModelSwitchShortcut => labs(model_switch_shortcut), "model-switch-shortcut", Models, Everyone, EVERY, 20261124;
-    MouseShortcuts => labs(mouse_shortcuts), "mouse-shortcuts", Shortcuts, Everyone, MACOS, 20261030;
     PauseBrowser => app(pause_browser_media), "pause-browser", Dictation, Everyone, MACOS, 20261030;
     ShareShortcut => app(share_dictation_shortcut), "share-shortcut", Shortcuts, Everyone, WINDOWS, 20261030;
     UnloadIdle => labs(unload_idle), "unload-idle", Models, Everyone, EVERY, 20261031, extra: ["labs.unload_idle_minutes"];
     KeepMicrophoneOpen => labs(keep_microphone_open), "keep-microphone-open", Dictation, Everyone, EVERY, 20261111, extra: ["labs.keep_microphone_open_seconds"];
     KeepOnClipboard => labs(keep_on_clipboard), "keep-on-clipboard", Output, Everyone, EVERY, 20261031;
-    PasteDictationAudio => labs(paste_dictation_audio), "paste-dictation-audio", Output, Everyone, MACOS, 20261212;
     CopyOnly => labs(copy_only), "copy-only", Output, Everyone, MACOS_WINDOWS, 20261031;
     ReturnToApp => labs(return_to_app), "return-to-app", Output, Everyone, MACOS, 20261109;
     SpokenFormatting => labs(spoken_formatting), "spoken-formatting", Output, Everyone, EVERY, 20261031;
     FillerWords => labs(filler_words), "filler-words", Output, Everyone, EVERY, 20261031;
     TechWords => labs(tech_words), "tech-words", Output, Everyone, EVERY, 20261210;
     ItalianCleanup => labs(italian_cleanup), "italian-cleanup", Output, Everyone, EVERY, 20261210;
-    CleanUpWithAppleIntelligence => labs(clean_up_with_apple_intelligence), "clean-up-apple-intelligence", Output, Everyone, MACOS, 20261113;
-    NeutralVoice => labs(neutral_voice), "neutral-voice", Output, Everyone, MACOS, 20261120;
-    PromptRewrite => labs(prompt_rewrite), "prompt-rewrite", Output, Everyone, MACOS, 20261130;
     SecondDictationShortcut => labs(second_dictation_shortcut), "second-dictation-shortcut", Shortcuts, Everyone, EVERY, 20261031;
     TerminalPasteShortcut => labs(terminal_paste_shortcut), "terminal-paste-shortcut", Shortcuts, Everyone, WINDOWS_LINUX, 20261108;
     SmartSpacing => labs(smart_spacing), "smart-spacing", Output, Everyone, MACOS, 20261031;
     SpokenSymbols => labs(spoken_symbols), "spoken-symbols", Output, Everyone, EVERY, 20261031;
-    PickerSortFilter => labs(picker_sort_filter), "picker-sort-filter", Models, Everyone, EVERY, 20261031;
     SidedChords => labs(sided_modifier_chords), "sided-modifier-chords", Shortcuts, Everyone, MACOS, 20261031;
     TapOrHold => labs(tap_or_hold), "tap-or-hold", Shortcuts, Everyone, MACOS_LINUX, 20261031;
-    DoubleTapModifiers => labs(double_tap_modifiers), "double-tap-modifiers", Shortcuts, Everyone, MACOS, 20261109;
-    BenchmarkDetails => labs(benchmark_details), "benchmark-details", Models, Everyone, EVERY, 20261031;
-    // Hex EU+ never offers Parakeet Ultra, so its lab stays out of stable builds.
-    ParakeetUltra => labs(parakeet_ultra), "parakeet-ultra", Models, Dev, EVERY, 20261101;
     StandaloneSpecialKeys => labs(standalone_special_keys), "special-keys", Shortcuts, Everyone, WINDOWS_LINUX, 20261101;
-    HistoryStats => labs(history_stats), "history-stats", History, Everyone, EVERY, 20261101;
-    HistoryStatsStrip => labs(history_stats_strip), "history-stats-strip", History, Everyone, EVERY, 20261123;
     RecentDictations => labs(recent_dictations), "recent-dictations", History, Everyone, MACOS, 20261101;
     SkipPauses => labs(skip_pauses), "skip-pauses", Dictation, Everyone, WINDOWS_LINUX, 20261101;
     OutputFixes => labs(output_fixes), "output-fixes", Output, Everyone, EVERY, 20261102;
     ModelInPlace => labs(model_in_place), "model-in-place", Models, Everyone, EVERY, 20261102;
     KQuantModels => labs(k_quant_models), "k-quant-models", Models, Everyone, EVERY, 20261113;
-    PickerDownloaded => labs(picker_downloaded), "picker-downloaded", Models, Everyone, EVERY, 20261102;
-    SectionKeyAlone => labs(section_key_alone), "section-key", Shortcuts, Everyone, MACOS_LINUX, 20261102;
-    MicrophoneKeyAlone => labs(microphone_key), "microphone-key", Shortcuts, Everyone, MACOS, 20261115;
     KeepRecordings => labs(keep_recordings), "keep-recordings", History, Everyone, EVERY, 20261102;
     Appearance => labs(appearance), "appearance", Dictation, Everyone, EVERY, 20261109, extra: ["labs.appearance_theme"];
     HideMenuBarIcon => labs(hide_menu_bar_icon), "hide-menu-bar-icon", Dictation, Everyone, MACOS, 20261102;
@@ -202,9 +186,7 @@ define_features! {
     HideUnansweredInvites => labs(hide_unanswered_invites), "hide-unanswered-invites", Meetings, Everyone, MACOS, 20261214;
     MoreDictationShortcuts => labs(more_dictation_shortcuts), "more-dictation-shortcuts", Shortcuts, Everyone, MACOS, 20261109;
     PauseMenu => labs(pause_menu), "pause-menu", Shortcuts, Everyone, MACOS, 20261110;
-    VoicePrompt => labs(voice_prompt), "voice-prompt", Output, Everyone, EVERY, 20261112, extra: ["labs.voice_prompt_phrase"];
     YoloMode => labs(yolo_mode), "yolo-mode", Output, Everyone, EVERY, 20261113, extra: ["labs.yolo_mode_apps"];
-    CursorContext => labs(cursor_context), "cursor-context", Output, Everyone, MACOS, 20261113;
     CopyDictationAudio => labs(copy_dictation_audio), "copy-dictation-audio", History, Everyone, EVERY, 20261115;
     StopPhrase => labs(stop_phrase), "stop-phrase", Dictation, Everyone, EVERY, 20261116, extra: ["labs.stop_phrase_text"];
     HoldThroughKeys => labs(hold_through_keys), "hold-through-keys", Shortcuts, Everyone, MACOS_WINDOWS, 20261116;
@@ -214,10 +196,8 @@ define_features! {
     KeepCancelledWords => labs(keep_cancelled_words), "keep-cancelled-words", History, Everyone, MACOS, 20261209;
     VocabularyFiles => labs(vocabulary_files), "vocabulary-files", Dictation, Everyone, EVERY, 20261120;
     VocabularyMenu => labs(vocabulary_menu), "vocabulary-menu", Dictation, Everyone, MACOS, 20261123;
-    Signature => labs(signature), "signature", Output, Everyone, EVERY, 20261121, extra: ["labs.signature_text"];
     DictationStyle => labs(dictation_style), "dictation-style", Output, Everyone, EVERY, 20261122, extra: ["labs.dictation_style_choice"];
     HudHeight => labs(hud_height), "hud-height", Dictation, Everyone, MACOS, 20261122, extra: ["labs.hud_bottom_gap"];
-    IndicatorFollowsMouse => labs(indicator_follows_mouse), "indicator-follows-mouse", Dictation, Everyone, MACOS, 20261125;
     VoiceIsolation => labs(voice_isolation), "voice-isolation", Dictation, Everyone, MACOS, 20261122;
     StopAnyCallRecording => labs(stop_any_call_recording), "stop-any-call-recording", Meetings, Everyone, EVERY, 20261123;
     ClipboardPhrase => labs(clipboard_phrase), "clipboard-phrase", Output, Everyone, EVERY, 20261124, extra: ["labs.clipboard_phrase_text"];
@@ -228,10 +208,8 @@ define_features! {
     HideMeetingMenuBarTimer => labs(hide_meeting_menu_bar_timer), "hide-meeting-menu-bar-timer", Meetings, Everyone, MACOS, 20261130;
     DictationMenu => labs(dictation_menu), "dictation-menu", Shortcuts, Everyone, MACOS, 20261130;
     LiquidGlassHud => labs(liquid_glass_hud), "liquid-glass-hud", Dictation, Everyone, MACOS, 20261130;
-    VoiceRemote => labs(voice_remote), "voice-remote", Dictation, Dev, MACOS, 20261201;
     MeetingShortcut => labs(meeting_shortcut), "meeting-shortcut", Meetings, Everyone, EVERY, 20261202, extra: ["meetings.hotkey"];
     ClassicIndicator => labs(classic_indicator), "classic-indicator", Dictation, Everyone, EVERY, 20261202;
-    RiseAndFallSounds => labs(rise_and_fall_sounds), "rise-and-fall-sounds", Dictation, Everyone, EVERY, 20261204;
     MeetAppSpeakerNames => labs(meet_app_speaker_names), "meet-app-speaker-names", Meetings, Everyone, WINDOWS, 20261203;
     KeepBluetoothMicWarm => labs(keep_bluetooth_mic_warm), "keep-bluetooth-mic-warm", Dictation, Everyone, MACOS, 20261203;
     DictationMic => labs(dictation_mic), "dictation-mic", Dictation, Everyone, MACOS, 20261210;
@@ -240,14 +218,12 @@ define_features! {
     AirpodsStereo => labs(airpods_stereo), "airpods-stereo", Dictation, Everyone, MACOS, 20261204;
     MeetingLifecycleEvents => labs(meeting_lifecycle_events), "meeting-lifecycle-events", Meetings, Everyone, EVERY, 20261204;
     MeetingTags => labs(meeting_tags), "meeting-tags", Meetings, Everyone, EVERY, 20261210;
-    HorizonTyping => labs(horizon_typing), "horizon-typing", Output, Everyone, MACOS, 20261208;
     VocabularySpellings => labs(vocabulary_spellings), "vocabulary-spellings", Dictation, Everyone, EVERY, 20261209;
     SoundAlikeVocabulary => labs(sound_alike_vocabulary), "sound-alike-vocabulary", Dictation, Everyone, EVERY, 20261210;
     CancelAnyMode => labs(cancel_any_mode), "cancel-any-mode", Shortcuts, Everyone, EVERY, 20261210;
     MeetingRetranscribe => labs(meeting_retranscribe), "meeting-retranscribe", Meetings, Everyone, EVERY, 20261210;
     ShortcutPicksMode => labs(shortcut_picks_mode), "shortcut-picks-mode", Shortcuts, Everyone, MACOS, 20261210;
     HistoryActions => labs(history_actions), "history-actions", History, Everyone, EVERY, 20261210;
-    SpeakerDiarization => labs(speaker_diarization), "speaker-diarization", Meetings, Everyone, EVERY, 20261210;
     CompositorShortcuts => labs(compositor_shortcuts), "compositor-shortcuts", Shortcuts, Everyone, LINUX, 20261210;
     OnlyMyLanguages => labs(only_my_languages), "only-my-languages", Models, Everyone, EVERY, 20261210, extra: ["labs.auto_languages"];
     NewSettingsWindow => labs(new_settings_window), "new-settings-window", Dictation, Everyone, EVERY, 20261214, extra: ["labs.new_settings_window_icons", "labs.new_settings_window_agents_done"];
@@ -255,7 +231,6 @@ define_features! {
     MeetingExcludeDictation => labs(meeting_exclude_dictation), "meeting-exclude-dictation", Meetings, Everyone, MACOS_WINDOWS, 20261214;
     WindowsProxySignIn => labs(windows_proxy_sign_in), "windows-proxy-sign-in", Models, Everyone, WINDOWS, 20261217;
     Translate => labs(translate), "translate", Output, Dev, MACOS, 20261214, extra: ["translate_hotkey", "translate_target", "translate_speak"];
-    LocalOcr => labs(local_ocr), "local-ocr", Dictation, Everyone, EVERY, 20261218;
     MeetingPause => labs(meeting_pause), "meeting-pause", Meetings, Everyone, MACOS, 20261218;
     MeetingImportCli => labs(meeting_import_cli), "meeting-import-cli", Meetings, Everyone, MACOS, 20261218;
     KeyboardShortcuts => labs(keyboard_shortcuts), "keyboard-shortcuts", Shortcuts, Dev, EVERY, 20261218;
@@ -322,17 +297,6 @@ impl Feature {
         }
     }
 
-    /// Why turning this feature off is refused now: Parakeet Ultra stays on
-    /// while it is the dictation model, until a switch to another succeeds.
-    pub fn off_refusal(self, settings: &AppSettings) -> Option<&'static str> {
-        (self == Self::ParakeetUltra
-            && settings.transcription.model
-                == crate::transcription::models::TranscriptionModelId::ParakeetUltra)
-            .then_some(
-                "Parakeet Ultra is the dictation model; choose another model before turning it off",
-            )
-    }
-
     pub fn set(self, settings: &mut AppSettings, on: bool) {
         self.set_field(settings, on);
         self.apply_side_effects(settings);
@@ -343,15 +307,8 @@ impl Feature {
     /// `hex settings set`.
     pub(crate) fn apply_side_effects(self, settings: &mut AppSettings) {
         match self {
-            Self::DoubleTapModifiers => {
-                // Off, a modifier-only shortcut can't be double-tap-only, so
-                // it falls back as a fresh load would.
-                settings.normalize_double_tap_settings();
-            }
             // Off, no shortcut keeps a key only the feature allows.
             Self::StandaloneSpecialKeys => settings.repair_special_keys(),
-            Self::SectionKeyAlone => settings.repair_section_key(),
-            Self::MicrophoneKeyAlone => settings.repair_microphone_key(),
             Self::Translate => settings.repair_translate_hotkey(),
             _ => {}
         }

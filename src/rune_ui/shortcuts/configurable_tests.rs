@@ -93,7 +93,7 @@ fn preview_rows_follow_the_live_dictation_trigger_mode() {
     assert_eq!(get(&rows, "Dictate hands-free").gesture, "Tap");
     assert!(find(&rows, "Dictate").is_none());
 
-    // Labs › Tap or hold adds push-to-talk to Toggle mode on Mac and Linux.
+    // Tap or hold adds push-to-talk to Toggle mode on Mac and Linux.
     settings.labs.tap_or_hold = true;
     let rows = catalogue(&mac(settings.clone()));
     assert_eq!(get(&rows, "Dictate").gesture, "Hold");

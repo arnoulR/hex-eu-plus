@@ -67,13 +67,13 @@ pub(crate) enum ShortcutTarget {
     /// Labs › Terminal paste shortcut: dictates like the dictation shortcut
     /// and always pastes with Ctrl+Shift+V.
     TerminalPaste,
-    /// Labs › Second dictation shortcut: another key that dictates exactly
+    /// Second dictation shortcut: another key that dictates exactly
     /// like the dictation shortcut.
     SecondDictation,
     /// Labs › Model switch shortcut: swaps the dictation model with the
     /// saved other one.
     ModelSwitch,
-    /// Labs › Meeting shortcut: starts or stops recording a meeting.
+    /// Meeting shortcut: starts or stops recording a meeting.
     Meeting,
     /// Toggle mode's cancel shortcut.
     Cancel,

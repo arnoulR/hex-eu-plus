@@ -1031,42 +1031,6 @@ fn translate_controls_change_only_translation_preferences() {
     assert!(rt.state.settings.labs.translate);
 }
 
-/// Labs › Neutral voice's Modes row follows the saved switch, not the
-/// process-wide gate, and toggles the selected mode.
-#[cfg(target_os = "macos")]
-#[test]
-fn neutral_voice_shows_in_modes_only_with_its_lab_and_toggles_the_mode() {
-    let mut rt = runtime("mac-labs", true, (980.0, 2000.0));
-    crate::labs::Feature::ModesEditor.set(&mut rt.state.settings, true);
-    rt.invalidate();
-    settle(&mut rt);
-    tap(&mut rt, "nav-modes");
-    settle(&mut rt);
-    assert_eq!(rt.state.pane, Pane::Modes);
-    assert!(rt.find("neutral-voice").is_none(), "off, no row");
-
-    crate::labs::Feature::NeutralVoice.set(&mut rt.state.settings, true);
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("neutral-voice").is_some(), "on, the row shows");
-    tap(&mut rt, "neutral-voice");
-    assert!(
-        rt.state
-            .settings
-            .dictation_processing
-            .default_mode
-            .neutral_voice
-    );
-    tap(&mut rt, "neutral-voice");
-    assert!(
-        !rt.state
-            .settings
-            .dictation_processing
-            .default_mode
-            .neutral_voice
-    );
-}
-
 /// Labs › Paste short dictations fast's Modes row shows only with
 /// its lab and the mode's rewrite on, and sets the mode's cutoff (#3206).
 #[test]
@@ -1104,35 +1068,6 @@ fn short_dictation_cutoff_shows_in_modes_only_with_its_lab() {
     assert_eq!(cutoff(&rt), 30);
     tap(&mut rt, "skip-short-rewrites/cutoff/segment0");
     assert_eq!(cutoff(&rt), 0, "Off always rewrites");
-}
-
-/// Labs › Rewrite as a prompt's Modes row shows only with its lab, toggles
-/// the selected mode, and turns that mode's Neutral voice off.
-#[cfg(target_os = "macos")]
-#[test]
-fn prompt_rewrite_shows_in_modes_only_with_its_lab_and_replaces_neutral_voice() {
-    let mut rt = runtime("mac-labs", true, (980.0, 2000.0));
-    crate::labs::Feature::ModesEditor.set(&mut rt.state.settings, true);
-    crate::labs::Feature::NeutralVoice.set(&mut rt.state.settings, true);
-    rt.invalidate();
-    settle(&mut rt);
-    tap(&mut rt, "nav-modes");
-    settle(&mut rt);
-    assert!(rt.find("prompt-rewrite").is_none(), "off, no row");
-
-    crate::labs::Feature::PromptRewrite.set(&mut rt.state.settings, true);
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("prompt-rewrite").is_some(), "on, the row shows");
-    tap(&mut rt, "neutral-voice");
-    tap(&mut rt, "prompt-rewrite");
-    let mode = &rt.state.settings.dictation_processing.default_mode;
-    assert!(mode.prompt_rewrite);
-    assert!(!mode.neutral_voice, "one on-device pass per mode");
-    tap(&mut rt, "neutral-voice");
-    let mode = &rt.state.settings.dictation_processing.default_mode;
-    assert!(mode.neutral_voice);
-    assert!(!mode.prompt_rewrite);
 }
 
 #[test]
@@ -1633,19 +1568,11 @@ fn history_clear_removes_a_usage_rollup_with_no_entries() {
         HistoryRetention::Week,
         crate::history::now_ms(),
     ));
-    crate::history::usage::count(
-        &crate::history::usage::path(&path),
-        crate::history::now_ms(),
-        5,
-        1_000,
-    )
-    .unwrap();
+    std::fs::write(crate::history::usage::path(&path), "{}").unwrap();
     let check = history.clone();
     let mut rt = runtime("history-empty", true, TALL_SIZE);
     rt.state.history = history::HistoryPane::shared(Some(history));
-    rt.state
-        .history
-        .reload(rt.state.settings.labs.history_stats);
+    rt.state.history.reload();
     rt.state.pane = Pane::General;
     rt.invalidate();
     settle(&mut rt);
@@ -1676,7 +1603,6 @@ fn history_delete_confirmation_stops_when_the_pane_moves_on() {
                 kind: HistoryKind::Dictation,
                 raw_text: text.into(),
                 final_text: text.into(),
-                ocr_prompt: None,
                 application: None,
                 processing: None,
                 audio_ms: 900,
@@ -1693,9 +1619,7 @@ fn history_delete_confirmation_stops_when_the_pane_moves_on() {
     let mut rt = runtime("history-empty", true, PANE_SIZE);
     rt.state.history = history::HistoryPane::shared(Some(history));
     rt.state.history.selected = Some(first);
-    rt.state
-        .history
-        .reload(rt.state.settings.labs.history_stats);
+    rt.state.history.reload();
     rt.invalidate();
     settle(&mut rt);
     // Choosing another entry answers Delete… and leaves the first entry be.
@@ -1726,267 +1650,6 @@ fn history_delete_confirmation_stops_when_the_pane_moves_on() {
     let _ = std::fs::remove_dir_all(&directory);
 }
 
-#[test]
-fn history_stats_button_opens_and_closes_the_dialog() {
-    let mut rt = runtime("history", true, PANE_SIZE);
-    assert!(!rt.state.settings.labs.history_stats);
-    assert!(rt.find("history-stats-open").is_none(), "off, no Stats");
-    rt.state.history.stats = Some(history::HistoryPane::fixture_stats());
-    rt.state.settings.labs.history_stats = true;
-    crate::labs::apply(&rt.state.settings.labs);
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("history-stats-open").is_some(), "on, Stats shows");
-    assert!(
-        rt.find("history-stats").is_none(),
-        "the summary is no longer a block above the list"
-    );
-
-    tap(&mut rt, "history-stats-open");
-    assert!(rt.state.is_modal(Modal::HistoryStats));
-    assert!(rt.find("history-stats-dialog").is_some());
-    assert!(texts(&rt).iter().any(|text| text == "Dictation stats"));
-    // Headline tiles, the daily chart, the app bars, Output's share, and
-    // Output time all show for the fixture, and the numbers group their
-    // thousands.
-    for key in [
-        "tile-dictations",
-        "tile-words",
-        "tile-time-saved",
-        "tile-wpm",
-        "tile-streak",
-        "tile-busiest-hour",
-        "history-stats-typing",
-        "history-stats-daily",
-        "history-stats-hours",
-        "history-stats-apps",
-        "history-stats-changed",
-        "history-stats-output-time",
-    ] {
-        assert!(rt.find(key).is_some(), "{key} shows");
-    }
-    let shown = texts(&rt);
-    assert!(shown.iter().any(|text| text == "128,402"), "{shown:?}");
-    assert!(shown.iter().any(|text| text == "1,284"), "{shown:?}");
-    // Labs › Dictation stats adds the year heatmap from its rollup.
-    rt.state.history.usage = Some(history::HistoryPane::fixture_usage());
-    rt.state.settings.labs.history_stats = true;
-    crate::labs::apply(&rt.state.settings.labs);
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(
-        rt.find("history-stats-yearly").is_some(),
-        "the heatmap shows"
-    );
-    assert!(rt.find("history-stats-typing").is_some());
-    tap(&mut rt, "history-stats-close");
-    assert!(!rt.state.is_modal(Modal::HistoryStats));
-    assert!(rt.find("history-stats-dialog").is_none());
-
-    tap(&mut rt, "history-stats-open");
-    let pane = rt.state.pane;
-    key(
-        &mut rt,
-        Key::Command('1'),
-        Mods {
-            cmd: true,
-            ..Mods::default()
-        },
-    );
-    assert!(rt.state.is_modal(Modal::HistoryStats));
-    assert_eq!(
-        rt.state.pane, pane,
-        "Command-1 waits while the stats dialog is open"
-    );
-    rt.update(on_close);
-    settle(&mut rt);
-    assert!(
-        !rt.state.is_modal(Modal::HistoryStats),
-        "closing the window closes the dialog"
-    );
-
-    tap(&mut rt, "history-stats-open");
-    vocabulary::open(&mut rt.state);
-    assert!(
-        rt.state.is_modal(Modal::Vocabulary) && !rt.state.is_modal(Modal::HistoryStats),
-        "opening another modal replaces the stats dialog"
-    );
-    vocabulary::close(&mut rt.state);
-    settle(&mut rt);
-
-    tap(&mut rt, "history-stats-open");
-    rt.update(|ui, tx| show(ui, Destination::History, tx));
-    settle(&mut rt);
-    assert!(
-        !rt.state.is_modal(Modal::HistoryStats),
-        "showing History again closes the dialog"
-    );
-
-    tap(&mut rt, "history-stats-open");
-    key(&mut rt, Key::Escape, Mods::default());
-    settle(&mut rt);
-    assert!(
-        !rt.state.is_modal(Modal::HistoryStats),
-        "Escape closes the dialog"
-    );
-    assert!(
-        focused(&rt).ends_with("history-stats-open"),
-        "focus returns to Stats: {}",
-        focused(&rt)
-    );
-
-    tap(&mut rt, "history-stats-open");
-    rt.state.history.stats = Some(Default::default());
-    rt.state.history.usage = None;
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(
-        !rt.state.is_modal(Modal::HistoryStats),
-        "emptying the stats closes the dialog"
-    );
-    assert!(rt.find("history-stats-open").is_none());
-
-    rt.state.history.stats = Some(history::HistoryPane::fixture_stats());
-    rt.invalidate();
-    settle(&mut rt);
-    tap(&mut rt, "history-stats-open");
-    rt.state.settings.labs.history_stats = false;
-    crate::labs::apply(&rt.state.settings.labs);
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(
-        !rt.state.is_modal(Modal::HistoryStats),
-        "turning the lab off closes the dialog"
-    );
-    assert!(rt.find("history-stats-open").is_none());
-}
-
-/// The dialog leaves out the sections a summary has nothing for, and keeps
-/// the tiles.
-#[test]
-fn history_stats_dialog_hides_sections_with_nothing_to_show() {
-    let mut rt = runtime("history", true, PANE_SIZE);
-    rt.state.history.stats = Some(crate::history::stats::HistoryStats {
-        dictations: 3,
-        words: 12,
-        ..Default::default()
-    });
-    rt.state.settings.labs.history_stats = true;
-    crate::labs::apply(&rt.state.settings.labs);
-    rt.state.open_modal(Modal::HistoryStats);
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("history-stats-dialog").is_some());
-    assert!(rt.find("tile-dictations").is_some());
-    for key in [
-        "history-stats-daily",
-        "history-stats-apps",
-        "history-stats-output-time",
-    ] {
-        assert!(rt.find(key).is_none(), "{key} stays out");
-    }
-    // With no Output changes at all, its meter still reads zero.
-    assert!(rt.find("history-stats-changed").is_some());
-}
-
-/// Labs › Stats on History needs both labs and something to summarize.
-#[test]
-fn history_stats_strip_needs_both_labs_and_stats() {
-    let mut rt = runtime("history", true, PANE_SIZE);
-    rt.state.history.stats = Some(history::HistoryPane::fixture_stats());
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("history-stats-strip").is_none(), "off by default");
-
-    rt.state.settings.labs.history_stats = true;
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(
-        rt.find("history-stats-strip").is_none(),
-        "Dictation stats alone shows no strip"
-    );
-
-    rt.state.settings.labs.history_stats = false;
-    rt.state.settings.labs.history_stats_strip = true;
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(
-        rt.find("history-stats-strip").is_none(),
-        "the strip's own switch alone shows nothing"
-    );
-
-    rt.state.settings.labs.history_stats = true;
-    rt.state.history.stats = None;
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(
-        rt.find("history-stats-strip").is_none(),
-        "with no stats there is nothing to show"
-    );
-
-    rt.state.history.stats = Some(history::HistoryPane::fixture_stats());
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(
-        rt.find("history-stats-strip").is_some(),
-        "both labs on and stats present, the strip shows"
-    );
-}
-
-/// The strip and the dialog's tiles draw the same six numbers from one
-/// function, so they can't drift.
-#[test]
-fn history_stats_strip_shows_the_dialogs_six_headline_numbers() {
-    let mut rt = runtime("history", true, PANE_SIZE);
-    rt.state.history.stats = Some(history::HistoryPane::fixture_stats());
-    rt.state.settings.labs.history_stats = true;
-    rt.state.settings.labs.history_stats_strip = true;
-    rt.invalidate();
-    settle(&mut rt);
-    let strip = texts_under(&rt, "history-stats-strip/");
-    assert_eq!(strip.len(), 12, "six values and six labels: {strip:?}");
-    for value in ["1,284", "128,402", "123"] {
-        assert!(
-            strip.iter().any(|text| text == value),
-            "{value} shows: {strip:?}"
-        );
-    }
-
-    tap(&mut rt, "history-stats-open");
-    let tiles = texts_under(&rt, "tiles/");
-    assert_eq!(
-        strip, tiles,
-        "the strip and the dialog show the same six values and labels"
-    );
-}
-
-/// The strip fits the smallest window in a long-language column: its cells
-/// share the row and truncate instead of running past the pane.
-#[test]
-fn history_stats_strip_fits_the_smallest_window_in_russian() {
-    let mut rt = runtime("history-stats-strip", true, (860.0, 560.0));
-    crate::desktop::i18n::apply(Some("ru"));
-    rt.invalidate();
-    settle(&mut rt);
-    let (strip, _) = rt.presented("history-stats-strip").expect("the strip");
-    for key in [
-        "dictations",
-        "words",
-        "time-saved",
-        "wpm",
-        "streak",
-        "busiest-hour",
-    ] {
-        let (cell, _) = rt
-            .presented(&format!("strip-{key}"))
-            .unwrap_or_else(|| panic!("strip-{key} draws"));
-        assert!(
-            cell[0] >= strip[0] && cell[0] + cell[2] <= strip[0] + strip[2],
-            "strip-{key} stays inside the strip: {cell:?} in {strip:?}"
-        );
-    }
-}
-
 /// The agent card's request field fits beside its actions in the smallest
 /// window: a long translation wraps inside the card instead of running
 /// under Open file and Copy agent prompt.
@@ -2008,89 +1671,6 @@ fn output_agent_card_keeps_a_long_request_beside_its_actions() {
         );
     }
     crate::desktop::i18n::apply(None);
-}
-
-/// The full Stats button and dialog stay exactly as they were with the strip
-/// on, and the strip stays behind them.
-#[test]
-fn history_stats_button_and_dialog_still_work_with_the_strip_on() {
-    let mut rt = runtime("history", true, PANE_SIZE);
-    rt.state.history.stats = Some(history::HistoryPane::fixture_stats());
-    rt.state.settings.labs.history_stats = true;
-    rt.state.settings.labs.history_stats_strip = true;
-    rt.invalidate();
-    settle(&mut rt);
-    assert!(rt.find("history-stats-strip").is_some());
-    assert!(rt.find("history-stats-open").is_some(), "Stats still shows");
-
-    tap(&mut rt, "history-stats-open");
-    assert!(rt.state.is_modal(Modal::HistoryStats));
-    assert!(rt.find("history-stats-dialog").is_some());
-    for key in [
-        "tile-dictations",
-        "tile-words",
-        "tile-time-saved",
-        "tile-wpm",
-        "tile-streak",
-        "tile-busiest-hour",
-    ] {
-        assert!(rt.find(key).is_some(), "{key} shows");
-    }
-    tap(&mut rt, "history-stats-close");
-    assert!(!rt.state.is_modal(Modal::HistoryStats));
-    assert!(
-        rt.find("history-stats-strip").is_some(),
-        "the strip stays above the list"
-    );
-}
-
-/// The dialog's worst case in the window's least size: it stays inside the
-/// window, keeps its title and Close, and scrolls the sections between them.
-#[test]
-fn the_stats_dialog_fits_the_smallest_window_with_a_scrolling_body() {
-    let rt = runtime("history-stats", true, (860.0, 560.0));
-    let (dialog, _) = rt.presented("history-stats-dialog").expect("the dialog");
-    assert!(
-        dialog[1] >= 0.0 && dialog[1] + dialog[3] <= 560.0,
-        "the dialog fits the window: {dialog:?}"
-    );
-    let (close, _) = rt.presented("history-stats-close").expect("Close");
-    assert!(
-        close[1] + close[3] <= dialog[1] + dialog[3],
-        "Close stays inside the dialog: {close:?} in {dialog:?}"
-    );
-    let (body, _) = rt.presented("history-stats-body").expect("the body");
-    let (sections, _) = rt
-        .presented("history-stats-sections")
-        .expect("the sections");
-    assert!(
-        sections[3] > body[3],
-        "the body scrolls: {sections:?} in {body:?}"
-    );
-    assert!(
-        body[1] + body[3] <= close[1],
-        "the scrolling viewport ends before the footer: {body:?} in {close:?}"
-    );
-}
-
-/// At a tall window the sections fit, so the dialog draws no scroll body at
-/// all and takes the sections' own height. The year heatmap and hourly strip
-/// make a richer dialog than the default window's, so this uses a taller one.
-#[test]
-fn the_stats_dialog_has_no_scroll_body_when_its_sections_fit() {
-    let rt = runtime("history-stats", true, (980.0, 1_080.0));
-    assert!(
-        rt.find("history-stats-body-scroll-area").is_none(),
-        "no scroll body"
-    );
-    let (body, _) = rt.presented("history-stats-body").expect("the body");
-    let (sections, _) = rt
-        .presented("history-stats-sections")
-        .expect("the sections");
-    assert!(
-        sections[3] <= body[3],
-        "the sections fit the body: {sections:?} in {body:?}"
-    );
 }
 
 /// History, settled.
@@ -2596,24 +2176,6 @@ fn a_rows_copy_clears_the_scroll_bar() {
 }
 
 #[test]
-fn history_detail_shows_the_ocr_prompt() {
-    let mut rt = runtime("history", true, GOLDEN_SIZE);
-    let entry = rt
-        .state
-        .history
-        .entries
-        .iter_mut()
-        .find(|entry| entry.id == 2)
-        .expect("the fixture's selected entry");
-    entry.ocr_prompt = Some("HiveMind\nOK".into());
-    rt.invalidate();
-    settle(&mut rt);
-    let texts = texts(&rt);
-    assert!(texts.iter().any(|text| text == "OCR prompt"));
-    assert!(texts.iter().any(|text| text == "HiveMind\nOK"));
-}
-
-#[test]
 fn history_copy_writes_the_clipboard() {
     let mut rt = runtime("history", true, PANE_SIZE);
     tap(&mut rt, "history-copy");
@@ -2641,7 +2203,6 @@ fn history_search_without_matches_says_so() {
             kind: HistoryKind::Dictation,
             raw_text: "ship it".into(),
             final_text: "Ship it.".into(),
-            ocr_prompt: None,
             application: None,
             processing: None,
             audio_ms: 900,
@@ -2653,9 +2214,7 @@ fn history_search_without_matches_says_so() {
         .unwrap();
     let mut rt = runtime("history-empty", true, PANE_SIZE);
     rt.state.history = history::HistoryPane::shared(Some(history));
-    rt.state
-        .history
-        .reload(rt.state.settings.labs.history_stats);
+    rt.state.history.reload();
     rt.invalidate();
     settle(&mut rt);
     assert!(texts(&rt).iter().all(|text| text != "No dictations match"));
@@ -2733,7 +2292,6 @@ fn transcribe_again_shows_only_with_its_lab_and_replace_updates_the_entry() {
         kind: HistoryKind::Dictation,
         raw_text: "ship it".into(),
         final_text: "Ship it.".into(),
-        ocr_prompt: None,
         application: None,
         processing: None,
         audio_ms: 900,
@@ -2749,9 +2307,7 @@ fn transcribe_again_shows_only_with_its_lab_and_replace_updates_the_entry() {
         .unwrap();
     let mut rt = runtime("history-empty", true, GOLDEN_SIZE);
     rt.state.history = history::HistoryPane::shared(Some(history.clone()));
-    rt.state
-        .history
-        .reload(rt.state.settings.labs.history_stats);
+    rt.state.history.reload();
     rt.state.history.selected = Some(id);
     rt.invalidate();
     settle(&mut rt);
@@ -2844,7 +2400,6 @@ fn copy_audio_shows_only_with_its_lab_and_keep_recordings() {
             kind: HistoryKind::Dictation,
             raw_text: "ship it".into(),
             final_text: "Ship it.".into(),
-            ocr_prompt: None,
             application: None,
             processing: None,
             audio_ms: 900,
@@ -2857,9 +2412,7 @@ fn copy_audio_shows_only_with_its_lab_and_keep_recordings() {
         .unwrap();
     let mut rt = runtime("history-empty", true, GOLDEN_SIZE);
     rt.state.history = history::HistoryPane::shared(Some(history.clone()));
-    rt.state
-        .history
-        .reload(rt.state.settings.labs.history_stats);
+    rt.state.history.reload();
     rt.state.history.selected = Some(id);
     rt.invalidate();
     settle(&mut rt);
@@ -3952,8 +3505,7 @@ fn a_found_model_moves_on_without_a_download_and_back_returns_to_it() {
 }
 
 /// A model this build doesn't have: an import that isn't here, which
-/// `available()` refuses the way it refuses Parakeet Ultra with its Labs
-/// switch off.
+/// `available()` refuses.
 fn unavailable_model() -> TranscriptionModelId {
     use crate::transcription::models::CustomModelId;
     TranscriptionModelId::Custom(
@@ -4652,13 +4204,12 @@ fn goldens() {
         check_golden("portal", dark, GOLDEN_SIZE);
         for scene in [
             "history",
-            "history-stats-strip",
             "mac-labs",
             "mac-labs-link",
             "mac-labs-yolo-mode",
             "mac-labs-translate",
             "mac-translate-result",
-            // Labs › Cancel in any mode: Hold's cancel row (issue 3399).
+            // Cancel in any mode: Hold's cancel row (issue 3399).
             "hold-cancel",
             "output",
             "modes",
@@ -4678,7 +4229,7 @@ fn goldens() {
     check_golden("menus", false, GOLDEN_SIZE);
     // A list longer than the window fades at its scrolling edge (#840).
     check_golden("language-menu", false, GOLDEN_SIZE);
-    // Labs › Only my languages: General's Your languages row and its menu.
+    // Only my languages: General's Your languages row and its menu.
     check_golden("auto-languages-menu", false, GOLDEN_SIZE);
     check_golden("modes-opencode-not-running", false, PANE_SIZE);
     check_golden("output-trust", false, PANE_SIZE);

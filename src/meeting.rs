@@ -177,7 +177,7 @@ pub enum RecordingUpdate {
     Transcribing,
 }
 
-/// Toggles meeting recording from `meetings.hotkey` (Labs › Meeting shortcut):
+/// Toggles meeting recording from `meetings.hotkey` (Meeting shortcut):
 /// starts a manual meeting when idle, or stops the active recording. Gated
 /// here as well as at shortcut registration and on the controller thread.
 pub fn toggle_from_shortcut() {
@@ -221,7 +221,7 @@ pub enum MeetingRequest {
         id: String,
     },
     /// Start a manual meeting when idle, or stop the active recording
-    /// (Labs › Meeting shortcut).
+    /// (Meeting shortcut).
     Toggle,
     /// Regenerate Apple Intelligence notes for a completed meeting.
     Summarize(String),
@@ -235,7 +235,7 @@ pub enum MeetingRequest {
         entries: Vec<TranscriptEntryKey>,
     },
     /// Leave Hex's microphone out of the recording under way, or put it back
-    /// (macOS; Labs › Mute the microphone while recording).
+    /// (macOS; Mute the microphone while recording).
     SetMicrophoneMuted(bool),
 }
 
@@ -284,7 +284,7 @@ pub struct MeetingManifest {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub chapters: Vec<Chapter>,
     /// The user's own labels, normalized by `tags::normalize`
-    /// (Labs › Meeting tags).
+    /// (Meeting tags).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tags: Vec<String>,
     /// The chapter boundaries were corrected over the whole transcript.
@@ -337,7 +337,7 @@ pub struct MeetingManifest {
     #[serde(default, skip_serializing_if = "Speakers::is_empty")]
     pub speakers: Speakers,
     /// Version of the local audio-only voice diarizer that clustered this
-    /// meeting's remote speakers (Labs › Speaker diarization); omitted when
+    /// meeting's remote speakers (a retired lab); omitted when
     /// audio diarization did not run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub diarizer_version: Option<u8>,
@@ -640,7 +640,6 @@ pub fn record(
         }
 
         let started = Instant::now();
-        speakers::kick_diarization_model_if_enabled();
         // Labs › Speaker names: reads who the call app shows speaking, for
         // as long as the recording runs.
         #[cfg(any(target_os = "macos", target_os = "windows"))]

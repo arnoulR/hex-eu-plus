@@ -79,7 +79,7 @@ pub(super) const SCENES: &[Scene] = &[
         };
         ui.picker.installed = Some(vec![TranscriptionModelId::Qwen3Asr06B]);
     }),
-    // Labs › Only my languages: Whisper on Auto picks between English and
+    // Only my languages: Whisper on Auto picks between English and
     // Spanish; the menu offers the rest of its languages.
     ("auto-languages", |ui| {
         auto_languages(ui, TranscriptionModelId::Qwen3Asr06B)
@@ -105,30 +105,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("history", |ui| {
         *ui = portal_fixture();
         ui.history = history::HistoryPane::fixture();
-        ui.pane = Pane::History;
-    }),
-    // Labs › Dictation stats: the Stats button with its dialog open, the
-    // year heatmap, and the hourly strip.
-    ("history-stats", |ui| {
-        *ui = portal_fixture();
-        ui.history = history::HistoryPane::fixture();
-        ui.history.stats = Some(history::HistoryPane::fixture_stats());
-        ui.history.usage = Some(history::HistoryPane::fixture_usage());
-        ui.open_modal(Modal::HistoryStats);
-        ui.settings.labs.history_stats = true;
-        crate::labs::apply(&ui.settings.labs);
-        ui.pane = Pane::History;
-    }),
-    // Labs › Stats on History: the dialog's six headline numbers as one
-    // compact strip above History's list.
-    ("history-stats-strip", |ui| {
-        *ui = portal_fixture();
-        ui.history = history::HistoryPane::fixture();
-        ui.history.stats = Some(history::HistoryPane::fixture_stats());
-        ui.history.usage = Some(history::HistoryPane::fixture_usage());
-        ui.settings.labs.history_stats = true;
-        ui.settings.labs.history_stats_strip = true;
-        crate::labs::apply(&ui.settings.labs);
         ui.pane = Pane::History;
     }),
     // Statistics, with five weeks of dictations and before any.
@@ -229,12 +205,6 @@ pub(super) const SCENES: &[Scene] = &[
     ("picker-downloading", |ui| {
         *ui = portal_fixture();
         picker::fixture(ui, Some(TranscriptionModelId::CohereTranscribe));
-    }),
-    // Labs › Parakeet Ultra: its card's details, credit, and published
-    // benchmarks (lists Ultra only where the saved settings turn it on).
-    ("picker-parakeet-ultra", |ui| {
-        *ui = portal_fixture();
-        picker::parakeet_ultra_fixture(ui);
     }),
     // Every model, with the full list's Add model file….
     ("picker-custom-models", |ui| {
@@ -863,7 +833,7 @@ pub(super) const SCENES: &[Scene] = &[
         ui.meetings.rename = TextEdit::new("Arcade launch plan");
         ui.pane = Pane::Meetings;
     }),
-    // Labs › Meeting tags: the list filtered to one tag, and the selected
+    // Meeting tags: the list filtered to one tag, and the selected
     // recording's tag editor suggesting a tag from another recording.
     ("meetings-tags", |ui| {
         *ui = mac_fixture();
@@ -1089,7 +1059,7 @@ pub(super) const SCENES: &[Scene] = &[
         *ui = portal_fixture();
         ui.settings.shortcut_mode = crate::dictation::ShortcutMode::Toggle;
     }),
-    // Labs › Cancel in any mode: Hold shows the cancel row too, on the key
+    // Cancel in any mode: Hold shows the cancel row too, on the key
     // the person saved (issue 3399).
     ("hold-cancel", |ui| {
         *ui = mac_fixture();

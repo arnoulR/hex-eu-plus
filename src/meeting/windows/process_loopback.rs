@@ -1,5 +1,5 @@
 //! WASAPI process loopback: one app's playback for a meeting's system track
-//! (Labs › Choose meeting audio).
+//! (Choose meeting audio).
 //!
 //! ActivateAudioInterfaceAsync on VIRTUAL_AUDIO_DEVICE_PROCESS_LOOPBACK opens
 //! a loopback of a process tree's audio, on whatever outputs it plays,

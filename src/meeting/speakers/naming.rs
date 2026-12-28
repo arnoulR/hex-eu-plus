@@ -227,13 +227,6 @@ pub(in crate::meeting) struct LiveCarryover {
     directory: Option<std::path::PathBuf>,
     calibrated: bool,
     voice_cache: SessionVoiceCache,
-    voice_history: Option<super::diarize::VoiceSpanHistory>,
-}
-
-pub(in crate::meeting) fn kick_diarization_model_if_enabled() {
-    if crate::labs::speaker_diarization() {
-        let _ = model::installed_or_kick_background();
-    }
 }
 
 #[cfg(test)]
@@ -355,33 +348,8 @@ fn named(
     )
 }
 
-#[cfg(test)]
 #[allow(clippy::too_many_arguments)]
 fn named_timed(
-    directory: &Path,
-    entries: Vec<TranscriptEntry>,
-    entry_words: &[Vec<WordTiming>],
-    known: &mut Speakers,
-    voice_cache: &mut SessionVoiceCache,
-    mode: CalibrationMode<'_>,
-    lab_on: bool,
-    model_override: Option<&Path>,
-) -> (Named, Option<Summary>) {
-    let (named, summary, _) = named_timed_with_holds(
-        directory,
-        entries,
-        entry_words,
-        known,
-        voice_cache,
-        mode,
-        lab_on,
-        model_override,
-    );
-    (named, summary)
-}
-
-#[allow(clippy::too_many_arguments)]
-fn named_timed_with_holds(
     directory: &Path,
     entries: Vec<TranscriptEntry>,
     entry_words: &[Vec<WordTiming>],
@@ -390,11 +358,7 @@ fn named_timed_with_holds(
     mut mode: CalibrationMode<'_>,
     lab_on: bool,
     model_override: Option<&Path>,
-) -> (
-    Named,
-    Option<Summary>,
-    Vec<super::diarize::seeds::SoloFloorHold>,
-) {
+) -> (Named, Option<Summary>) {
     let evidence = if lab_on {
         evidence::read(directory).unwrap_or_else(|error| {
             tracing::warn!(%error, "could not read what the speaker reader saw");
@@ -413,7 +377,6 @@ fn named_timed_with_holds(
                 entries,
             },
             None,
-            Vec::new(),
         );
     }
     let mut prepared = PreparedEvidence::from_slice(&evidence);
@@ -432,8 +395,7 @@ fn named_timed_with_holds(
         voice_cache,
         mode,
     );
-    let holds = super::diarize::solo_floor_holds(&mut prepared, summary.calibration);
-    (named.keeping_ids(known), Some(summary), holds)
+    (named.keeping_ids(known), Some(summary))
 }
 
 /// Names a meeting's final transcript and sets the manifest's speaker
@@ -451,7 +413,6 @@ pub(in crate::meeting) fn name_transcript_timed(
         entries,
         entry_words,
         crate::app_settings::meeting_speaker_names(),
-        crate::labs::speaker_diarization(),
         None,
         live,
     )
@@ -464,7 +425,7 @@ fn name_transcript_when(
     entries: Vec<TranscriptEntry>,
     lab_on: bool,
 ) -> Vec<TranscriptEntry> {
-    name_transcript_with(directory, manifest, entries, &[], lab_on, false, None, None)
+    name_transcript_with(directory, manifest, entries, &[], lab_on, None, None)
 }
 
 #[cfg(test)]
@@ -482,7 +443,6 @@ fn name_transcript_timed_with_model(
         entries,
         entry_words,
         true,
-        false,
         model_override,
         live,
     )
@@ -495,7 +455,6 @@ pub(super) fn name_transcript_with(
     entries: Vec<TranscriptEntry>,
     entry_words: &[Vec<WordTiming>],
     lab_on: bool,
-    diarize_on: bool,
     model_override: Option<&Path>,
     live: Option<LiveCarryover>,
 ) -> Vec<TranscriptEntry> {
@@ -509,7 +468,7 @@ pub(super) fn name_transcript_with(
     } else {
         CalibrationMode::Stateless
     };
-    let (named, summary, holds) = named_timed_with_holds(
+    let (named, summary) = named_timed(
         directory,
         entries,
         entry_words,
@@ -522,26 +481,8 @@ pub(super) fn name_transcript_with(
     if let Some(summary) = summary {
         summary.log(&manifest.id, "final");
     }
-    if !named.speakers.is_empty() || !diarize_on {
-        manifest.speakers = named.speakers;
-        return named.entries;
-    }
-    let (diarized, ran) = super::diarize::diarize_final(
-        directory,
-        &manifest.id,
-        named.entries,
-        entry_words,
-        &holds,
-        &mut known,
-        &mut voice_cache,
-        live.voice_history,
-        model_override,
-    );
-    if ran {
-        manifest.diarizer_version = Some(super::diarize::DIARIZER_VERSION);
-    }
-    manifest.speakers = diarized.speakers;
-    diarized.entries
+    manifest.speakers = named.speakers;
+    named.entries
 }
 
 /// The speaker table of a recording under way, on its way from the
@@ -578,7 +519,6 @@ pub struct LiveNames {
     prepared: PreparedEvidence,
     voice_cache: SessionVoiceCache,
     last_healthy_bank: Option<CarriedVoiceBank>,
-    live_diarizer: super::diarize::LiveDiarizer,
 }
 
 impl LiveNames {
@@ -594,7 +534,6 @@ impl LiveNames {
             directory: self.directory,
             calibrated: self.hysteresis.is_healthy(),
             voice_cache: self.voice_cache.into_final(self.last_healthy_bank),
-            voice_history: self.live_diarizer.into_history(),
         }
     }
 
@@ -614,7 +553,6 @@ impl LiveNames {
             entries,
             entry_words,
             crate::app_settings::meeting_speaker_names(),
-            crate::labs::speaker_diarization(),
             None,
         )
     }
@@ -626,7 +564,7 @@ impl LiveNames {
         entries: Vec<TranscriptEntry>,
         lab_on: bool,
     ) -> Vec<TranscriptEntry> {
-        self.name_timed_full(directory, entries, &[], lab_on, false, None)
+        self.name_timed_full(directory, entries, &[], lab_on, None)
     }
 
     #[cfg(test)]
@@ -637,27 +575,7 @@ impl LiveNames {
         entry_words: &[Vec<WordTiming>],
         model_override: Option<&Path>,
     ) -> Vec<TranscriptEntry> {
-        self.name_timed_full(directory, entries, entry_words, true, false, model_override)
-    }
-
-    #[cfg(test)]
-    pub(super) fn name_diarized_with_model(
-        &mut self,
-        directory: &Path,
-        entries: Vec<TranscriptEntry>,
-        entry_words: &[Vec<WordTiming>],
-        lab_on: bool,
-        diarize_on: bool,
-        model_override: Option<&Path>,
-    ) -> Vec<TranscriptEntry> {
-        self.name_timed_full(
-            directory,
-            entries,
-            entry_words,
-            lab_on,
-            diarize_on,
-            model_override,
-        )
+        self.name_timed_full(directory, entries, entry_words, true, model_override)
     }
 
     fn reset_state(&mut self) {
@@ -666,7 +584,6 @@ impl LiveNames {
         self.prepared.reset();
         self.voice_cache = SessionVoiceCache::default();
         self.last_healthy_bank = None;
-        self.live_diarizer.reset();
     }
 
     fn name_timed_full(
@@ -675,14 +592,13 @@ impl LiveNames {
         entries: Vec<TranscriptEntry>,
         entry_words: &[Vec<WordTiming>],
         lab_on: bool,
-        diarize_on: bool,
         model_override: Option<&Path>,
     ) -> Vec<TranscriptEntry> {
         if self.directory.as_deref() != Some(directory) {
             self.reset_state();
             self.directory = Some(directory.to_path_buf());
         }
-        let (named, summary) = if !lab_on && !diarize_on {
+        let (named, summary) = if !lab_on {
             self.reset_state();
             (
                 Named {
@@ -692,7 +608,7 @@ impl LiveNames {
                 None,
             )
         } else {
-            let has_evidence = if lab_on {
+            let has_evidence = {
                 let update = match self.evidence_reader.refresh(directory) {
                     Ok(update) => update,
                     Err(error) => {
@@ -714,8 +630,6 @@ impl LiveNames {
                     self.last_healthy_bank = None;
                 }
                 non_empty
-            } else {
-                false
             };
 
             if has_evidence {
@@ -740,38 +654,8 @@ impl LiveNames {
                 {
                     self.last_healthy_bank = Some(bank);
                 }
-                if !named.speakers.is_empty() || !diarize_on {
-                    self.live_diarizer.reset();
-                    (named.keeping_ids(&mut self.known), Some(summary))
-                } else {
-                    let holds =
-                        super::diarize::solo_floor_holds(&mut self.prepared, summary.calibration);
-                    let diarized = self.live_diarizer.diarize_live(
-                        directory,
-                        named.entries,
-                        entry_words,
-                        &holds,
-                        &mut self.known,
-                        &mut self.voice_cache,
-                        model_override,
-                    );
-                    (diarized, Some(summary))
-                }
-            } else if diarize_on {
-                self.hysteresis.reset();
-                self.last_healthy_bank = None;
-                let diarized = self.live_diarizer.diarize_live(
-                    directory,
-                    entries,
-                    entry_words,
-                    &[],
-                    &mut self.known,
-                    &mut self.voice_cache,
-                    model_override,
-                );
-                (diarized, None)
+                (named.keeping_ids(&mut self.known), Some(summary))
             } else {
-                self.live_diarizer.reset();
                 (
                     Named {
                         speakers: Speakers::default(),

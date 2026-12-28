@@ -1,4 +1,4 @@
-//! Labs › Meeting tags: the user's own labels on a recording, kept in its
+//! Meeting tags: the user's own labels on a recording, kept in its
 //! manifest and, while the lab is on, in the exported Markdown's YAML
 //! frontmatter as `tags:`.
 
@@ -58,7 +58,7 @@ pub fn same_tag(left: &str, right: &str) -> bool {
     left.to_lowercase() == right.to_lowercase()
 }
 
-/// Replaces a finished meeting's tags. While Labs › Meeting tags is on, the
+/// Replaces a finished meeting's tags. While Meeting tags is on, the
 /// exported Markdown's frontmatter follows; a missing export is left alone.
 pub fn set_tags(id: &str, tags: &[String]) -> Result<MeetingManifest> {
     set_tags_in(&super::root()?.join(id), tags, crate::labs::meeting_tags())
@@ -167,7 +167,7 @@ pub(super) fn apply_frontmatter(markdown: &str, tags: &[String]) -> String {
     format!("{}{kept}{}{rest}", lines[0], lines[close])
 }
 
-/// A new export's frontmatter while Labs › Meeting tags is on.
+/// A new export's frontmatter while Meeting tags is on.
 pub(super) fn with_frontmatter(markdown: String, manifest: &MeetingManifest) -> String {
     if manifest.tags.is_empty() || !crate::labs::meeting_tags() {
         return markdown;

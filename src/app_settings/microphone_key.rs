@@ -7,12 +7,10 @@
 //! matched before Hex's annotated-session key tap and the app. That tap asks
 //! this type what each press is, and remembers the one press it took so the
 //! release is taken too while the tap is still there, even when the binding or
-//! the recording changed in between. Turning the lab off removes the tap and
-//! forgets what it took.
+//! the recording changed in between.
 //!
 //! The decision lives here, away from the tap, so it can be tested on every
-//! OS: a press is Hex's only with Labs › Microphone key alone on, while nothing
-//! pauses Hex, and only when a shortcut is being recorded or one of Hex's
+//! OS: a press is Hex's only while nothing pauses Hex, and only when a shortcut is being recorded or one of Hex's
 //! shortcuts matches it. Everything else stays macOS's.
 #![cfg_attr(not(target_os = "macos"), allow(dead_code))]
 
@@ -58,7 +56,6 @@ impl MicrophoneKey {
         &mut self,
         code: u16,
         down: bool,
-        lab: bool,
         paused: bool,
         capturing: bool,
         bound: bool,
@@ -70,7 +67,7 @@ impl MicrophoneKey {
                 None => MicrophoneKeyTap::Pass,
             };
         }
-        if code != MICROPHONE_KEY_CODE || !lab || paused {
+        if code != MICROPHONE_KEY_CODE || paused {
             self.taken = None;
             return MicrophoneKeyTap::Pass;
         }
@@ -89,12 +86,6 @@ impl MicrophoneKey {
         }
     }
 
-    /// Whether a press this tap took belongs to the listener: its release would
-    /// be lost if the tap went away, which ends the capture it started.
-    pub(crate) fn holds_listener_press(&self) -> bool {
-        matches!(self.taken, Some(Owner::Listener))
-    }
-
     /// Forget the press this tap took: its events end here, so its release is
     /// the app's again (or was never delivered).
     pub(crate) fn clear(&mut self) {
@@ -106,44 +97,39 @@ impl MicrophoneKey {
 mod tests {
     use super::*;
 
-    /// The mic key is Hex's only with its lab on and a reason to take it.
+    /// The mic key is Hex's only with a reason to take it.
     #[test]
-    fn the_microphone_key_is_hexs_only_while_its_lab_wants_it() {
+    fn the_microphone_key_is_hexs_only_while_a_shortcut_wants_it() {
         let mut key = MicrophoneKey::default();
         let mic = MICROPHONE_KEY_CODE;
-        // The lab off leaves the key to macOS, whatever is still saved.
-        assert_eq!(
-            key.take(mic, true, false, false, false, true),
-            MicrophoneKeyTap::Pass
-        );
         // On, with nothing bound and no recording, macOS keeps it.
         assert_eq!(
-            key.take(mic, true, true, false, false, false),
+            key.take(mic, true, false, false, false),
             MicrophoneKeyTap::Pass
         );
         // Pause from menu bar leaves it alone like every other shortcut.
         assert_eq!(
-            key.take(mic, true, true, true, true, true),
+            key.take(mic, true, true, true, true),
             MicrophoneKeyTap::Pass
         );
         // Only the microphone key code is ever taken.
         assert_eq!(
-            key.take(49, true, true, false, true, true),
+            key.take(49, true, false, true, true),
             MicrophoneKeyTap::Pass
         );
         // A bound shortcut takes the press for the listener...
         assert_eq!(
-            key.take(mic, true, true, false, false, true),
+            key.take(mic, true, false, false, true),
             MicrophoneKeyTap::Listener { down: true }
         );
         // ...and its release too, even though nothing is bound by then.
         assert_eq!(
-            key.take(mic, false, true, false, false, false),
+            key.take(mic, false, false, false, false),
             MicrophoneKeyTap::Listener { down: false }
         );
         // A second release was never taken.
         assert_eq!(
-            key.take(mic, false, true, false, false, true),
+            key.take(mic, false, false, false, true),
             MicrophoneKeyTap::Pass
         );
     }
@@ -155,37 +141,37 @@ mod tests {
         let mut key = MicrophoneKey::default();
         let mic = MICROPHONE_KEY_CODE;
         assert_eq!(
-            key.take(mic, true, true, false, true, true),
+            key.take(mic, true, false, true, true),
             MicrophoneKeyTap::Recorder { down: true }
         );
         assert_eq!(
-            key.take(mic, true, true, false, true, true),
+            key.take(mic, true, false, true, true),
             MicrophoneKeyTap::Recorder { down: true },
             "a repeat is the recording's too"
         );
         assert_eq!(
-            key.take(mic, false, true, true, false, false),
+            key.take(mic, false, true, false, false),
             MicrophoneKeyTap::Recorder { down: false }
         );
         assert_eq!(
-            key.take(mic, false, false, false, false, false),
+            key.take(mic, false, false, false, false),
             MicrophoneKeyTap::Pass,
             "and the next press is macOS's again"
         );
     }
 
     /// A press Hex took keeps its release while the tap that took it is still
-    /// there, even if the lab turns off between the two.
+    /// there, even if the binding changes between the two.
     #[test]
     fn a_taken_press_is_released_by_the_tap_that_took_it() {
         let mut key = MicrophoneKey::default();
         let mic = MICROPHONE_KEY_CODE;
         assert_eq!(
-            key.take(mic, true, true, false, false, true),
+            key.take(mic, true, false, false, true),
             MicrophoneKeyTap::Listener { down: true }
         );
         assert_eq!(
-            key.take(mic, false, false, false, false, false),
+            key.take(mic, false, false, false, false),
             MicrophoneKeyTap::Listener { down: false }
         );
     }
@@ -197,18 +183,17 @@ mod tests {
         let mut key = MicrophoneKey::default();
         let mic = MICROPHONE_KEY_CODE;
         assert_eq!(
-            key.take(mic, true, true, false, false, true),
+            key.take(mic, true, false, false, true),
             MicrophoneKeyTap::Listener { down: true }
         );
         assert_eq!(
-            key.take(mic, true, false, false, false, false),
+            key.take(mic, true, false, false, false),
             MicrophoneKeyTap::Pass
         );
         assert_eq!(
-            key.take(mic, false, false, false, false, false),
+            key.take(mic, false, false, false, false),
             MicrophoneKeyTap::Pass
         );
-        assert!(!key.holds_listener_press());
     }
 
     /// A tap that goes away forgets its press, so the app keeps the release.
@@ -217,14 +202,12 @@ mod tests {
         let mut key = MicrophoneKey::default();
         let mic = MICROPHONE_KEY_CODE;
         assert_eq!(
-            key.take(mic, true, true, false, false, true),
+            key.take(mic, true, false, false, true),
             MicrophoneKeyTap::Listener { down: true }
         );
-        assert!(key.holds_listener_press());
         key.clear();
-        assert!(!key.holds_listener_press());
         assert_eq!(
-            key.take(mic, false, true, false, false, true),
+            key.take(mic, false, false, false, true),
             MicrophoneKeyTap::Pass
         );
     }

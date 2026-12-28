@@ -288,20 +288,7 @@ impl History {
             .map(|entry| entry.final_text.clone())
     }
 
-    /// Labs › Dictation stats' daily rollup, read from disk (the caller
-    /// gates it on the lab).
-    pub fn usage(&self) -> usage::Usage {
-        let path = {
-            let store = self.synced_read();
-            if store.deferred.usage_clear_pending() {
-                return usage::Usage::default();
-            }
-            store.usage_path().to_path_buf()
-        };
-        usage::Usage::load(&path, stats::local_day(now_ms()))
-    }
-
-    /// Whether a Labs › Dictation stats rollup file exists, even with no
+    /// Whether an old Dictation stats rollup file exists, even with no
     /// retained entries.
     pub fn has_usage(&self) -> bool {
         let path = {

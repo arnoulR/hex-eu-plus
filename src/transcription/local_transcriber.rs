@@ -792,7 +792,7 @@ impl LocalTranscriber {
     }
 
     /// [`Self::transcribe_segments`] in `language` for this run only, on the
-    /// weights already loaded (Labs › Transcribe meetings again).
+    /// weights already loaded (Transcribe meetings again).
     pub(crate) fn transcribe_segments_in(
         &mut self,
         samples: Vec<f32>,

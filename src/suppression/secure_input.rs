@@ -104,7 +104,7 @@ enum Target {
     PasteLast,
     /// Labs › Model switch shortcut.
     ModelSwitch,
-    /// Labs › Meeting shortcut.
+    /// Meeting shortcut.
     Meeting,
     /// Labs › Translate's hold shortcut.
     Translate,

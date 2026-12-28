@@ -557,7 +557,6 @@ pub fn run(shutdown: &'static AtomicBool, listener: ListenerConfig, hidden: bool
     };
     let hud = crate::rune_hud::install(&mut app);
     crate::rune_ui::live_text::install(&mut app, crate::rune_hud::live_text_place);
-    crate::voice_remote::hud::install(&mut app, crate::rune_hud::live_text_place);
     if crate::labs::Feature::Translate.shipped() {
         crate::rune_ui::translate::install(&mut app);
     }
@@ -1098,7 +1097,7 @@ impl Pump {
                     .runtime
                     .recognition(RecognitionControl::PasteLast { reply: None });
             }
-            // Labs › Copy dictation audio: the newest kept recording as a
+            // Copy dictation audio: the newest kept recording as a
             // file on the clipboard, never pasted.
             StatusItemAction::CopyLastDictationAudio => {
                 if !crate::labs::copy_dictation_audio() {
@@ -1110,7 +1109,7 @@ impl Pump {
                     tracing::warn!(%error, "could not copy the last dictation's audio");
                 }
             }
-            // Labs › Copy recent dictations: copied, never pasted.
+            // Copy recent dictations: copied, never pasted.
             StatusItemAction::CopyRecentDictation(id) => {
                 if !crate::labs::recent_dictations() {
                     return;
@@ -1167,7 +1166,7 @@ impl Pump {
                     tracing::warn!(%error, "could not stop meeting from status item");
                 }
             }
-            // Labs › Mute the microphone while recording: the recording's own
+            // Mute the microphone while recording: the recording's own
             // microphone leaves or returns; the call's audio records on.
             StatusItemAction::ToggleMeetingMicrophoneMute => {
                 if !crate::labs::meeting_microphone_mute() {

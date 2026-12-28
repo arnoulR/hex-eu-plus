@@ -132,7 +132,7 @@ impl Policy {
     }
 
     /// The lock on a Labs feature: its feature-specific lock (Meetings for
-    /// every Meetings-group lab, or OpenCode processing for a voice prompt) when active, otherwise Labs.
+    /// every Meetings-group lab) when active, otherwise Labs.
     pub fn labs_lock(self, feature: crate::labs::Feature) -> Option<Lock> {
         if let Some(lock) = feature.lock()
             && self.locks(lock)
@@ -271,28 +271,6 @@ mod tests {
         );
     }
 
-    #[test]
-    fn a_voice_prompt_is_locked_by_opencode_processing() {
-        let feature = crate::labs::Feature::VoicePrompt;
-        assert_eq!(Policy::default().labs_lock(feature), None);
-        let opencode = Policy::default().with(Lock::OpenCodeProcessing);
-        assert_eq!(
-            opencode.labs_lock(feature),
-            Some(Lock::OpenCodeProcessing),
-            "the card shows it managed"
-        );
-        assert_eq!(
-            opencode.setting_lock("labs.voice_prompt"),
-            Some(Lock::OpenCodeProcessing)
-        );
-        assert_eq!(
-            opencode.setting_lock("labs.voice_prompt_phrase"),
-            Some(Lock::OpenCodeProcessing)
-        );
-        let labs = Policy::default().with(Lock::Labs);
-        assert_eq!(labs.labs_lock(feature), Some(Lock::Labs));
-    }
-
     /// No Meetings-group lab may escape DisableMeetings: every one reports
     /// `Lock::Meetings` from `labs_lock` and `setting_lock` (including companion
     /// keys), is forced off by `enforce`, and is preserved by `keep_saved`.
@@ -356,32 +334,11 @@ mod tests {
     }
 
     #[test]
-    fn the_opencode_lock_turns_only_the_voice_prompt_off_and_keeps_it_saved() {
-        let mut saved = AppSettings::default();
-        saved.labs.voice_prompt = true;
-        saved.labs.filler_words = true;
-        let policy = Policy::default().with(Lock::OpenCodeProcessing);
-        let mut loaded = saved.clone();
-        policy.enforce(&mut loaded);
-        assert!(!loaded.labs.voice_prompt, "the locked lab reads off");
-        assert!(loaded.labs.filler_words, "another lab is untouched");
-
-        let mut written = loaded.clone();
-        policy.keep_saved(&mut written, &saved);
-        assert!(
-            written.labs.voice_prompt,
-            "the saved switch is written back"
-        );
-        assert!(written.labs.filler_words);
-    }
-
-    #[test]
     fn locked_switches_read_off_and_save_as_they_were() {
         let mut saved = AppSettings::default();
         saved.meetings.enabled = true;
         saved.meetings.summaries = MeetingSummaries::OpenCode;
         saved.labs.filler_words = true;
-        saved.labs.voice_prompt = true;
         saved.pause_browser_media = true;
         let policy = Policy::default()
             .with(Lock::Meetings)
@@ -392,7 +349,6 @@ mod tests {
         assert!(!loaded.meetings.enabled);
         assert_eq!(loaded.meetings.summaries, MeetingSummaries::Off);
         assert!(!loaded.labs.filler_words);
-        assert!(!loaded.labs.voice_prompt);
         assert!(!loaded.pause_browser_media);
         for feature in crate::labs::Feature::ALL {
             assert!(!feature.on(&loaded), "{} reads on", feature.name());
@@ -405,7 +361,6 @@ mod tests {
         assert!(written.meetings.enabled);
         assert_eq!(written.meetings.summaries, MeetingSummaries::OpenCode);
         assert!(written.labs.filler_words);
-        assert!(written.labs.voice_prompt);
         assert!(written.pause_browser_media);
         assert_eq!(written.sound_effects, loaded.sound_effects);
     }

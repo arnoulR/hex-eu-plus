@@ -1,4 +1,4 @@
-//! Labs › Keep cancelled words: a deliberately cancelled dictation's words
+//! Keep cancelled words: a deliberately cancelled dictation's words
 //! still reach History, labeled Cancelled. That is their only destination: no
 //! paste worker, context, script, recorder or route is available here.
 use crate::history::History;

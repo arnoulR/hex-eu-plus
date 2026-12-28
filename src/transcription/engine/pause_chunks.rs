@@ -26,6 +26,7 @@ use transcribe_cpp::CancelToken;
 use crate::transcription::models::TranscriptionSelection;
 use crate::transcription::pause_segmenter::{FRAME_SAMPLES, PauseSegmenter, SpeechFrames};
 
+use super::preview::Previews;
 use super::{Command, HeldModel, Job, Offline, Source, Transcribed, Worker, held};
 use crate::transcription::Heard;
 
@@ -65,6 +66,8 @@ pub struct PauseChunks {
     sealed_end: usize,
     submitted: usize,
     finished: bool,
+    /// Live words of the audio not sealed yet, when something shows them.
+    previews: Option<Previews>,
 }
 
 impl PauseChunks {
@@ -89,6 +92,25 @@ impl PauseChunks {
             sealed_end: 0,
             submitted: 0,
             finished: false,
+            previews: None,
+        }
+    }
+
+    /// Also decodes the unsealed audio while it records, for display only.
+    pub(crate) fn with_previews(mut self) -> Self {
+        self.previews = Some(Previews::new());
+        self
+    }
+
+    /// The text so far for display, when it changed since the last call.
+    pub(crate) fn take_preview(&mut self) -> Option<super::Partial> {
+        self.previews.as_mut()?.take()
+    }
+
+    /// The capture was released: nothing may hold the engine up from here.
+    pub(crate) fn end_previews(&mut self) {
+        if let Some(previews) = &self.previews {
+            previews.end();
         }
     }
 
@@ -133,6 +155,15 @@ impl PauseChunks {
             } else {
                 self.in_flight.fetch_sub(1, Ordering::AcqRel);
             }
+        }
+        if let Some(previews) = &mut self.previews {
+            previews.observe(
+                self.id,
+                &self.selection,
+                recorded,
+                self.sealed_end,
+                &self.commands,
+            );
         }
     }
 
@@ -265,6 +296,15 @@ impl ChunkCache {
     pub(super) fn matches(&self, session: u64) -> bool {
         self.session == session
     }
+
+    /// The text of `session`'s chunks decoded so far.
+    pub(super) fn texts_of(&self, session: u64) -> Vec<String> {
+        if self.matches(session) {
+            self.texts.clone()
+        } else {
+            Vec::new()
+        }
+    }
 }
 
 struct InFlightGuard(Arc<AtomicUsize>);
@@ -394,7 +434,7 @@ pub(super) fn take_usable(
 /// quiet by both measures is skipped. A key click in a quiet room lasts a
 /// frame or two, and decoding it alone lets Whisper invent text (#4097).
 /// `unheard` is [`detector_heard_nothing`] for the same samples.
-fn worth_decoding(unheard: bool, samples: &[f32]) -> bool {
+pub(super) fn worth_decoding(unheard: bool, samples: &[f32]) -> bool {
     !unheard || speech_level(samples)
 }
 
@@ -518,6 +558,26 @@ pub(super) fn transcribe_dictation_chunk(
         .map_err(|error| format!("{error:#}"))
 }
 
+fn decode_piece(
+    running: &super::Running,
+    slot: &mut super::ModelSlot,
+    held_state: &super::Held,
+    selection: &TranscriptionSelection,
+    samples: Vec<f32>,
+    cancel: &CancelToken,
+) -> Result<Heard, String> {
+    running.enter(cancel);
+    let Some(model) = super::reload_if_parked(slot, held_state) else {
+        return Err("the speech model could not be reloaded".into());
+    };
+    let Some(held_model) = held(model, selection) else {
+        return Err("the speech model changed during capture".into());
+    };
+    crate::transcription::gguf_session::with_job_cancel(cancel, || {
+        transcribe_dictation_chunk(held_model, samples)
+    })
+}
+
 impl Worker {
     pub(super) fn pre_encode_chunk(&mut self, mut chunk: PreEncodeChunk) {
         let running = &self.running;
@@ -531,19 +591,27 @@ impl Worker {
                 &mut self.chunk_cache,
                 chunk,
                 |selection, samples, cancel| {
-                    running.enter(cancel);
-                    let Some(model) = super::reload_if_parked(slot, held_state) else {
-                        return Err("the speech model could not be reloaded".into());
-                    };
-                    let Some(held_model) = held(model, selection) else {
-                        return Err("the speech model changed during capture".into());
-                    };
-                    crate::transcription::gguf_session::with_job_cancel(cancel, || {
-                        transcribe_dictation_chunk(held_model, samples)
-                    })
+                    decode_piece(running, slot, held_state, selection, samples, cancel)
                 },
             );
         });
+    }
+
+    /// Runs a piece of the capture through the offline decoder.
+    pub(super) fn decode_piece(
+        &mut self,
+        selection: &TranscriptionSelection,
+        samples: Vec<f32>,
+        cancel: &CancelToken,
+    ) -> Result<Heard, String> {
+        decode_piece(
+            &self.running,
+            &mut self.slot,
+            &self.held,
+            selection,
+            samples,
+            cancel,
+        )
     }
 
     pub(super) fn run_chunked_finish(
@@ -635,7 +703,6 @@ impl Worker {
                 model: Some(finish.model),
                 text,
                 language: language(None),
-                ocr_prompt: None,
                 source: Source::Chunked,
                 finish_ms,
             }));
@@ -672,7 +739,6 @@ impl Worker {
                 model: super::model_id(model),
                 text,
                 language,
-                ocr_prompt: tail.ocr_prompt,
                 source: Source::Chunked,
                 finish_ms,
             }

@@ -23,7 +23,7 @@ code, and can be captured like any other (`docs/windows.md`).
 
 The read-only `hex history` and `hex meetings list|show|chapters|search` commands, and
 `hex mcp`, read files rather than the running Hex; see `docs/transcript-cli.md`.
-`hex meetings tags add|remove` (Labs › Meeting tags) also work on the files
+`hex meetings tags add|remove` (Meeting tags) also work on the files
 directly, without the running Hex.
 
 ## Commands
@@ -49,7 +49,7 @@ hex
 │   ├── copy-last                  copy the last meeting transcript to the clipboard
 │   ├── delete <id>                move a finished meeting's Markdown and recording to the Trash
 │   ├── import <file> [--title T] [--started-at TIME]  Labs (macOS): import an audio file as a meeting (below)
-│   ├── tags list|add|remove        Labs › Meeting tags: edits the meeting on disk (docs/transcript-cli.md)
+│   ├── tags list|add|remove        Meeting tags: edits the meeting on disk (docs/transcript-cli.md)
 │   └── list | show | search       read-only (docs/transcript-cli.md)
 ├── settings
 │   ├── list                       every setting: key, value, kind, choices, writable, about
@@ -287,7 +287,7 @@ without them.
 downloads or repairs one (`model install` does). It keeps that model's own
 remembered language, as the menu bar does; `--language`
 overrides only the language, and must be one the model supports.
-With Labs › Only my languages on, `--language` also takes a comma list such
+With Only my languages on, `--language` also takes a comma list such
 as `en,es`: the model is set to Auto and `labs.auto_languages` to that list, so
 a dictation is transcribed only in those languages. Every listed language must
 be one the model supports, and the model's Auto must be one the lab can limit
@@ -381,7 +381,7 @@ the final transcript of a run Hex quit during, is refused with its own code
 works whether or not Meetings is on, so a caller should ask the person first
 and offer the same two-step confirmation the pane does.
 
-`meetings retranscribe <id> [--language L]` (Labs › Transcribe meetings again,
+`meetings retranscribe <id> [--language L]` (Transcribe meetings again,
 `labs.meeting_retranscribe`) transcribes a finished or failed meeting again
 from its saved WAV tracks, in language code `L` (such as `de` or `auto`, one
 the dictation model offers) or dictation's language, on the model dictation
@@ -821,9 +821,8 @@ support this lab.
   acts only while `labs.more_dictation_shortcuts` is on (`hex labs on
   more-dictation-shortcuts`) and shares no key with another active shortcut.
   `mode` is `hold_or_double_tap` (the default), `hold`, `tap`, or `double_tap`;
-  `double_tap` needs a binding with a key and otherwise reads as
-  `hold_or_double_tap`, except that Labs › Double-tap Option, Command, or Globe also
-  allows a binding without one. Turning the Lab off keeps the rows saved.
+  `double_tap` also works on a binding without a key. Turning the setting off
+  keeps the rows saved.
 - `json` settings (modes, extra dictation shortcuts, meeting providers,
   excluded calendars) take the JSON value the file stores.
 - `ui_language` takes `en`, `pl`, `zh` (Simplified Chinese), `zh-Hant`

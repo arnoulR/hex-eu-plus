@@ -19,8 +19,8 @@
 //!
 //! Speakers come from two places: what a call app showed while the meeting
 //! recorded (`meetings.speaker_names` on macOS and Windows), and pure-audio
-//! voice clustering on `<meeting>/system.wav` (`Labs › Speaker diarization`
-//! on macOS, Windows, and Linux) when no call-app adapter already named them.
+//! voice clustering on `<meeting>/system.wav` (a retired lab)
+//! when no call-app adapter already named them.
 
 use std::fmt;
 use std::num::NonZeroU32;
@@ -40,7 +40,6 @@ use super::{MeetingManifest, MeetingSource, TranscriptEntry};
 mod adapter;
 mod calibrate;
 mod campplus;
-pub(super) mod diarize;
 mod evidence;
 mod fbank;
 mod floor;
@@ -61,9 +60,7 @@ mod slack;
 mod voiceprints;
 mod watch;
 
-pub(super) use naming::{
-    LiveCarryover, LiveNames, LiveTable, kick_diarization_model_if_enabled, name_transcript_timed,
-};
+pub(super) use naming::{LiveCarryover, LiveNames, LiveTable, name_transcript_timed};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(super) use watch::SpeakerReader;
 pub(super) use watch::floor_transitions;
@@ -366,24 +363,6 @@ impl Speakers {
             from: NameSource::Voice,
         });
         id
-    }
-
-    /// Adds an anonymous voice cluster under an explicit `id` (used by
-    /// temporal-overlap aliasing across live diarization passes).
-    pub(super) fn add_voice_with_id(&mut self, id: SpeakerId, voice: VoiceCluster) -> SpeakerId {
-        let chosen = if self.find(&id).is_none() {
-            id
-        } else {
-            self.next_free_id()
-        };
-        self.0.push(Speaker {
-            key: None,
-            voice: Some(voice),
-            id: chosen.clone(),
-            name: None,
-            from: NameSource::Voice,
-        });
-        chosen
     }
 
     /// The verified display name `id` goes by in this meeting, if named.

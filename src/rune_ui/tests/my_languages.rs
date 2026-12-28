@@ -1,4 +1,4 @@
-//! Labs › Only my languages' row under General › Language.
+//! Only my languages' row under General › Language.
 
 use super::*;
 use crate::transcription::models::TranscriptionModelId;
@@ -10,18 +10,17 @@ fn shows(text: &str, rt: &Runtime<Ui>) -> bool {
 }
 
 #[test]
-fn your_languages_shows_only_on_a_limitable_auto_with_the_lab_on() {
+fn your_languages_shows_only_on_a_limitable_auto() {
     let rt = runtime("auto-languages", true, GOLDEN_SIZE);
     assert!(rt.find("auto-languages").is_some());
     assert!(shows("English, Spanish", &rt));
     assert!(shows("Auto only picks from these", &rt));
 
-    // A language other than Auto, a model with no Auto to limit, and the
-    // lab off each hide it.
-    let changes: [fn(&mut Ui); 3] = [
+    // A language other than Auto and a model with no Auto to limit each
+    // hide it.
+    let changes: [fn(&mut Ui); 2] = [
         |ui| ui.settings.transcription.language = "en".into(),
         |ui| ui.settings.transcription.model = TranscriptionModelId::ParakeetV2,
-        |ui| ui.settings.labs.only_my_languages = false,
     ];
     for change in changes {
         let mut rt = runtime("auto-languages", true, GOLDEN_SIZE);

@@ -1,17 +1,24 @@
-//! Labs › More dictation shortcuts (macOS): General's numbered rows for up
-//! to four extra dictation shortcuts, each with its recorder, its own
-//! shortcut mode, and a Remove button, then the row that adds another.
+//! General's shortcuts beside the dictation shortcut that dictate like it:
+//! the second one, then, on macOS, up to four numbered rows, each with its
+//! recorder, its own shortcut mode, the mode its dictations use, and a
+//! Remove button. Add shortcut turns on what a new one needs.
 
 use rune::El;
 
 use super::super::icons::KEYBOARD;
 use super::super::lists::small_button;
+use super::super::platform::Os;
+#[cfg(target_os = "macos")]
 use super::super::shortcut_mode::Trigger;
 use super::*;
-use crate::app_settings::{HotkeyBinding, MAX_EXTRA_DICTATION_SHORTCUTS};
+#[cfg(target_os = "macos")]
+use crate::app_settings::HotkeyBinding;
+use crate::app_settings::MAX_EXTRA_DICTATION_SHORTCUTS;
+use crate::labs::Feature;
 
 /// The select menus for the rows' shortcut-mode choices, in row order (four
 /// rows at most).
+#[cfg(target_os = "macos")]
 const MODE_MENUS: [&str; MAX_EXTRA_DICTATION_SHORTCUTS] = [
     "extra-dictation-mode-1",
     "extra-dictation-mode-2",
@@ -19,8 +26,8 @@ const MODE_MENUS: [&str; MAX_EXTRA_DICTATION_SHORTCUTS] = [
     "extra-dictation-mode-4",
 ];
 
-/// The select menus for the rows' dictation modes (Labs › Each shortcut picks
-/// a mode), in row order.
+/// The select menus for the rows' dictation modes , in row order.
+#[cfg(target_os = "macos")]
 const DICTATION_MODE_MENUS: [&str; MAX_EXTRA_DICTATION_SHORTCUTS] = [
     "extra-dictation-dictation-mode-1",
     "extra-dictation-dictation-mode-2",
@@ -28,20 +35,81 @@ const DICTATION_MODE_MENUS: [&str; MAX_EXTRA_DICTATION_SHORTCUTS] = [
     "extra-dictation-dictation-mode-4",
 ];
 
-/// The extra shortcuts' rows: one per saved row, then Add while there is
-/// room for another.
+/// The second shortcut while it's bound or being recorded, the numbered
+/// rows, then Add shortcut while there is room for another.
 pub(super) fn rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
     let mut built = Vec::new();
-    for index in 0..ui.settings.extra_dictation_hotkeys.len() {
-        built.push(extra_row(ui, p, index, layer));
+    if second_shown(ui) {
+        built.extend(shortcut_rows(
+            ui,
+            p,
+            "second-dictation-shortcut",
+            &KEYBOARD,
+            tr("Second dictation shortcut"),
+            ShortcutTarget::SecondDictation,
+            None,
+        ));
     }
-    if ui.settings.extra_dictation_hotkeys.len() < MAX_EXTRA_DICTATION_SHORTCUTS {
+    #[cfg(target_os = "macos")]
+    if Feature::MoreDictationShortcuts.on(&ui.settings) {
+        for index in 0..ui.settings.extra_dictation_hotkeys.len() {
+            built.push(extra_row(ui, p, index, layer));
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = &layer;
+    if can_add(ui) {
         built.push(add_row(p));
     }
     built
 }
 
+/// An unbound second shortcut has no row: Add shortcut makes one.
+pub(in crate::rune_ui) fn second_shown(ui: &Ui) -> bool {
+    let target = ShortcutTarget::SecondDictation;
+    let recording =
+        matches!(ui.capture, Capture::Listening { target: active, .. } if active == target);
+    Feature::SecondDictationShortcut.on(&ui.settings)
+        && (recording || s::binding(&ui.settings, target).is_some())
+}
+
+/// Whether Add shortcut adds a numbered row, which only the Mac's listener
+/// has, rather than the second shortcut.
+fn numbered(ui: &Ui) -> bool {
+    cfg!(target_os = "macos") && ui.platform.caps.os == Os::Macos
+}
+
+/// Whether there is room for another shortcut, and no lock against one.
+pub(in crate::rune_ui) fn can_add(ui: &Ui) -> bool {
+    if numbered(ui) {
+        Feature::MoreDictationShortcuts.managed().is_none()
+            && (!Feature::MoreDictationShortcuts.on(&ui.settings)
+                || ui.settings.extra_dictation_hotkeys.len() < MAX_EXTRA_DICTATION_SHORTCUTS)
+    } else {
+        Feature::SecondDictationShortcut.managed().is_none() && !second_shown(ui)
+    }
+}
+
+/// Adds a numbered row, or records the second shortcut where there are none.
+/// Rows saved while the feature was off come back as they were.
+fn add(ui: &mut Ui) {
+    if numbered(ui) {
+        ui.update(|settings| {
+            let was_on = Feature::MoreDictationShortcuts.on(settings);
+            Feature::MoreDictationShortcuts.set(settings, true);
+            if was_on || settings.extra_dictation_hotkeys.is_empty() {
+                let _ = settings.add_extra_dictation_hotkey();
+            }
+        });
+    } else if Feature::SecondDictationShortcut.on(&ui.settings)
+        || ui.update(|settings| Feature::SecondDictationShortcut.set(settings, true))
+    {
+        s::begin_capture(ui, ShortcutTarget::SecondDictation);
+    }
+}
+
 /// Row `index`'s recorder, its shortcut mode, and the button that removes it.
+#[cfg(target_os = "macos")]
 fn extra_row(ui: &Ui, p: Paint, index: usize, layer: &mut Vec<El>) -> CardRow {
     let target = ShortcutTarget::ExtraDictation(index);
     let binding = ui.settings.extra_dictation_hotkeys[index].binding.as_ref();
@@ -52,7 +120,7 @@ fn extra_row(ui: &Ui, p: Paint, index: usize, layer: &mut Vec<El>) -> CardRow {
         .child(keys_button(ui, p, target))
         .children(mode_select(ui, p, index, binding, layer))
         .children(dictation_mode_select(ui, p, index, layer))
-        .child(icon_button(
+        .child(super::controls::icon_button(
             p,
             &format!("remove-extra-dictation-{index}"),
             &rune_theme_opencode::icons::TRASH,
@@ -77,8 +145,8 @@ fn extra_row(ui: &Ui, p: Paint, index: usize, layer: &mut Vec<El>) -> CardRow {
 }
 
 /// Row `index`'s shortcut mode: the choices its binding can trigger, in the
-/// dictation shortcut's order. Double-tap needs a key, or Labs › Double-tap
-/// on a lone modifier, as it does there.
+/// dictation shortcut's order.
+#[cfg(target_os = "macos")]
 fn mode_select(
     ui: &Ui,
     p: Paint,
@@ -123,11 +191,13 @@ fn mode_select(
     ))
 }
 
-/// Labs › Each shortcut picks a mode: row `index`'s dictation mode, in place
-/// of the mode matching the app in front. The first choice keeps today's
-/// behaviour; the saved rows stay while the lab is off.
+/// Row `index`'s dictation mode, in place of the mode matching the app in
+/// front, once there is a saved mode to pick. The first choice keeps the
+/// app's mode.
+#[cfg(target_os = "macos")]
 fn dictation_mode_select(ui: &Ui, p: Paint, index: usize, layer: &mut Vec<El>) -> Option<El> {
-    if !crate::labs::shortcut_picks_mode() {
+    let picks = Feature::ShortcutPicksMode;
+    if picks.managed().is_some() || ui.settings.dictation_processing.modes.is_empty() {
         return None;
     }
     let menu = *DICTATION_MODE_MENUS.get(index)?;
@@ -143,7 +213,8 @@ fn dictation_mode_select(ui: &Ui, p: Paint, index: usize, layer: &mut Vec<El>) -
         .extra_dictation_hotkeys
         .get(index)?
         .dictation_mode
-        .clone();
+        .clone()
+        .filter(|_| picks.on(&ui.settings));
     let selected = saved
         .and_then(|name| modes.iter().position(|mode| *mode == name).map(|at| at + 1))
         .unwrap_or(0);
@@ -167,6 +238,14 @@ fn dictation_mode_select(ui: &Ui, p: Paint, index: usize, layer: &mut Vec<El>) -
                         .get(picked)
                         .map(|mode| mode.name.clone())
                 });
+                // Modes saved while the feature was off never showed here, so
+                // the first pick doesn't bring the other rows' back.
+                if name.is_some() && !picks.on(settings) {
+                    for row in &mut settings.extra_dictation_hotkeys {
+                        row.dictation_mode = None;
+                    }
+                    picks.set(settings, true);
+                }
                 if let Some(row) = settings.extra_dictation_hotkeys.get_mut(index) {
                     row.dictation_mode = name;
                 }
@@ -180,20 +259,13 @@ fn dictation_mode_select(ui: &Ui, p: Paint, index: usize, layer: &mut Vec<El>) -
 fn add_row(p: Paint) -> CardRow {
     icon_row(
         p,
-        "add-extra-dictation",
+        "add-shortcut",
         &KEYBOARD,
         tr("Add shortcut"),
-        None,
-        small_button(
-            p,
-            "add-extra-dictation-control",
-            tr("Add"),
-            |ui: &mut Ui, _| {
-                ui.update(|settings| {
-                    let _ = settings.add_extra_dictation_hotkey();
-                });
-            },
-        ),
+        Some(tr("Another key that dictates")),
+        small_button(p, "add-shortcut-control", tr("Add"), |ui: &mut Ui, _| {
+            add(ui)
+        }),
     )
     .into()
 }

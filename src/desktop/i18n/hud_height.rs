@@ -1,5 +1,4 @@
-//! Labs › HUD height's, Labs › Indicator follows mouse's, and Labs › Liquid
-//! Glass HUD's strings in the languages whose tables live beside the main one:
+//! HUD height's and Liquid Glass HUD's strings in the languages whose tables live beside the main one:
 //! where the dictation HUD sits and how it renders.
 //!
 //! Not yet reviewed by native speakers, like their neighbouring tables.
@@ -14,11 +13,6 @@ pub(super) const FRENCH: &[(&str, &str)] = &[
     ("{} pt", "{} pt"),
     ("Lower", "Descendre"),
     ("Raise", "Monter"),
-    ("Indicator follows mouse", "L'indicateur suit la souris"),
-    (
-        "Show the dictation indicator next to your mouse pointer instead of at the top or bottom of the screen",
-        "Affichez l'indicateur de dictée à côté du pointeur de la souris au lieu du haut ou du bas de l'écran",
-    ),
     ("Liquid Glass HUD", "HUD Liquid Glass"),
     (
         "Give the dictation HUD and Hex EU+'s floating panels a smoked Liquid Glass shell, and a hover button to lock or finish dictation",
@@ -44,11 +38,6 @@ pub(super) const PORTUGUESE: &[(&str, &str)] = &[
     ("{} pt", "{} pt"),
     ("Lower", "Baixar"),
     ("Raise", "Subir"),
-    ("Indicator follows mouse", "Indicador segue o mouse"),
-    (
-        "Show the dictation indicator next to your mouse pointer instead of at the top or bottom of the screen",
-        "Mostre o indicador de ditado ao lado do ponteiro do mouse em vez de no topo ou na parte de baixo da tela",
-    ),
     ("Liquid Glass HUD", "HUD Liquid Glass"),
     (
         "Give the dictation HUD and Hex EU+'s floating panels a smoked Liquid Glass shell, and a hover button to lock or finish dictation",
@@ -71,11 +60,6 @@ pub(super) const RUSSIAN: &[(&str, &str)] = &[
     ("{} pt", "{} пт"),
     ("Lower", "Ниже"),
     ("Raise", "Выше"),
-    ("Indicator follows mouse", "Индикатор следует за мышью"),
-    (
-        "Show the dictation indicator next to your mouse pointer instead of at the top or bottom of the screen",
-        "Показывать индикатор диктовки рядом с указателем мыши, а не вверху или внизу экрана",
-    ),
     ("Liquid Glass HUD", "HUD Liquid Glass"),
     (
         "Give the dictation HUD and Hex EU+'s floating panels a smoked Liquid Glass shell, and a hover button to lock or finish dictation",
@@ -102,11 +86,6 @@ pub(super) const HUNGARIAN: &[(&str, &str)] = &[
     ("{} pt", "{} pt"),
     ("Lower", "Lejjebb"),
     ("Raise", "Feljebb"),
-    ("Indicator follows mouse", "A jelző követi az egeret"),
-    (
-        "Show the dictation indicator next to your mouse pointer instead of at the top or bottom of the screen",
-        "A diktálás jelzője az egérmutató mellett jelenjen meg a képernyő teteje vagy alja helyett",
-    ),
     ("Liquid Glass HUD", "Liquid Glass kijelző"),
     (
         "Give the dictation HUD and Hex EU+'s floating panels a smoked Liquid Glass shell, and a hover button to lock or finish dictation",
@@ -129,11 +108,6 @@ pub(super) const TURKISH: &[(&str, &str)] = &[
     ("{} pt", "{} pt"),
     ("Lower", "Alçalt"),
     ("Raise", "Yükselt"),
-    ("Indicator follows mouse", "Gösterge fareyi izler"),
-    (
-        "Show the dictation indicator next to your mouse pointer instead of at the top or bottom of the screen",
-        "Dikte göstergesini ekranın üstü veya altı yerine fare işaretçinizin yanında gösterin",
-    ),
     ("Liquid Glass HUD", "Liquid Glass gösterge"),
     (
         "Give the dictation HUD and Hex EU+'s floating panels a smoked Liquid Glass shell, and a hover button to lock or finish dictation",

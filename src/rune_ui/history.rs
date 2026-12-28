@@ -1,7 +1,7 @@
 //! The History pane: retained dictations (newest first) with search, one
 //! menu for retention, Keep recordings, and two-step Clear all history, and
 //! a detail view with Copy and Delete. It shares the host's store, which the listener records into.
-//! With Labs › Keep recordings on, an entry that kept its audio can Play it
+//! With Keep recordings on, an entry that kept its audio can Play it
 //! through the output device and offers Transcribe again with any installed
 //! model, run on a worker; Replace keeps the earlier transcripts as versions
 //! to copy or switch back to. Every entry names the model that made its text,
@@ -15,23 +15,18 @@ use rune_kit::{Select, SelectAppearance, TextInput};
 use super::controls::{ButtonKind, Paint, button};
 use super::list_detail::{self as ld, Item};
 use super::lists::{Tone, error_panel, section_label, small_button};
-use super::{Menu, Modal, Pane, Ui};
+use super::{Menu, Pane, Ui};
 use crate::desktop::i18n::{event_age, tr, tr_fill, tr_named};
 use crate::history::playback::Playback;
-use crate::history::stats::{AppCount, DayCount, HistoryStats, ProfileOutputTime};
 use crate::history::{History, HistoryEntry, HistoryKind, HistoryRetention, Transcript};
 use crate::transcription::models::TranscriptionModelId;
 
 mod actions;
 mod audio;
-pub(super) mod heatmap;
-mod ocr_prompt;
 mod selection;
-mod stats;
 
 pub(super) use self::audio::AudioCopy;
 use self::audio::copy_audio;
-pub(super) use self::stats::modal as stats_modal;
 use super::output::preview;
 
 #[derive(Default)]
@@ -51,20 +46,10 @@ pub(super) struct HistoryPane {
     pub(super) delete_armed: Option<u64>,
     pub(super) copied: Option<u64>,
     error: Option<String>,
-    /// Labs › Dictation stats: every retained entry summed up, while on.
-    pub(super) stats: Option<HistoryStats>,
-    /// Labs › Dictation stats' daily rollup that outlives retention, read
-    /// only while the lab is on.
-    pub(super) usage: Option<crate::history::usage::Usage>,
-    /// The stats dialog's typing speed while its slider is dragged, before
-    /// the release saves it.
-    pub(super) typing_speed_drag: Option<u32>,
-    /// The saved typing speed the stats compared against when last read.
-    typing_wpm: u32,
     /// Every selected entry, when several are, and the Delete confirmation
     /// while the card shows one.
     pub(super) selection: selection::Selection,
-    /// Labs › Keep recordings: the installed models Transcribe again
+    /// Keep recordings: the installed models Transcribe again
     /// offers, read when its menu opens.
     models: Vec<(TranscriptionModelId, std::borrow::Cow<'static, str>)>,
     /// The latest Transcribe again, for one entry.
@@ -74,15 +59,15 @@ pub(super) struct HistoryPane {
     pub(super) pending: Option<Pending>,
     /// The version whose Copy was pressed last: entry and index.
     pub(super) version_copied: Option<(u64, usize)>,
-    /// Labs › History actions: the entry whose Compare view is open.
+    /// History actions: the entry whose Compare view is open.
     pub(super) compare: Option<u64>,
-    /// Labs › History actions: the entry whose transformed copy landed, and
+    /// History actions: the entry whose transformed copy landed, and
     /// the mode that made it.
     pub(super) transformed: Option<(u64, String)>,
-    /// Labs › Keep recordings: the entry playing through the output, if one
+    /// Keep recordings: the entry playing through the output, if one
     /// started from the card.
     pub(super) playback: Option<Playback>,
-    /// Labs › Copy dictation audio: the entry whose kept audio is going to
+    /// Copy dictation audio: the entry whose kept audio is going to
     /// the clipboard or last went there.
     pub(super) audio: Option<AudioCopy>,
 }
@@ -130,17 +115,15 @@ impl HistoryPane {
                 .is_none()
                 .then(|| tr("History could not be loaded.").to_string()),
             store,
-            typing_wpm: crate::app_settings::DEFAULT_TYPING_WPM,
             ..Self::default()
         }
     }
 
-    /// Refreshes the bounded snapshot for the current query, and the stats.
+    /// Refreshes the bounded snapshot for the current query.
     /// A reload, as entering the pane does, stops any Delete… confirmation.
-    pub(super) fn reload(&mut self, stats_on: bool) {
+    pub(super) fn reload(&mut self) {
         self.delete_armed = None;
         self.reload_entries();
-        self.reload_stats(stats_on);
     }
 
     fn reload_entries(&mut self) {
@@ -198,56 +181,17 @@ impl HistoryPane {
         self.delete_armed = Some(id);
     }
 
-    /// Sums up every retained entry and reads the daily rollup, only while
-    /// Labs › Dictation stats is on; off, nothing is read for it. `stats_on`
-    /// is the window's own switch, never the process-wide mirror, so a test
-    /// that applies another setting can't close this window's dialog.
-    pub(super) fn reload_stats(&mut self, stats_on: bool) {
-        self.stats = match &self.store {
-            Some(store) if stats_on => Some(store.stats(self.typing_wpm)),
-            _ => None,
-        };
-        self.usage = match &self.store {
-            Some(store) if stats_on => Some(store.usage()),
-            _ => None,
-        };
-    }
-
-    /// Whether the dialog has anything to show: retained dictations, or the
-    /// Labs › Dictation stats rollup.
-    pub(super) fn has_stats(&self) -> bool {
-        self.stats
-            .as_ref()
-            .is_some_and(|stats| stats.dictations > 0)
-            || self
-                .usage
-                .as_ref()
-                .is_some_and(|usage| usage.dictations() > 0)
-    }
-
     /// While the pane shows, picks up new dictations and search edits. It
     /// searches again only when the query or the store's revision changed,
     /// and sums the stats again when the entries or the toggle changed, or
     /// once when the dialog closes because the stats emptied.
-    pub(super) fn poll(
-        &mut self,
-        visible: bool,
-        keep_audio: bool,
-        stats_on: bool,
-        typing_wpm: u32,
-    ) -> bool {
+    pub(super) fn poll(&mut self, visible: bool, keep_audio: bool) -> bool {
         let answered = self.poll_again();
         // Playback's answer returns the card to Play; it is not a reason to
         // read the stats again.
         let played = self.poll_playback();
         let copied = self.poll_audio();
         let mut changed = false;
-        let typing_wpm = crate::app_settings::clamp_typing_wpm(typing_wpm);
-        if self.typing_wpm != typing_wpm {
-            self.typing_wpm = typing_wpm;
-            self.reload_stats(stats_on);
-            changed = true;
-        }
         // A playback belongs to the card that shows its Stop: leaving the
         // entry or History, turning the lab off, or hiding the window
         // quietly ends it.
@@ -269,9 +213,7 @@ impl HistoryPane {
             self.reload_entries();
             changed |= self.entries != previous;
         }
-        if revision_changed || self.stats.is_some() != stats_on || self.usage.is_some() != stats_on
-        {
-            self.reload_stats(stats_on);
+        if revision_changed {
             return true;
         }
         answered || played || copied || changed
@@ -303,7 +245,7 @@ impl HistoryPane {
         self.entries.iter().find(|entry| entry.id == id)
     }
 
-    /// Labs › History actions: entry `id`'s original transcript rewritten by
+    /// History actions: entry `id`'s original transcript rewritten by
     /// `mode`, handed to `copy`; false when the entry is gone. History keeps
     /// what it stored: this only copies text out.
     pub(super) fn transform_into(
@@ -338,7 +280,6 @@ impl HistoryPane {
                     kind,
                     raw_text: raw.into(),
                     final_text: final_text.into(),
-                    ocr_prompt: None,
                     application: app.map(str::to_owned),
                     processing: None,
                     audio_ms: 4200,
@@ -386,7 +327,6 @@ impl HistoryPane {
                 ),
             ],
             selected: Some(2),
-            typing_wpm: crate::app_settings::DEFAULT_TYPING_WPM,
             ..Self::default()
         }
     }
@@ -395,140 +335,12 @@ impl HistoryPane {
         Self::default()
     }
 
-    /// The Labs › Dictation stats rollup for the previews and tests: a year
-    /// of days with quiet spells, weekends, and one long streak.
-    pub(super) fn fixture_usage() -> crate::history::usage::Usage {
-        use crate::history::usage::{Usage, UsageDay};
-        let today = crate::history::stats::local_day(crate::history::now_ms());
-        let days: Vec<UsageDay> = (0..371)
-            .map(|offset| {
-                let day = today - 370 + offset;
-                // 1970-01-01 was a Thursday; 3 makes Monday 0.
-                let weekday = (day + 3).rem_euclid(7);
-                let weekend = weekday >= 5;
-                let band = offset as u64;
-                let count = if (offset / 37) % 5 == 4 {
-                    0
-                } else if weekend {
-                    band % 3
-                } else {
-                    1 + (band * 7 % 11)
-                };
-                let busiest = 9 + (band % 9) as usize;
-                let mut hours = [0_u64; 24];
-                if count > 0 {
-                    hours[busiest] = count;
-                    for (hour, slot) in hours.iter_mut().enumerate() {
-                        if hour != busiest {
-                            *slot = (band + hour as u64) % 2;
-                        }
-                    }
-                }
-                UsageDay {
-                    day,
-                    dictations: count,
-                    words: count * 42,
-                    audio_ms: count * 7_000,
-                    hours,
-                }
-            })
-            .collect();
-        Usage::from_days(days)
-    }
-
     /// Two entries selected, for the preview's card.
     pub(super) fn fixture_selection() -> Self {
         let mut pane = Self::fixture();
         pane.selected = Some(2);
         pane.selection.select(&[3, 2]);
         pane
-    }
-
-    /// The worst case for the stats dialog's snapshots and tests: five apps,
-    /// four modes, and numbers and names long enough to test truncation.
-    pub(super) fn fixture_stats() -> HistoryStats {
-        let today = crate::history::stats::local_day(crate::history::now_ms());
-        // Busy and quiet days across the whole window, so the chart has
-        // both tall bars and empty days.
-        let pattern = [
-            4, 1, 0, 7, 2, 0, 0, 3, 6, 1, 2, 0, 5, 9, 3, 0, 1, 4, 2, 0, 3, 5, 1, 0, 2, 6, 8, 3, 1,
-            5,
-        ];
-        let daily = (0..crate::history::stats::DAILY_DAYS)
-            .map(|offset| DayCount {
-                day: today - crate::history::stats::DAILY_DAYS + 1 + offset,
-                dictations: pattern[offset as usize % pattern.len()] as u64,
-            })
-            .collect();
-        HistoryStats {
-            dictations: 1_284,
-            words: 128_402,
-            audio_ms: 720_000,
-            typing_wpm: crate::app_settings::DEFAULT_TYPING_WPM,
-            time_saved_ms: crate::history::stats::time_saved_ms(
-                128_402,
-                720_000,
-                crate::app_settings::DEFAULT_TYPING_WPM,
-            ),
-            words_per_minute: Some(123),
-            changed_by_output: 34,
-            streak_days: 9,
-            active_days: 21,
-            hours: [
-                0, 0, 0, 0, 0, 1, 2, 8, 26, 74, 118, 96, 64, 83, 127, 109, 72, 48, 31, 22, 18, 12,
-                6, 2,
-            ],
-            busiest_hour: Some(14),
-            daily,
-            top_apps: vec![
-                AppCount {
-                    application: "Slack".into(),
-                    dictations: 412,
-                },
-                AppCount {
-                    application: "Visual Studio Code — Insiders".into(),
-                    dictations: 331,
-                },
-                AppCount {
-                    application: "WezTerm".into(),
-                    dictations: 278,
-                },
-                AppCount {
-                    application: "Firefox Developer Edition".into(),
-                    dictations: 190,
-                },
-                AppCount {
-                    application: "Notes".into(),
-                    dictations: 121,
-                },
-            ],
-            output_time: vec![
-                ProfileOutputTime {
-                    profile: "Chat".into(),
-                    runs: 12,
-                    median_ms: 910,
-                    slowest_ms: 3_200,
-                },
-                ProfileOutputTime {
-                    profile: "Email".into(),
-                    runs: 5,
-                    median_ms: 1_450,
-                    slowest_ms: 2_800,
-                },
-                ProfileOutputTime {
-                    profile: "Meeting notes and action items".into(),
-                    runs: 3,
-                    median_ms: 2_050,
-                    slowest_ms: 4_800,
-                },
-                ProfileOutputTime {
-                    profile: "Customer support replies".into(),
-                    runs: 2,
-                    median_ms: 620,
-                    slowest_ms: 1_100,
-                },
-            ],
-        }
     }
 }
 
@@ -541,7 +353,7 @@ pub(super) fn set_retention(ui: &mut Ui, retention: HistoryRetention) {
     if !ui.update(|settings| settings.history_retention = retention) {
         return;
     }
-    ui.history.reload(ui.settings.labs.history_stats);
+    ui.history.reload();
 }
 
 /// Clear all history: the first call asks, the second clears (General ›
@@ -557,7 +369,7 @@ pub(super) fn clear(ui: &mut Ui) {
         if let Err(error) = store.clear() {
             ui.history.error = Some(error.to_string());
         }
-        ui.history.reload(ui.settings.labs.history_stats);
+        ui.history.reload();
     } else {
         ui.history.entries.clear();
         ui.history.selected = None;
@@ -676,7 +488,7 @@ fn transcribe_again(
     });
 }
 
-/// Labs › Keep recordings: starts entry `id`'s saved audio, or stops it
+/// Keep recordings: starts entry `id`'s saved audio, or stops it
 /// while it plays.
 fn toggle_playback(ui: &mut Ui, id: u64) {
     if let Some(playback) = &mut ui.history.playback
@@ -727,7 +539,7 @@ fn replace(ui: &mut Ui, id: u64) {
             return;
         }
         ui.history.again = None;
-        ui.history.reload(ui.settings.labs.history_stats);
+        ui.history.reload();
     } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
         entry.replace(transcript, crate::history::now_ms());
         ui.history.again = None;
@@ -741,7 +553,7 @@ fn restore(ui: &mut Ui, id: u64, index: usize) {
         if let Err(error) = store.restore_version(id, index) {
             ui.history.error = Some(error.to_string());
         }
-        ui.history.reload(ui.settings.labs.history_stats);
+        ui.history.reload();
     } else if let Some(entry) = ui.history.entries.iter_mut().find(|entry| entry.id == id) {
         entry.restore(index);
     }
@@ -753,7 +565,7 @@ fn delete(ui: &mut Ui, id: u64) {
         if let Err(error) = store.delete(id) {
             ui.history.error = Some(error.to_string());
         }
-        ui.history.reload(ui.settings.labs.history_stats);
+        ui.history.reload();
     } else {
         ui.history.entries.retain(|entry| entry.id != id);
         ui.history.selected = None;
@@ -761,30 +573,18 @@ fn delete(ui: &mut Ui, id: u64) {
     }
 }
 
-/// Polls History and closes the Dictation stats dialog when leaving History,
-/// turning the lab off, or emptying the stats.
+/// Polls History while its pane shows.
 pub(super) fn poll(ui: &mut Ui) -> bool {
     let visible = ui.pane == Pane::History
         && !ui.labs_open
         && ui.window.as_ref().is_none_or(rune::AppHandle::is_visible);
-    let stats_on = ui.settings.labs.history_stats;
-    let mut changed = ui.history.poll(
-        visible,
-        ui.settings.labs.keep_recordings,
-        stats_on,
-        ui.settings.typing_wpm,
-    );
-    if ui.is_modal(Modal::HistoryStats) && (!visible || !stats_on || !ui.history.has_stats()) {
-        ui.close_modal_if(Modal::HistoryStats);
-        changed = true;
-    }
-    changed
+    ui.history.poll(visible, ui.settings.labs.keep_recordings)
 }
 
 /// The header's actions and the list + detail body.
 pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
     let pane = &ui.history;
-    let actions = header_actions(ui, p);
+    let actions = header_actions(p);
     let mut notices = Vec::new();
     if let Some(error) = &pane.error {
         notices.push(error_panel(
@@ -865,7 +665,6 @@ pub(super) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> (Vec<El>, El) {
             .grow(1.0)
             .shrink()
             .children((!notices.is_empty()).then(|| ld::notices(notices)))
-            .children(stats::strip(ui, p))
             .child(body),
     )
 }
@@ -879,17 +678,8 @@ pub(super) fn clear_labels(ui: &Ui) -> (&'static str, &'static str) {
 }
 
 /// History links to its single retention control, including when it is off.
-fn header_actions(ui: &Ui, p: Paint) -> Vec<El> {
+fn header_actions(p: Paint) -> Vec<El> {
     let mut actions = Vec::new();
-    if ui.settings.labs.history_stats && ui.history.has_stats() {
-        actions.push(button(
-            p,
-            "history-stats-open",
-            tr("Stats"),
-            ButtonKind::Secondary,
-            |ui: &mut Ui, _| ui.open_modal(Modal::HistoryStats),
-        ));
-    }
     actions.push(
         button(
             p,
@@ -1034,7 +824,7 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         facts.push((tr("Speech model"), model, None));
     }
     facts.push((tr("Latency"), latency, Some(timings)));
-    // Labs › History actions: the same entry, cleaned beside its original.
+    // History actions: the same entry, cleaned beside its original.
     let changed = entry.raw_text.trim() != entry.final_text.trim();
     let comparing = crate::labs::history_actions() && changed && pane.compare == Some(id);
     let mut body = col().key("detail-body").gap(20.0);
@@ -1063,9 +853,6 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
                         .wrap(),
                 ),
         );
-    }
-    if let Some(prompt) = entry.ocr_prompt.as_deref() {
-        body = body.child(ocr_prompt::section(p, prompt));
     }
     body = body.child(ld::facts(p, facts));
     if ui.settings.labs.keep_recordings && entry.has_recording() {
@@ -1102,7 +889,7 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
             ))
     });
     if !armed {
-        // Labs › History actions: the cleaned text beside the transcript it
+        // History actions: the cleaned text beside the transcript it
         // started from.
         if crate::labs::history_actions() && changed {
             actions.push(button(
@@ -1148,7 +935,7 @@ fn detail(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
         .child(ld::card_scroll(p, "detail-scroll", body))
 }
 
-/// Labs › Keep recordings: Transcribe again's menu of installed models, and
+/// Keep recordings: Transcribe again's menu of installed models, and
 /// the latest run for this entry with Copy and Replace.
 fn again_section(ui: &Ui, p: Paint, id: u64, layer: &mut Vec<El>) -> El {
     let again = ui.history.again.as_ref().filter(|again| again.id == id);
@@ -1199,7 +986,7 @@ fn again_section(ui: &Ui, p: Paint, id: u64, layer: &mut Vec<El>) -> El {
                 .gap(8.0)
                 .center_y()
                 .child(section_label(p, "label", tr("Saved recording")).grow(1.0))
-                // Labs › Copy dictation audio: the kept WAV as a file on the
+                // Copy dictation audio: the kept WAV as a file on the
                 // clipboard, ready to attach.
                 .children(
                     crate::labs::copy_dictation_audio_enabled(&ui.settings).then(|| {
@@ -1415,7 +1202,7 @@ fn model_label(model: Option<&str>, language: Option<&str>) -> Option<String> {
     })
 }
 
-/// Labs › Keep recordings: the texts Replace kept, newest first, each with
+/// Keep recordings: the texts Replace kept, newest first, each with
 /// its model and age, Copy, and Use this version.
 fn versions_section(ui: &Ui, p: Paint, entry: &HistoryEntry) -> El {
     let id = entry.id;
@@ -1485,7 +1272,7 @@ mod tests {
     use super::*;
     use crate::history::{HistoryDraft, HistoryStore};
 
-    /// Labs › History actions: Transform and copy hands the mode's version of
+    /// History actions: Transform and copy hands the mode's version of
     /// the original transcript to the clipboard and leaves the entry exactly
     /// as History stored it.
     #[test]
@@ -1515,7 +1302,7 @@ mod tests {
     }
 
     #[test]
-    fn search_keystrokes_filter_entries_without_recomputing_store_stats() {
+    fn search_keystrokes_and_new_dictations_refresh_the_entries() {
         let dir = std::env::temp_dir().join(format!(
             "hex-ui-history-search-stats-{}-{}",
             std::process::id(),
@@ -1534,7 +1321,6 @@ mod tests {
                     kind: HistoryKind::Dictation,
                     raw_text: text.into(),
                     final_text: text.into(),
-                    ocr_prompt: None,
                     application: None,
                     processing: None,
                     audio_ms: 1_000,
@@ -1546,28 +1332,19 @@ mod tests {
                 .unwrap();
         }
         let mut pane = HistoryPane::shared(Some(store.clone()));
-        assert!(pane.poll(true, false, true, 40));
+        assert!(pane.poll(true, false));
         assert_eq!(pane.entries.len(), 2);
-        assert_eq!(pane.stats.as_ref().unwrap().dictations, 2);
 
-        // Place a sentinel on `pane.stats`: search typing must keep it untouched.
-        pane.stats.as_mut().unwrap().dictations = 99;
         pane.search = TextEdit::new("alpha");
-        assert!(pane.poll(true, false, true, 40));
+        assert!(pane.poll(true, false));
         assert_eq!(pane.entries.len(), 1);
-        assert_eq!(
-            pane.stats.as_ref().unwrap().dictations,
-            99,
-            "typing in search must not rerun reload_stats"
-        );
 
-        // A new dictation advances store revision and refreshes stats.
+        // A new dictation advances the store revision and refreshes the list.
         store
             .record(HistoryDraft {
                 kind: HistoryKind::Dictation,
                 raw_text: "alpha second".into(),
                 final_text: "alpha second".into(),
-                ocr_prompt: None,
                 application: None,
                 processing: None,
                 audio_ms: 1_000,
@@ -1577,9 +1354,8 @@ mod tests {
                 model: None,
             })
             .unwrap();
-        assert!(pane.poll(true, false, true, 40));
+        assert!(pane.poll(true, false));
         assert_eq!(pane.entries.len(), 2);
-        assert_eq!(pane.stats.as_ref().unwrap().dictations, 3);
         drop(pane);
         drop(store);
         let _ = std::fs::remove_dir_all(&dir);

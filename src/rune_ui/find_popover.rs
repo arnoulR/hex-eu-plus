@@ -288,21 +288,24 @@ fn reveal(ui: &mut Ui, tx: &mut Tx, link: Link) -> bool {
             ui.select_pane(pane, tx);
             tx.focus(pane.key(), true);
         }
-        Link::Setting(pane, key) => {
-            ui.select_pane(pane, tx);
-            match pane {
-                // Clear both the local filter and its field before scrolling.
-                Pane::Shortcuts => ui.shortcuts = Default::default(),
-                Pane::Meetings => meetings::select_view(ui, meetings::View::Settings, tx),
-                _ => {}
-            }
-            tx.scroll_into_view(key);
-            tx.focus(key, true); // Focus the row’s control, never press it.
-            ui.find.landing = Some((key, Instant::now()));
-            tx.wake_after(LANDING);
-        }
+        Link::Setting(pane, key) => open_setting(ui, pane, key, tx),
     }
     true
+}
+
+/// Shows `pane` at the row `key` names.
+pub(super) fn open_setting(ui: &mut Ui, pane: Pane, key: &'static str, tx: &mut Tx) {
+    ui.select_pane(pane, tx);
+    match pane {
+        // Clear both the local filter and its field before scrolling.
+        Pane::Shortcuts => ui.shortcuts = Default::default(),
+        Pane::Meetings => meetings::select_view(ui, meetings::View::Settings, tx),
+        _ => {}
+    }
+    tx.scroll_into_view(key);
+    tx.focus(key, true); // Focus the row’s control, never press it.
+    ui.find.landing = Some((key, Instant::now()));
+    tx.wake_after(LANDING);
 }
 
 /// Why a result didn't open, while typing elsewhere waits to be saved.

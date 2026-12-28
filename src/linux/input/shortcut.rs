@@ -12,11 +12,11 @@ pub(super) enum Shortcut {
     TypedText,
     RawDictation,
     TerminalPaste,
-    /// Labs › Second dictation shortcut.
+    /// Second dictation shortcut.
     SecondDictation,
     /// Labs › Model switch shortcut.
     ModelSwitch,
-    /// Labs › Meeting shortcut.
+    /// Meeting shortcut.
     Meeting,
 }
 

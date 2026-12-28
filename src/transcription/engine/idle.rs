@@ -1,9 +1,9 @@
-//! Labs › Free memory when idle: the worker's wait between commands and
+//! Free memory when idle: the worker's wait between commands and
 //! unloading an idle model.
 
 use super::*;
 
-/// How often an idle engine looks again at Labs › Free memory when idle.
+/// How often an idle engine looks again at Free memory when idle.
 const IDLE_RECHECK: Duration = Duration::from_secs(30);
 
 /// How long the idle worker waits before its next unload check. Once the
@@ -18,7 +18,7 @@ fn idle_wait(after: Duration, idle: Duration) -> Duration {
 }
 
 impl Worker {
-    /// The next command. With Labs › Free memory when idle on, it unloads
+    /// The next command. With Free memory when idle on, it unloads
     /// the model once nothing has used it for the chosen time and nothing
     /// records (a dictation or a meeting); between commands no request runs.
     pub(super) fn wait(&mut self, commands: &Receiver<Command>) -> Option<Command> {

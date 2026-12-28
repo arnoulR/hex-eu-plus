@@ -109,7 +109,7 @@ pub(in crate::rune_ui) fn poll(ui: &mut Ui, clock: f64) -> bool {
     let changed = adopt(ui);
     if ui.pane == Pane::Meetings
         && ui.meetings.view == View::Settings
-        && ui.settings.labs.meeting_audio_source
+        && ui.settings.meetings.enabled
         && clock >= ui.meeting_audio.read_at + 3.0
     {
         refresh(ui);

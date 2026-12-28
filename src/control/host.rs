@@ -799,13 +799,7 @@ mod tests {
             crate::history::HistoryRetention::Week,
             crate::history::now_ms(),
         ));
-        crate::history::usage::count(
-            &crate::history::usage::path(&path),
-            crate::history::now_ms(),
-            4,
-            1_000,
-        )
-        .unwrap();
+        std::fs::write(crate::history::usage::path(&path), "{}").unwrap();
         assert!(history.has_usage());
 
         let host = FakeHost {

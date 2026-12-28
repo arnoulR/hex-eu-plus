@@ -179,7 +179,6 @@ pub(crate) fn import(request: &ImportRequest) -> Result<MeetingManifest> {
         );
         return Ok(manifest);
     }
-    super::speakers::kick_diarization_model_if_enabled();
     finish_transcription(&directory, manifest, &selection)
 }
 

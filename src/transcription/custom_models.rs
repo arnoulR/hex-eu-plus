@@ -525,8 +525,7 @@ pub enum FallbackReason {
     Missing,
     /// The import's file is not the one imported.
     Changed,
-    /// Parakeet Ultra, or an import with K-quant weights, with its Labs
-    /// toggle off.
+    /// An import with K-quant weights, with its Labs toggle off.
     LabsOff,
 }
 
@@ -548,9 +547,6 @@ fn fallback_reason_where(
             Status::Missing => Some(FallbackReason::Missing),
             Status::Changed => Some(FallbackReason::Changed),
         },
-        TranscriptionModelId::ParakeetUltra => {
-            (!crate::labs::parakeet_ultra()).then_some(FallbackReason::LabsOff)
-        }
         _ => None,
     }
 }
@@ -2005,11 +2001,11 @@ mod tests {
         assert_eq!(status(id), Status::Ready);
         assert!(uses_k_quants(id));
         // The picker and the tray leave it out while the lab is off, and the
-        // selection gate names LabsOff, as for Parakeet Ultra: the saved
-        // choice stays saved and the listener runs the fallback.
+        // selection gate names LabsOff: the saved choice
+        // stays saved and the listener runs the fallback.
         let model = definition(id);
-        assert!(!model.available_where(false, false));
-        assert!(model.available_where(true, false));
+        assert!(!model.available_where(false));
+        assert!(model.available_where(true));
         let saved = TranscriptionSelection {
             model: TranscriptionModelId::Custom(id),
             language: "en".into(),
@@ -2036,8 +2032,8 @@ mod tests {
             import_with_types(&plain, None, &AtomicBool::new(false), TensorTypes::STANDARD)
                 .unwrap();
         assert!(!uses_k_quants(plain_id));
-        assert!(definition(plain_id).available_where(false, false));
-        assert!(definition(plain_id).available_where(true, false));
+        assert!(definition(plain_id).available_where(false));
+        assert!(definition(plain_id).available_where(true));
         remove(plain_id).unwrap();
         remove(id).unwrap();
         assert!(!is_registered(id));

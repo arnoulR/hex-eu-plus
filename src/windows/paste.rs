@@ -67,7 +67,7 @@ pub enum Paste {
     /// The chord was sent to the window in front.
     Sent,
     /// Nothing was sent: the text stayed on the clipboard, because the window
-    /// in front was the shell or Labs › Copy dictation only is on.
+    /// in front was the shell or Copy dictation only is on.
     Copied,
 }
 
@@ -252,14 +252,11 @@ impl WindowsPaster {
     /// taskbar, or the taskbar's overflow flyout takes no paste, so Hex
     /// returns there first and, when it can't, leaves the transcript on the
     /// clipboard instead of sending it nowhere.
-    /// `standalone` pastes the text without joining the previous dictation
-    /// and records no continuation for the next one (Labs › Signature).
     pub fn paste(
         &mut self,
         text: &str,
         shift: bool,
         return_to: Option<CaptureWindow>,
-        standalone: bool,
     ) -> Result<Paste> {
         if text.trim().is_empty() {
             return Err(eyre!("refusing to paste an empty transcript"));
@@ -311,13 +308,13 @@ impl WindowsPaster {
             ));
         }
         let copied = target.is_shell();
-        let text = if copied || standalone {
+        let text = if copied {
             plain.to_string()
         } else {
             text_to_paste(&self.continuation, revision, plain)
         };
         if keep {
-            // Labs › Keep dictation on clipboard: an ordinary entry, so
+            // Keep dictation on clipboard: an ordinary entry, so
             // Windows keeps it in clipboard history (Win+V) and cloud sync,
             // as macOS keeps its kept entry ordinary too.
             self.clipboard
@@ -378,9 +375,8 @@ impl WindowsPaster {
                 .keep();
             return Err(error);
         }
-        // Only a paste that reached the app is continued by the next one, and
-        // a standalone paste ends the continuation instead.
-        self.continuation.record(revision, !standalone, text);
+        // Only a paste that reached the app is continued by the next one.
+        self.continuation.record(revision, text);
         let Some(generation) = generation else {
             return Ok(Paste::Sent);
         };
@@ -433,7 +429,7 @@ impl WindowsPaster {
         Ok(true)
     }
 
-    /// Labs › Copy dictation only: leaves `text` on the clipboard for the
+    /// Copy dictation only: leaves `text` on the clipboard for the
     /// user to paste, with no keystroke and no restore. A pending restore
     /// stands down and no earlier snapshot comes back.
     pub fn copy_only(&mut self, text: &str) -> Result<()> {
@@ -460,7 +456,7 @@ impl WindowsPaster {
 /// both continue their dictation.
 fn text_to_paste(continuation: &Continuation, revision: u64, text: &str) -> String {
     continuation
-        .join(revision, true, text)
+        .join(revision, text)
         .unwrap_or_else(|| text.to_string())
 }
 
@@ -719,7 +715,7 @@ mod tests {
         let mut continuation = Continuation::default();
         let revision = activity.revision();
 
-        continuation.record(revision, true, "day?".into());
+        continuation.record(revision, "day?".into());
         assert_eq!(
             text_to_paste(&continuation, activity.revision(), "Oh yeah"),
             " Oh yeah"

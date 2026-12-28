@@ -44,15 +44,6 @@ fn cli_refusal_message(refusal: ShortcutRefusal) -> String {
             "mouse1 (left click) needs a modifier, such as option+mouse1".into()
         }
         ShortcutRefusal::BareErase => "add a modifier".into(),
-        ShortcutRefusal::NeedsMouseShortcutsLab => {
-            "mouse buttons need Labs › Mouse shortcuts: hex labs on mouse-shortcuts".into()
-        }
-        ShortcutRefusal::NeedsSectionKeyLab => {
-            "section needs Labs › § key alone: hex labs on section-key".into()
-        }
-        ShortcutRefusal::NeedsMicrophoneKeyLab => {
-            "the mic key needs Labs › Microphone key alone: hex labs on microphone-key".into()
-        }
         ShortcutRefusal::NeedsNavigationKeyLab { key_name } => {
             format!("{key_name} alone needs Labs › Special keys alone: hex labs on special-keys")
         }

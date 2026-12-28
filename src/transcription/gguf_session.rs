@@ -235,8 +235,7 @@ pub(crate) struct OfflineGgufSession {
     /// Whether the model's family can stream at all, whatever device it
     /// loaded on, read once from its capabilities.
     supports_streaming: bool,
-    /// What a dictation's whole-clip run on Auto can be limited to (Labs ›
-    /// Only my languages); `None` for a model or language that can't be.
+    /// What a dictation's whole-clip run on Auto can be limited to (Only my languages); `None` for a model or language that can't be.
     languages: Option<crate::transcription::auto_languages::ModelLanguages>,
 }
 
@@ -274,7 +273,7 @@ impl OfflineGgufSession {
     }
 
     /// Lets a dictation's whole-clip runs on Auto be limited to the chosen
-    /// languages `definition` knows (Labs › Only my languages).
+    /// languages `definition` knows (Only my languages).
     pub(crate) fn limit_auto_languages(&mut self, definition: &ModelDefinition, language: &str) {
         let engine = self
             .model
@@ -286,7 +285,7 @@ impl OfflineGgufSession {
         );
     }
 
-    /// `options` limited to the chosen languages (Labs › Only my languages),
+    /// `options` limited to the chosen languages (Only my languages),
     /// read now so a change applies from the next run, with the limit it got.
     /// Only a dictation on Auto is limited; a run given a language isn't.
     fn with_auto_languages<'a>(
@@ -603,7 +602,7 @@ impl OfflineGgufSession {
             true => self.with_vocabulary(options, false),
             false => Cow::Borrowed(options),
         };
-        // Labs › Only my languages; a warm-up is left alone.
+        // Only my languages; a warm-up is left alone.
         let (options, limit) = match kind {
             RunKind::Transcript => self.with_auto_languages(options),
             RunKind::Warmup => (options, None),
@@ -737,7 +736,6 @@ impl OfflineGgufSession {
             language: crate::transcription::transcript::agreed_language(
                 languages.iter().map(Option::as_deref),
             ),
-            ocr_prompt: None,
         })
     }
 

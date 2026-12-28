@@ -47,14 +47,14 @@ pub(crate) enum ShortcutTarget {
     PasteLast,
     RawDictation,
     Translate,
-    /// Labs › Second dictation shortcut.
+    /// Second dictation shortcut.
     SecondDictation,
     /// Labs › Model switch shortcut: swaps the dictation model with the
     /// saved other one.
     ModelSwitch,
-    /// Labs › Meeting shortcut: starts or stops recording a meeting.
+    /// Meeting shortcut: starts or stops recording a meeting.
     Meeting,
-    /// Labs › More dictation shortcuts (macOS): row `index`.
+    /// More dictation shortcuts (macOS): row `index`.
     ExtraDictation(usize),
     /// Toggle mode's cancel shortcut.
     Cancel,

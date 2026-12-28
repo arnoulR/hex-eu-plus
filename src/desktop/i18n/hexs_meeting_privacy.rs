@@ -1,6 +1,6 @@
 //! Hex EU+: the recording capsule's consent rows and notices, the chat and
 //! invitation notices, and the retention choices and hint (see
-//! `docs/hexs-eu-privacy.md`).
+//! `EU-PRIVACY.md`).
 //!
 //! Not yet reviewed by native speakers, like their neighbouring tables.
 

@@ -18,10 +18,10 @@ pub(super) use peek::LINK_FOOT;
 /// What a recording says beside its meter, in place of its title.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Notice {
-    /// Hex leaves both tracks out until Resume (Labs › Pause meeting
+    /// Hex leaves both tracks out until Resume (Pause meeting
     /// recordings).
     Paused,
-    /// Hex leaves the microphone out of the recording (Labs › Mute the
+    /// Hex leaves the microphone out of the recording (Mute the
     /// microphone while recording).
     Muted,
     /// The microphone is digitally silent (#1518).

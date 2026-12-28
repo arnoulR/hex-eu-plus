@@ -12,6 +12,7 @@
 //! The Sounds sheet draws its preview of the HUD with the same [`Painter`].
 
 pub(crate) mod classic;
+pub(crate) mod clock;
 /// Where the HUD sits beside the meeting capsules and Annotate's surfaces.
 mod dock;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
@@ -22,8 +23,12 @@ pub(crate) use hover_lock::pointer_over_hud;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod hud_placement;
 mod painter;
+mod prebuilt;
 pub(crate) use painter::Painter;
 use painter::clear_pass;
+use prebuilt::prebuilt;
+#[cfg_attr(not(target_os = "windows"), allow(unused_imports))]
+pub(crate) use prebuilt::prepare_gpu;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(target_os = "macos")]
@@ -36,6 +41,8 @@ mod watch;
 /// Windows' own HUD frame pacing; see its module docs.
 #[cfg(any(target_os = "windows", test))]
 mod windows_pacing;
+/// The live words in the capsule.
+pub(crate) mod words;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -62,12 +69,19 @@ pub(crate) type HudEvent = DictationIndicatorEvent;
 pub(crate) const TOP_OFFSET: f32 = 12.0;
 #[cfg(not(target_os = "macos"))]
 pub(crate) const BOTTOM_OFFSET: f32 = 24.0;
-/// The HUD window: room for Dot scope's widest plate and drop shadow, and
-/// on macOS for an island grown out of the widest notch.
+/// The HUD window: room for the live words' panel and its shadow, and on
+/// macOS for an island grown out of the widest notch. macOS keeps the plate in
+/// its middle, since the panel may grow either way there.
 #[cfg(target_os = "macos")]
-pub(crate) const WINDOW: (f32, f32) = (320.0, 128.0);
+pub(crate) const WINDOW: (f32, f32) = (480.0, 228.0);
 #[cfg(not(target_os = "macos"))]
-pub(crate) const WINDOW: (f32, f32) = (304.0, 80.0);
+pub(crate) const WINDOW: (f32, f32) = (480.0, 176.0);
+/// The part of the window Dot scope's widest plate and drop shadow take, its
+/// plate in the middle.
+#[cfg(target_os = "macos")]
+pub(crate) const PLATE_ROOM: (f32, f32) = (320.0, 128.0);
+#[cfg(not(target_os = "macos"))]
+pub(crate) const PLATE_ROOM: (f32, f32) = (304.0, 80.0);
 /// The notch's own bottom corner radius, which the island starts from.
 const NOTCH_RADIUS: f32 = 8.0;
 /// The open island's bottom corner radius.
@@ -169,7 +183,7 @@ impl HudSender {
                 .update_if(move |hud, _| windows_pacing::meter_update(hud, event));
             return;
         }
-        // With Labs › Liquid Glass HUD on (macOS), 100 Hz audio meters and
+        // With Liquid Glass HUD on (macOS), 100 Hz audio meters and
         // hold-state flips drive the 120 Hz Metal compositor directly without
         // dirtying `view()`. With the lab off, run the exact stock path.
         #[cfg(target_os = "macos")]
@@ -378,6 +392,8 @@ pub(crate) struct Hud {
     shown: Arc<AtomicBool>,
     /// Hover Lock -> Submit spring, hover flag, and overlay input mode.
     hover: hover_lock::HoverState,
+    /// The recording's time at the capsule's right end.
+    clock: clock::Clock,
     /// Rune's Reduce Motion, as of the last frame.
     reduce: bool,
     /// Whether the HUD still moves. The compositor reads it everywhere but
@@ -451,6 +467,12 @@ fn blocked_show_hides(fresh_start: bool, shown: bool) -> bool {
 }
 
 impl Hud {
+    /// The dots fill the live words' panel up to the time.
+    fn fill_bar(&mut self) {
+        let [open, room] = self.clock.bar();
+        self.model.fill(open, room);
+    }
+
     pub(super) fn is_shown(&self) -> bool {
         matches!(self.presence, HudPresence::Shown { .. })
     }
@@ -540,6 +562,7 @@ impl Hud {
             }
         }
         let now = Instant::now();
+        self.clock.handle(&event, now);
         let classic_on = crate::labs::classic_indicator();
         if classic_on {
             self.classic.handle(&event, now, self.reduce);
@@ -619,7 +642,7 @@ impl Hud {
             self.place_live_text_without_hud();
             #[cfg(not(target_os = "macos"))]
             {
-                let plate_start = TOP_OFFSET + (WINDOW.1 - plate_height()) / 2.0;
+                let plate_start = TOP_OFFSET + (PLATE_ROOM.1 - plate_height()) / 2.0;
                 set_live_text(Spot::Edge(ScreenEdge::Top, plate_start));
             }
             return None;
@@ -649,8 +672,15 @@ impl Hud {
                 overlay.place(edge, margin);
                 *edge_placed = Some((position, margin));
             }
-            // The plate sits in the middle of the window.
-            let past_plate = margin + (WINDOW.1 + plate_height()) / 2.0 + LIVE_TEXT_GAP;
+            // The plate keeps its room at the window's edge nearest the
+            // screen's; the live words' panel grows into the rest.
+            let inward = (WINDOW.1 - PLATE_ROOM.1) / 2.0;
+            self.layout.center[1] = if edge == ScreenEdge::Bottom {
+                inward
+            } else {
+                -inward
+            };
+            let past_plate = margin + (PLATE_ROOM.1 + plate_height()) / 2.0 + LIVE_TEXT_GAP;
             set_live_text(Spot::Edge(edge, past_plate));
         }
     }
@@ -726,6 +756,7 @@ impl Hud {
             self.stepped_at = None;
         }
         self.hover.reset(self.this.as_ref());
+        self.clock.reset();
         let was_shown = self.is_shown();
         self.set_presence(HudPresence::Hidden);
         self.animating.store(false, Ordering::Release);
@@ -776,48 +807,6 @@ const GPU_IDLE: Duration = Duration::ZERO;
 #[cfg(not(target_os = "macos"))]
 const PAINTER_IDLE: Duration = Duration::from_secs(GPU_IDLE.as_secs() + 5 * 60);
 
-/// The format the HUD draws in on Windows and Linux (Rune drops the
-/// surface's sRGB suffix for `srgb_blend`).
-const HUD_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Bgra8Unorm;
-
-/// A painter made ahead of the HUD's first frame on a device `prepare_gpu`
-/// was given.
-static PREBUILT: Mutex<Option<(wgpu::Device, Painter)>> = Mutex::new(None);
-
-/// Makes the HUD's pipeline on `device` off the UI thread, for the HUD's next
-/// first frame: compiling it there takes 75 to 115 ms on Windows. Unclaimed,
-/// it goes after a while, since it keeps the device alive.
-#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
-pub(crate) fn prepare_gpu(device: &wgpu::Device) {
-    let lock = || PREBUILT.lock().unwrap_or_else(|error| error.into_inner());
-    if lock().as_ref().is_some_and(|(made, _)| made == device) {
-        return;
-    }
-    let painter = Painter::with_color_space(device, HUD_FORMAT, false);
-    *lock() = Some((device.clone(), painter));
-    let device = device.clone();
-    let _ = std::thread::Builder::new()
-        .name("hud-prepared".into())
-        .spawn(move || {
-            std::thread::sleep(Duration::from_secs(70));
-            let mut slot = lock();
-            if slot.as_ref().is_some_and(|(made, _)| *made == device) {
-                slot.take();
-            }
-        });
-}
-
-/// `prepare_gpu`'s painter, when it was made on `device` for `format` and `linear`.
-fn prebuilt(device: &wgpu::Device, format: wgpu::TextureFormat, linear: bool) -> Option<Painter> {
-    let mut slot = PREBUILT.lock().unwrap_or_else(|error| error.into_inner());
-    slot.as_ref()
-        .is_some_and(|(made, painter)| {
-            made == device && painter.format == format && painter.linear == linear
-        })
-        .then(|| slot.take().map(|(_, painter)| painter))
-        .flatten()
-}
-
 /// Adds the HUD's overlay to the app; send its events through the returned
 /// sender.
 pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) -> HudSender {
@@ -834,7 +823,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) -> HudSender {
     // tags it, and the sender polls it from the runtime thread (#1793).
     #[cfg(target_os = "windows")]
     let watch: Arc<Mutex<Watch>> = Arc::default();
-    let configured = OverlaySpec::new("hex-hud", WINDOW, hover_lock::view)
+    let configured = OverlaySpec::new("hex-hud", WINDOW, clock::view)
         .edge(ScreenEdge::Top)
         .margin(0.0)
         .align(rune::Align::Center)
@@ -881,6 +870,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) -> HudSender {
             #[cfg(target_os = "macos")]
             shown: shown.clone(),
             hover: hover_lock::HoverState::default(),
+            clock: clock::Clock::default(),
             reduce: false,
             animating: animating.clone(),
             #[cfg(not(target_os = "macos"))]
@@ -903,6 +893,7 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>) -> HudSender {
     );
     let this = overlay.clone();
     overlay.update(move |hud, _| hud.this = Some(this));
+    words::watch(overlay.clone());
     HudSender {
         overlay,
         recording: Arc::default(),
@@ -963,10 +954,11 @@ pub(crate) struct DotUniforms {
     /// of the plate's middle the dots' middle sits, pt.
     ears: [f32; 4],
     /// The Liquid Glass capsule's rim, top glint, a spare, and shadow, 0–1
-    /// (Labs › Liquid Glass HUD).
+    /// (Liquid Glass HUD).
     glass: [f32; 4],
-    /// A plate widened by hover Lock -> Submit: where the dots' own plate
-    /// sits from the pill's middle (pt) and its half width; zero otherwise.
+    /// A plate widened by the recording's time or hover Lock -> Submit: where the dots' own plate
+    /// sits from the pill's middle (pt) and its half width, then how far the
+    /// live words' panel reaches past the dots' row, pt, y down; zero otherwise.
     wing: [f32; 4],
 }
 
@@ -981,7 +973,7 @@ pub(super) const DOT_UNIFORM_BINDING: &str = "@group(0) @binding(0) var<uniform>
 impl DotUniforms {
     #[cfg(test)]
     fn new(frame: &DotFrame, layout: Layout, target: Target) -> Self {
-        Self::new_with_hud(frame, layout, target, false, 0.0)
+        Self::new_with_hud(frame, layout, target, false, [0.0; 2])
     }
 
     pub(super) fn new_with_hud(
@@ -989,7 +981,7 @@ impl DotUniforms {
         layout: Layout,
         target: Target,
         glass_hud: bool,
-        right_ext: f32,
+        [right_ext, down]: [f32; 2],
     ) -> Self {
         let pose = &frame.pose;
         let tuning = &frame.tuning;
@@ -1004,7 +996,7 @@ impl DotUniforms {
             let [r, g, b] = crate::rune_ui::glass::GLASS.tint;
             colors.plate = [r, g, b, tuning.glass_tint.clamp(0.0, 1.0)];
         }
-        let widened = glass_hud && right_ext > 1e-3;
+        let widened = right_ext > 1e-3;
         let pill_dx = if widened { right_ext * 0.5 } else { 0.0 };
         let scale = pose.scale.max(0.001) * layout.fit.max(0.01);
         let mut center = layout.center;
@@ -1069,10 +1061,12 @@ impl DotUniforms {
             } else {
                 [0.0; 4]
             },
+            // The panel's height stands without any widening: untimed words
+            // have none.
             wing: if widened {
-                [-pill_dx, pose.width * 0.5, 0.0, 0.0]
+                [-pill_dx, pose.width * 0.5, down, 0.0]
             } else {
-                [0.0; 4]
+                [0.0, 0.0, down, 0.0]
             },
         }
     }
@@ -1216,11 +1210,18 @@ impl HudCompositor {
     /// Writes and draws the frame's dots; the lock keeps a pending release
     /// from dropping the painter mid-frame.
     #[cfg(not(target_os = "macos"))]
-    fn draw(&self, f: &mut Frame<'_, Hud>, drawn: &DotFrame, layout: Layout, target: Target) {
+    fn draw(
+        &self,
+        f: &mut Frame<'_, Hud>,
+        drawn: &DotFrame,
+        layout: Layout,
+        target: Target,
+        grow: [f32; 2],
+    ) {
         let mut gpu = self.gpu.lock().unwrap_or_else(|error| error.into_inner());
         gpu.generation = gpu.generation.wrapping_add(1);
         let painter = painter(&mut gpu.painter, f);
-        paint(painter, f, drawn, layout, target);
+        paint(painter, f, drawn, layout, target, grow);
     }
 }
 
@@ -1260,8 +1261,9 @@ fn paint(
     drawn: &DotFrame,
     layout: Layout,
     target: Target,
+    grow: [f32; 2],
 ) {
-    let uniforms = painter.write(drawn, layout, target, |buffer, data| {
+    let uniforms = painter.write_with_hud(drawn, layout, target, false, grow, |buffer, data| {
         f.write_buffer(buffer, 0, data)
     });
     painter.draw(f.encoder, f.target, &uniforms);
@@ -1307,16 +1309,21 @@ impl Compositor<Hud> for HudCompositor {
             f.rt.state.classic.reset();
         }
 
+        let scale = f.rt.env().scale;
+        f.rt.state.clock.words.measure(&mut f.rt.text, scale);
+        f.rt.state.fill_bar();
         #[cfg(target_os = "macos")]
         {
             let glass_hud = crate::labs::liquid_glass_hud();
             if !glass_hud
+                && !f.rt.state.clock.active()
                 && !f.rt.state.hover.ui_visible()
                 && !f.rt.state.hover.ui_built()
                 && !f.rt.state.hover.zone_mounted()
                 && f.rt.state.hover.input_mode == rune::OverlayInput::None
             {
-                // Exact stock macOS path while Labs › Liquid Glass HUD is off.
+                // Exact stock macOS path while Liquid Glass HUD is off
+                // and no recording shows its time.
                 let hud = &mut f.rt.state;
                 hud.reduce = reduce;
                 let now = Instant::now();
@@ -1334,7 +1341,14 @@ impl Compositor<Hud> for HudCompositor {
                     drop(clear_pass(f.encoder, f.target));
                     return;
                 };
-                paint(painter(&mut self.gpu, f), f, &drawn, layout, target);
+                paint(
+                    painter(&mut self.gpu, f),
+                    f,
+                    &drawn,
+                    layout,
+                    target,
+                    [0.0; 2],
+                );
                 f.rt.state.drawn = Some(drawn);
                 return;
             }
@@ -1356,7 +1370,8 @@ impl Compositor<Hud> for HudCompositor {
             let active = hud.model.active() || hud.hover.animating();
             hud.animating.store(active, Ordering::Release);
             if !active {
-                let stale_ui = hud.hover.ui_built() || hud.hover.zone_mounted();
+                let stale_ui =
+                    hud.hover.ui_built() || hud.hover.zone_mounted() || hud.clock.built();
                 hud.fade_out();
                 if stale_ui {
                     f.rt.invalidate();
@@ -1379,9 +1394,19 @@ impl Compositor<Hud> for HudCompositor {
                 drop(clear_pass(f.encoder, f.target));
                 return;
             };
+            let clock_changed = hud.clock.step(now, dt, reduce, &drawn.pose);
+            let grow = hud.clock.grow();
+            let clock_built = hud.clock.built();
+            let layout = hud.clock.layout(layout, &drawn.pose);
             let submit_stale = hud.hover.view_submit_stale(hud.model.is_hands_free());
-            let geom =
-                hover_lock::WingGeom::compute(&drawn, layout, glass_hud, hover_progress, hovered);
+            let geom = hover_lock::WingGeom::compute(
+                &drawn,
+                layout,
+                grow[0],
+                glass_hud,
+                hover_progress,
+                hovered,
+            );
             let want_zone = glass_hud && can_hover && drawn.pose.opacity > 0.005;
             let sensor_moved =
                 want_zone && zone_mounted && hud.hover.sensor_moved(geom.hover_sensor);
@@ -1392,37 +1417,21 @@ impl Compositor<Hud> for HudCompositor {
                     layout,
                     target,
                     glass_hud,
-                    geom.right_ext,
+                    [geom.right_ext, grow[1]],
                     |buffer, data| f.write_buffer(buffer, 0, data),
                 )
             };
-            // Draw the pill (dots and the Liquid Glass capsule, widened for
-            // hover) directly into the drawable, then composite Lock / Submit
-            // over it when present.
+            // Draw the pill (dots and the capsule, widened for the time and
+            // hover) directly into the drawable, then composite the time and
+            // Lock / Submit over it when present.
             if let Some((_, p)) = &self.gpu {
                 p.draw(f.encoder, f.target, &uniforms);
             }
-            if ui_built {
-                f.ui.set_fade_stops(f.rt.fade_stops());
-                f.ui.prepare(
-                    f.device,
-                    f.queue,
-                    &mut f.rt.text.atlas,
-                    &f.rt.instances,
-                    f.size,
-                );
-                f.ui.encode_layers(f.encoder);
-                let count = f.rt.instances.len() as u32;
-                f.ui.draw_target_range_with(
-                    f.encoder,
-                    f.target,
-                    f.format,
-                    wgpu::LoadOp::Load,
-                    0..count,
-                    &mut |_, _| {},
-                );
+            if ui_built || clock_built {
+                clock::draw_view(f);
             }
             let view_dirty = hover_step_changed
+                || clock_changed
                 || hover_was_active != hover_is_active
                 || was_hovered != hovered
                 || zone_mounted != want_zone
@@ -1440,14 +1449,14 @@ impl Compositor<Hud> for HudCompositor {
             let hud = &mut f.rt.state;
             hud.reduce = reduce;
             let now = Instant::now();
+            // Windows paces the HUD with its own timer, and Rune caps the `dt`
+            // it hands a compositor at one resume step, so `f.dt` is not the
+            // real gap there (`wall_dt`).
+            #[cfg(target_os = "windows")]
+            let dt = windows_pacing::wall_dt(hud.stepped_at, now, f.dt as f32);
+            #[cfg(not(target_os = "windows"))]
+            let dt = f.dt as f32;
             if hud.model.active() {
-                // Windows paces the HUD with its own timer, and Rune caps the `dt`
-                // it hands a compositor at one resume step, so `f.dt` is not the
-                // real gap there (`wall_dt`).
-                #[cfg(target_os = "windows")]
-                let dt = windows_pacing::wall_dt(hud.stepped_at, now, f.dt as f32);
-                #[cfg(not(target_os = "windows"))]
-                let dt = f.dt as f32;
                 hud.drawn = Some(hud.model.step(now, dt, reduce));
                 #[cfg(target_os = "windows")]
                 {
@@ -1475,8 +1484,17 @@ impl Compositor<Hud> for HudCompositor {
             {
                 hud.last_drawn = Some(now);
             }
-            self.draw(f, &drawn, layout, target);
+            let clock_changed = hud.clock.step(now, dt, reduce, &drawn.pose);
+            let layout = hud.clock.layout(layout, &drawn.pose);
+            let (grow, clock_built) = (hud.clock.grow(), hud.clock.built());
+            self.draw(f, &drawn, layout, target, grow);
+            if clock_built {
+                clock::draw_view(f);
+            }
             f.rt.state.drawn = Some(drawn);
+            if clock_changed {
+                f.rt.invalidate();
+            }
         }
     }
 }

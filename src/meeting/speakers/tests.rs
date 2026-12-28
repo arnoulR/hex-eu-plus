@@ -593,14 +593,11 @@ fn voice_cluster_speakers_round_trip_in_json_and_render_across_calls_and_imports
     let s2 = call
         .speakers
         .add_voice(VoiceCluster::numbered(2).expect("nonzero"));
-    call.diarizer_version = Some(super::diarize::DIARIZER_VERSION);
+    call.diarizer_version = Some(4_u8);
 
     let saved_json = written(&call);
     let parsed_val: serde_json::Value = serde_json::from_str(&saved_json).unwrap();
-    assert_eq!(
-        parsed_val["diarizer_version"],
-        serde_json::json!(super::diarize::DIARIZER_VERSION)
-    );
+    assert_eq!(parsed_val["diarizer_version"], serde_json::json!(4_u8));
     assert_eq!(
         parsed_val["speakers"],
         serde_json::json!([
@@ -611,10 +608,7 @@ fn voice_cluster_speakers_round_trip_in_json_and_render_across_calls_and_imports
 
     let reloaded: MeetingManifest = serde_json::from_str(&saved_json).unwrap();
     assert_eq!(reloaded.speakers, call.speakers);
-    assert_eq!(
-        reloaded.diarizer_version,
-        Some(super::diarize::DIARIZER_VERSION)
-    );
+    assert_eq!(reloaded.diarizer_version, Some(4_u8));
 
     let entries = [
         said(MeetingSource::Microphone, None, 1, "Morning everyone."),

@@ -1,7 +1,7 @@
-//! The dictation shortcut machines: dictation, Labs › Second dictation
+//! The dictation shortcut machines: dictation, Second dictation
 //! shortcut while it is on and bound, Dictate without processing while it is
 //! bound, Labs › Translate's hold-only shortcut while it is on and bound,
-//! Labs › Caps Lock dictation's hands-free toggle, and Labs › More dictation
+//! Caps Lock dictation's hands-free toggle, and More dictation
 //! shortcuts' rows while that Lab is on.
 
 use crate::app_settings::MAX_EXTRA_DICTATION_SHORTCUTS;
@@ -13,7 +13,7 @@ use crate::suppression::{DictationHotkey, HotkeyAction, InputEvent};
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Shortcut {
     Dictation,
-    /// Labs › Second dictation shortcut: dictates as the dictation shortcut
+    /// Second dictation shortcut: dictates as the dictation shortcut
     /// does.
     Second,
     /// Dictate without processing.
@@ -21,9 +21,9 @@ pub(super) enum Shortcut {
     /// Labs › Translate: a hold-only capture whose raw transcript goes to the
     /// private translation sink and is never pasted.
     Translate,
-    /// Labs › Caps Lock dictation: a press toggles a hands-free capture.
+    /// Caps Lock dictation: a press toggles a hands-free capture.
     CapsLock,
-    /// Labs › More dictation shortcuts, by row.
+    /// More dictation shortcuts, by row.
     Extra(usize),
 }
 
@@ -56,10 +56,9 @@ pub(super) struct ActiveCapture {
     pub(super) print: Option<PrintReply>,
 }
 
-/// The dictation shortcut machines: dictation, Labs › Second dictation
+/// The dictation shortcut machines: dictation, Second dictation
 /// shortcut while it is on and bound, Dictate without processing while it is
-/// bound, Labs › Translate's hold shortcut while it is on and bound, Labs ›
-/// More dictation shortcuts' rows, and Labs › Caps Lock dictation's machine.
+/// bound, Labs › Translate's hold shortcut while it is on and bound, More dictation shortcuts' rows, and Caps Lock dictation's machine.
 /// One records at a time, and the one that started a capture finishes or
 /// cancels it.
 pub(super) struct Hotkeys {
@@ -68,13 +67,13 @@ pub(super) struct Hotkeys {
     pub(super) raw: Option<DictationHotkey>,
     /// Labs › Translate's hold-only machine, while Translate is on and bound.
     pub(super) translate: Option<DictationHotkey>,
-    /// Labs › More dictation shortcuts: each bound row's own machine, with
+    /// More dictation shortcuts: each bound row's own machine, with
     /// its own activation mode.
     pub(super) extra: [Option<DictationHotkey>; MAX_EXTRA_DICTATION_SHORTCUTS],
-    /// Labs › Caps Lock dictation's hands-free toggle. Its binding is empty:
+    /// Caps Lock dictation's hands-free toggle. Its binding is empty:
     /// presses arrive from the caps-lock worker, not the shortcut matcher.
     pub(super) caps_lock: DictationHotkey,
-    /// Whether Labs › Caps Lock dictation is on. Its machine takes no input
+    /// Whether Caps Lock dictation is on. Its machine takes no input
     /// while off: an idle machine would track every key and double the
     /// listener's stale-key recoveries without ever acting on them.
     pub(super) caps_lock_enabled: bool,
@@ -134,7 +133,7 @@ impl Hotkeys {
             .chain(self.extra.iter_mut().flatten())
     }
 
-    /// Follows Labs › Caps Lock dictation, clearing its machine's tracked keys
+    /// Follows Caps Lock dictation, clearing its machine's tracked keys
     /// as the Lab turns off so a held key from before can never leak into a
     /// later lock or a stale-key recovery. A recording it no longer serves is
     /// left for `stop_caps_lock` to cancel, which answers any waiting command.
@@ -255,8 +254,7 @@ impl Hotkeys {
             .find_map(DictationHotkey::recording_cancel)
     }
 
-    /// The cancel shortcut a held capture takes by its key alone (Labs ›
-    /// Cancel in any mode), for the tap to keep from the app in front while
+    /// The cancel shortcut a held capture takes by its key alone (Cancel in any mode), for the tap to keep from the app in front while
     /// the trigger's modifiers are down.
     pub(super) fn held_cancel(&self) -> Option<crate::app_settings::RuntimeHotkey> {
         Shortcut::all()
@@ -364,7 +362,7 @@ impl Hotkeys {
             machine.set_double_tap_only(crate::app_settings::double_tap_only());
             machine.set_toggle(crate::app_settings::shortcut_toggle());
             machine.set_cancel(hotkeys.cancel);
-            // Labs › Cancel in any mode: a held Hold capture and a
+            // Cancel in any mode: a held Hold capture and a
             // double-tap lock take the cancel shortcut a toggled one does.
             machine.set_cancel_in_any_mode(hotkeys.cancel_any_mode);
         }
@@ -737,7 +735,7 @@ mod tests {
         assert_eq!(machines.recording_cancel(), Some(escape));
     }
 
-    /// Labs › Cancel in any mode: the saved cancel shortcut reaches the
+    /// Cancel in any mode: the saved cancel shortcut reaches the
     /// dictation machine in Hold through `configure`; off, a Hold recording
     /// still takes none (issue 3399).
     #[test]
@@ -1169,7 +1167,7 @@ mod tests {
         assert!(!machines.takes_escape(at(900)));
     }
 
-    /// Labs › Caps Lock dictation off means its machine takes no input: it
+    /// Caps Lock dictation off means its machine takes no input: it
     /// tracks no keys, so it can never double the listener's stale-key
     /// recovery, and turning the Lab off forgets anything it tracked before.
     #[test]

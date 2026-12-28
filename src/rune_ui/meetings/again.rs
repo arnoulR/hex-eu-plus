@@ -1,4 +1,4 @@
-//! Labs › Transcribe meetings again in a meeting's detail: the ⋯ menu's
+//! Transcribe meetings again in a meeting's detail: the ⋯ menu's
 //! Transcribe again… and Restore previous transcript, the language row a
 //! run starts from, and the run's progress, Cancel, and failure.
 

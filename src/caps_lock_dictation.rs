@@ -1,4 +1,4 @@
-//! Labs › Caps Lock dictation (macOS): a Caps Lock press starts a
+//! Caps Lock dictation (macOS): a Caps Lock press starts a
 //! hands-free dictation, the next press finishes it, and the key's light
 //! shows Hex's state. The platform-independent decisions (press → start or
 //! finish, dictation events → light pattern, the HID/AlphaShift press gate)

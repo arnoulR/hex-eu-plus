@@ -328,6 +328,11 @@ impl IndicatorModel {
         self.scope.span(room, hold);
     }
 
+    /// Spreads the field `open` of the way over `room` pt ([`Scope::fill`]).
+    pub fn fill(&mut self, open: f32, room: f32) {
+        self.scope.fill(open, room);
+    }
+
     /// The frame as it stands, without advancing.
     pub fn frame(&self) -> DotFrame {
         DotFrame {
@@ -461,7 +466,7 @@ impl IndicatorModel {
     }
 
     /// Advances `dt` seconds to `now`; a recording starts crisp when
-    /// `crisp_start` is true (Labs › Liquid Glass HUD on macOS), and as
+    /// `crisp_start` is true (Liquid Glass HUD on macOS), and as
     /// stock otherwise.
     pub fn step_with_start(
         &mut self,

@@ -21,7 +21,7 @@ impl ErrorMetric {
     }
 }
 
-/// Where one model's error rate comes from, as Labs › Model test details
+/// Where one model's error rate comes from, as Model test details
 /// shows it. Every `None` is something the source did not record and the
 /// picker says is unknown; nothing is guessed. Speed figures (`realtime`)
 /// have no record: they are upstream figures whose hardware and method are
@@ -126,24 +126,6 @@ const IVRIT_WHISPER_RECORD: BenchmarkRecord = BenchmarkRecord {
     batch_size: Some(1),
     timestamps: Some(false),
     hardware: Some("Radeon 8060S (Vulkan)"),
-};
-
-/// transcribe.cpp's published conversion benchmark for the Q8_0 file
-/// (handy-computer/parakeet-ultra-gguf's card): LibriSpeech test-clean in
-/// full, batch 8, no timestamps, the `en` hint, decoded on CUDA at
-/// transcribe.cpp 021aa17d. The benchmark artifact's digest and the scorer
-/// versions are unrecorded; not measured in Hex.
-const PARAKEET_ULTRA_RECORD: BenchmarkRecord = BenchmarkRecord {
-    metric: ErrorMetric::Wer,
-    value: 1.80,
-    language: "en",
-    dataset: Some("LibriSpeech test-clean"),
-    source: Some("transcribe.cpp's published conversion benchmark"),
-    source_revision: Some("021aa17d"),
-    utterances: Some(2_620),
-    batch_size: Some(8),
-    timestamps: Some(false),
-    hardware: Some("CUDA"),
 };
 
 /// transcribe.cpp's published conversion benchmark for the Q8_0 file
@@ -272,7 +254,6 @@ pub fn benchmark(model: &ModelDefinition) -> Option<BenchmarkRecord> {
         TranscriptionModelId::Qwen3Asr17B => Some(QWEN3_ASR_1_7B_RECORD),
         TranscriptionModelId::QwenCleoAsr17B => Some(QWENCLEO_RECORD),
         TranscriptionModelId::IvritWhisperLargeV3Turbo => Some(IVRIT_WHISPER_RECORD),
-        TranscriptionModelId::ParakeetUltra => Some(PARAKEET_ULTRA_RECORD),
         TranscriptionModelId::Orukeet => Some(ORUKEET_RECORD),
         TranscriptionModelId::Nemotron35Asr => Some(NEMOTRON_3_5_ASR_RECORD),
         TranscriptionModelId::GigaAmV3 => Some(GIGAAM_V3_RECORD),
@@ -290,7 +271,7 @@ pub fn benchmark(model: &ModelDefinition) -> Option<BenchmarkRecord> {
 }
 
 /// Whether `model` may keep a "Most accurate" badge for `language` with
-/// Labs › Model test details on: it has a record, and every other
+/// Model test details on: it has a record, and every other
 /// recommended model for the language that has one is comparable to it.
 pub(crate) fn most_accurate_is_comparable(model: &ModelDefinition, language: &str) -> bool {
     let Some(record) = benchmark(model) else {

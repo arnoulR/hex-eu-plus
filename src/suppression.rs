@@ -291,7 +291,7 @@ pub enum TapPolicy {
         /// Keep the recording machine's cancel shortcut from the app in front.
         cancel: Option<RuntimeHotkey>,
         /// Claim the cancel key by its key alone, with the trigger's own
-        /// modifiers still down: a held capture under Labs › Cancel in any
+        /// modifiers still down: a held capture under Cancel in any
         /// mode.
         cancel_by_key: bool,
     },
@@ -345,7 +345,7 @@ impl TapPolicy {
     }
 
     /// Whether the cancel key is claimed by its key alone: a held capture
-    /// under Labs › Cancel in any mode.
+    /// under Cancel in any mode.
     pub fn cancel_by_key(self) -> bool {
         match self {
             Self::None => false,
@@ -577,7 +577,7 @@ struct EventTapContext {
     key_tap: AtomicPtr<c_void>,
     observation_tap: AtomicPtr<c_void>,
     physical_tap: AtomicPtr<c_void>,
-    /// Labs › Microphone key alone's tap, present only while its lab is on.
+    /// Microphone key alone's tap, present only while its lab is on.
     dictation_key_tap: AtomicPtr<c_void>,
     /// The microphone key's presses the session tap took, with their releases.
     microphone_key: Mutex<crate::app_settings::MicrophoneKey>,
@@ -769,7 +769,7 @@ unsafe extern "C" fn event_callback(
             _ => crate::middle_mouse_dictation::reset(),
         }
     }
-    // Labs › Caps Lock dictation: every AlphaShift change, including Hex's
+    // Caps Lock dictation: every AlphaShift change, including Hex's
     // own lock reset, reaches the gate; no IOKit runs on this thread.
     if event_type == EVENT_FLAGS_CHANGED {
         // SAFETY: CoreGraphics supplied a valid event to this callback.
@@ -1034,7 +1034,7 @@ fn model_switch_action(input: InputEvent, hotkeys: RuntimeHotkeys) -> Option<Hot
         .map(|_| HotkeyAction::ModelSwitch)
 }
 
-/// Labs › Meeting shortcut, matched like Paste Last: its press is Hex's and
+/// Meeting shortcut, matched like Paste Last: its press is Hex's and
 /// toggles meeting recording.
 fn meeting_action(input: InputEvent, hotkeys: RuntimeHotkeys) -> Option<HotkeyAction> {
     let InputEvent::Key {

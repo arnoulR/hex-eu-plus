@@ -12,7 +12,7 @@ use crate::dictation::modes::output::{
 pub(super) fn deliver_completed(
     target: TranscriptionTarget,
     completed: CompletedTranscript,
-    paste: &mut impl FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>,
+    paste: &mut impl FnMut(&str, PasteMode) -> Result<String>,
     last_transcript: &mut Option<LastDictation>,
     history: Option<&History>,
     pending: &mut PendingSend,
@@ -20,13 +20,10 @@ pub(super) fn deliver_completed(
     let paste_started = Instant::now();
     let timings = completed.timings;
     let return_to = completed.return_to;
-    let paste_audio = completed.paste_audio;
     let input = DeliveryInput {
         target,
         raw_text: completed.raw,
         text: completed.text,
-        ocr_prompt: completed.ocr_prompt,
-        nothing: completed.nothing,
         application: completed.application,
         bundle_name: completed.bundle_name,
         processing: completed.processing,
@@ -40,7 +37,6 @@ pub(super) fn deliver_completed(
         target,
         return_to,
         send_gate: timings.send_gate,
-        paste_audio,
         paste,
         last_transcript,
         history,
@@ -52,7 +48,7 @@ pub(super) fn deliver_completed(
     let outcome = deliver(input, history, &mut adapter)?;
     let (text_paste_ms, history_ms) = (adapter.text_paste_ms, adapter.history_ms);
     let text = match outcome {
-        DeliveryOutcome::VoicePromptNothing | DeliveryOutcome::EmptyOutput => String::new(),
+        DeliveryOutcome::EmptyOutput => String::new(),
         DeliveryOutcome::Delivered { text, recorded, .. } => {
             pending.recorded(recorded);
             text
@@ -80,7 +76,6 @@ struct MacOutputAdapter<'a, F> {
     target: TranscriptionTarget,
     return_to: Option<i32>,
     send_gate: Option<crate::dictation::yolo_mode::SendGate>,
-    paste_audio: Option<Vec<f32>>,
     paste: &'a mut F,
     last_transcript: &'a mut Option<LastDictation>,
     history: Option<&'a History>,
@@ -90,9 +85,7 @@ struct MacOutputAdapter<'a, F> {
     history_ms: Option<u128>,
 }
 
-impl<F: FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>> OutputAdapter
-    for MacOutputAdapter<'_, F>
-{
+impl<F: FnMut(&str, PasteMode) -> Result<String>> OutputAdapter for MacOutputAdapter<'_, F> {
     fn clipboard_text(&mut self) -> Option<String> {
         crate::dictation::clipboard_phrase::system_text()
     }
@@ -100,25 +93,15 @@ impl<F: FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>> OutputAdapter
     fn insert(&mut self, text: &str, plan: InsertPlan) -> Result<InsertResult, String> {
         let (mode, send) = match plan {
             InsertPlan::CopyOnly => (PasteMode::CopyOnly, false),
-            InsertPlan::Paste {
-                send,
-                standalone: true,
-            } => (PasteMode::Standalone, send),
-            InsertPlan::Paste {
-                send: true,
-                standalone: false,
-            } => (PasteMode::Send, true),
-            InsertPlan::Paste {
-                send: false,
-                standalone: false,
-            } => (PasteMode::Continue, false),
+            InsertPlan::Paste { send: true } => (PasteMode::Send, true),
+            InsertPlan::Paste { send: false } => (PasteMode::Continue, false),
         };
         // A posting refusal means no keystroke can land, so say so before
         // another app is brought forward (macOS 27.3's keystroke grant).
         if !matches!(mode, PasteMode::CopyOnly) {
             crate::paste::ensure_keystroke_access().map_err(|error| error.to_string())?;
         }
-        // Labs › Return to app: the app the capture started in comes back
+        // Return to app: the app the capture started in comes back
         // first. When it can't, nothing is pasted; the shared delivery policy
         // keeps the text for Paste last dictation and skips History.
         if !matches!(mode, PasteMode::CopyOnly)
@@ -130,10 +113,8 @@ impl<F: FnMut(&str, PasteMode, Option<&[f32]>) -> Result<String>> OutputAdapter
             );
             return Err(error.to_string());
         }
-        let audio = self.paste_audio.take();
         let started = Instant::now();
-        let pasted =
-            (self.paste)(text, mode, audio.as_deref()).map_err(|error| error.to_string())?;
+        let pasted = (self.paste)(text, mode).map_err(|error| error.to_string())?;
         // The paste returns once ⌘V went, so this is when Return's settle
         // starts, counted once.
         let pasted_at = Instant::now();
@@ -178,8 +159,6 @@ pub(super) fn record_history(
         target,
         raw_text: completed.raw.clone(),
         text: completed.text.clone(),
-        ocr_prompt: completed.ocr_prompt.clone(),
-        nothing: completed.nothing,
         application: completed.application.clone(),
         bundle_name: completed.bundle_name.clone(),
         processing: completed.processing.clone(),
@@ -205,19 +184,13 @@ pub(super) fn recover_output(
     }
 }
 
-/// Paste Last: reinsert the remembered dictation, standing alone when it
-/// carries the signature line so the next dictation never joins it.
+/// Paste Last: reinsert the remembered dictation.
 pub(super) fn paste_last(
     last: Option<&LastDictation>,
     recovered: Option<LastDictation>,
     paste: &mut impl FnMut(&str, PasteMode) -> Result<String>,
 ) -> Result<String, String> {
     let last = resolve_paste_last(last, recovered).map_err(str::to_owned)?;
-    let mode = if last.standalone() {
-        PasteMode::Standalone
-    } else {
-        PasteMode::Continue
-    };
-    paste(last.text(), mode).map_err(|error| error.to_string())?;
+    paste(last.text(), PasteMode::Continue).map_err(|error| error.to_string())?;
     Ok(last.text().to_owned())
 }

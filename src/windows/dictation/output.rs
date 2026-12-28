@@ -42,9 +42,9 @@ impl OutputAdapter for WindowsOutputAdapter<'_> {
                     copied: true,
                 })
             }
-            InsertPlan::Paste { send, standalone } => {
+            InsertPlan::Paste { send } => {
                 let pasted = paster
-                    .paste(text, self.terminal_paste, self.return_to, standalone)
+                    .paste(text, self.terminal_paste, self.return_to)
                     .map_err(|error| format!("{error:#}"))?;
                 if pasted == Paste::Sent && send {
                     let sent = paster
@@ -92,7 +92,6 @@ pub(super) fn process_dictation_job(
     let inference_started = Instant::now();
     let mut transcription_model = None;
     let mut heard_language = None;
-    let mut ocr_prompt = None;
     let transcription = job.transcript.wait().map(|transcribed| {
         tracing::info!(
             source = transcribed.source.label(),
@@ -102,7 +101,6 @@ pub(super) fn process_dictation_job(
         );
         transcription_model = transcribed.model;
         heard_language = transcribed.language;
-        ocr_prompt = transcribed.ocr_prompt;
         transcribed.text
     });
     let inference_ms = inference_started.elapsed().as_millis() as u64;
@@ -144,8 +142,6 @@ pub(super) fn process_dictation_job(
             target,
             raw_text,
             text: processed.text,
-            ocr_prompt,
-            nothing: processed.nothing,
             application: context.application,
             bundle_name: None,
             processing: processed.observation,
@@ -162,7 +158,6 @@ pub(super) fn process_dictation_job(
             last_dictation,
         };
         match deliver(input, history, &mut adapter)? {
-            DeliveryOutcome::VoicePromptNothing => Ok(String::new()),
             DeliveryOutcome::EmptyOutput => Err(EMPTY_PROCESSED_ERROR.into()),
             DeliveryOutcome::Delivered {
                 text,
@@ -215,7 +210,7 @@ pub(super) fn process_paste_last(
             let paste = paster
                 .as_mut()
                 .map_err(|error| format!("{error:#}"))?
-                .paste(last.text(), false, None, last.standalone())
+                .paste(last.text(), false, None)
                 .map_err(|error| format!("{error:#}"))?;
             copied = paste == Paste::Copied;
             Ok(last.text().to_owned())

@@ -17,11 +17,14 @@ use crate::rune_hud::spring::MORPH;
 mod scope;
 pub use scope::*;
 
-/// The most dots [`Scope`] lights; the shader's dot buffer holds this many.
-/// A wide field gets fewer rows ([`Tuning::clamped`]).
 pub const MAX_COLUMNS: usize = 96;
 pub const MAX_ROWS: usize = 15;
-pub const MAX_DOTS: usize = 1024;
+/// The most dots a tuning's own field has: a wide one gets fewer rows
+/// ([`Tuning::clamped`]).
+const FIELD_DOTS: usize = 1024;
+/// The most dots [`Scope`] lights, a field that fills the live words' panel
+/// ([`Scope::fill`]) included; the shader's dot buffer holds this many.
+pub const MAX_DOTS: usize = 2048;
 /// The plate height the HUD window is laid out around.
 pub const PLATE_HEIGHT: f32 = 26.0;
 
@@ -360,7 +363,7 @@ impl Tuning {
             };
             knob.set(&mut self, value);
         }
-        let rows = (MAX_DOTS / self.columns as usize).min(MAX_ROWS);
+        let rows = (FIELD_DOTS / self.columns as usize).min(MAX_ROWS);
         self.rows = self.rows.min(rows as f32);
         self
     }
@@ -533,7 +536,7 @@ mod tests {
         }
         .clamped();
         assert_eq!(wide.rows, 10.0);
-        assert!((wide.columns * wide.rows) as usize <= MAX_DOTS);
+        assert!((wide.columns * wide.rows) as usize <= FIELD_DOTS);
         let narrow = Tuning {
             rows: 15.0,
             ..Tuning::default()

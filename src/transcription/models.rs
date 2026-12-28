@@ -45,7 +45,6 @@ pub enum TranscriptionModelId {
     CohereTranscribe2Nano,
     UnderdogBark3Pro,
     UnderdogBark3Clean,
-    ParakeetUltra,
     Nemotron35Asr,
     GigaAmV3,
     NbWhisperMedium,
@@ -86,7 +85,6 @@ impl TranscriptionModelId {
             Self::CohereTranscribe2Nano => "cohere_transcribe_2_nano",
             Self::UnderdogBark3Pro => "underdog_bark_3_pro",
             Self::UnderdogBark3Clean => "underdog_bark_3_clean",
-            Self::ParakeetUltra => "parakeet_ultra",
             Self::Nemotron35Asr => "nemotron_3_5_asr",
             Self::GigaAmV3 => "gigaam_v3",
             Self::NbWhisperMedium => "nb_whisper_medium",
@@ -99,13 +97,6 @@ impl TranscriptionModelId {
 
     pub const fn is_custom(self) -> bool {
         matches!(self, Self::Custom(_))
-    }
-
-    /// A model behind its own Labs toggle: an import, or Parakeet Ultra. A
-    /// saved choice of one stays saved while it can't run, and the listener
-    /// runs a fallback (`custom_models::runnable`).
-    pub const fn is_labs_gated(self) -> bool {
-        matches!(self, Self::Custom(_) | Self::ParakeetUltra)
     }
 }
 
@@ -129,7 +120,6 @@ impl FromStr for TranscriptionModelId {
             "cohere_transcribe_2_nano" => Ok(Self::CohereTranscribe2Nano),
             "underdog_bark_3_pro" => Ok(Self::UnderdogBark3Pro),
             "underdog_bark_3_clean" => Ok(Self::UnderdogBark3Clean),
-            "parakeet_ultra" => Ok(Self::ParakeetUltra),
             "nemotron_3_5_asr" => Ok(Self::Nemotron35Asr),
             "gigaam_v3" => Ok(Self::GigaAmV3),
             "nb_whisper_medium" => Ok(Self::NbWhisperMedium),
@@ -376,7 +366,7 @@ pub(crate) fn known_language(language: &str) -> Option<&'static str> {
 /// import with a known language, kept while it is missing, changed, or off
 /// so the choice survives until it is fixed ([`super::custom_models::runnable`]).
 pub fn validate_saved(selection: &TranscriptionSelection) -> Result<()> {
-    if selection.model.is_labs_gated() {
+    if selection.model.is_custom() {
         if !is_known_language(&selection.language) {
             bail!("unsupported transcription language: {}", selection.language);
         }
@@ -386,26 +376,20 @@ pub fn validate_saved(selection: &TranscriptionSelection) -> Result<()> {
 }
 
 pub fn validate(selection: &TranscriptionSelection) -> Result<ModelRef> {
-    validate_where(
-        selection,
-        crate::labs::k_quant_models(),
-        crate::labs::parakeet_ultra(),
-    )
+    validate_where(selection, crate::labs::k_quant_models())
 }
 
-/// [`validate`] against `k_quants` and `parakeet_ultra` rather than this
-/// process's Labs switches, so a test or `hex settings apply` can decide
-/// them from settings.
+/// [`validate`] against `k_quants` rather than this process's Labs switch, so a
+/// test or `hex settings apply` can decide it from settings.
 pub(crate) fn validate_where(
     selection: &TranscriptionSelection,
     k_quants: bool,
-    parakeet_ultra: bool,
 ) -> Result<ModelRef> {
     if !is_known_language(&selection.language) {
         bail!("unsupported transcription language: {}", selection.language);
     }
     let model = definition(selection.model);
-    if !model.available_where(k_quants, parakeet_ultra) {
+    if !model.available_where(k_quants) {
         bail!("{} is unavailable", model.name);
     }
     if !model.supports_language(&selection.language) {
@@ -1064,7 +1048,7 @@ mod tests {
         assert!(!orukeet.streams);
         assert!(!orukeet.accepts_language_hint);
         assert!(orukeet.supports_language_detection);
-        assert!(!orukeet.id.is_labs_gated());
+        assert!(!orukeet.id.is_custom());
         assert!(orukeet.available());
         assert!(super::super::model_details::details(orukeet.id).is_some());
         for language in v3.languages.iter().copied().chain([AUTO_LANGUAGE]) {
@@ -1086,7 +1070,7 @@ mod tests {
         assert!(!fluid.streams);
         assert!(!fluid.accepts_language_hint);
         assert!(fluid.supports_language_detection);
-        assert!(!fluid.id.is_labs_gated());
+        assert!(!fluid.id.is_custom());
         assert!(fluid.available());
         // Its card publishes Open ASR Leaderboard and FLEURS figures, never a
         // LibriSpeech test-clean one, so the picker has no single number to
@@ -1102,51 +1086,6 @@ mod tests {
                 "Fluid Speech Pro is never recommended ({language})"
             );
         }
-    }
-
-    #[test]
-    fn parakeet_ultra_is_offered_only_with_its_lab_and_a_saved_choice_survives() {
-        let ultra = definition(TranscriptionModelId::ParakeetUltra);
-        assert_eq!(ultra.available(), crate::labs::parakeet_ultra());
-        assert!(!ultra.streams && !ultra.accepts_language_hint);
-        assert_eq!(ultra.languages, PARAKEET_V3_LANGUAGES);
-        for language in [AUTO_LANGUAGE, "en", "de"] {
-            assert!(
-                choices_for_runtime(language)
-                    .iter()
-                    .all(|choice| choice.model.id != ultra.id),
-                "Ultra is never recommended ({language})"
-            );
-        }
-        let saved = TranscriptionSelection {
-            model: ultra.id,
-            language: "de".into(),
-        };
-        assert!(validate_saved(&saved).is_ok());
-        if !crate::labs::parakeet_ultra() {
-            assert!(validate(&saved).is_err());
-            assert_eq!(
-                super::super::custom_models::runnable(&saved),
-                super::super::custom_models::fallback()
-            );
-        }
-        let mut settings = crate::app_settings::AppSettings::default();
-        assert!(
-            crate::labs::Feature::ParakeetUltra
-                .off_refusal(&settings)
-                .is_none()
-        );
-        settings.transcription = saved;
-        assert!(
-            crate::labs::Feature::ParakeetUltra
-                .off_refusal(&settings)
-                .is_some()
-        );
-        assert!(
-            crate::labs::Feature::BenchmarkDetails
-                .off_refusal(&settings)
-                .is_none()
-        );
     }
 
     #[test]
@@ -1408,7 +1347,6 @@ mod tests {
                 TranscriptionModelId::UnderdogBark3Clean,
                 "underdog_bark_3_clean",
             ),
-            (TranscriptionModelId::ParakeetUltra, "parakeet_ultra"),
             (TranscriptionModelId::Nemotron35Asr, "nemotron_3_5_asr"),
             (TranscriptionModelId::GigaAmV3, "gigaam_v3"),
             (TranscriptionModelId::NbWhisperMedium, "nb_whisper_medium"),
@@ -1746,7 +1684,6 @@ mod tests {
                 FluidSpeechPro,
                 UnderdogBark3Pro,
                 UnderdogBark3Clean,
-                ParakeetUltra,
                 Nemotron35Asr,
             ]
         );

@@ -38,7 +38,7 @@ struct Node {
     process: Process,
 }
 
-/// One application playing through PipeWire now, for Labs › Choose meeting
+/// One application playing through PipeWire now, for Choose meeting
 /// audio: its stable id, its display name, and the node targets its running
 /// output streams answer to.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -484,7 +484,7 @@ pub fn active_microphone_applications() -> Result<Vec<ActiveMicrophoneApplicatio
     watcher().microphone_users(std::process::id() as i32)
 }
 
-/// The applications playing through PipeWire now, for Labs › Choose meeting
+/// The applications playing through PipeWire now, for Choose meeting
 /// audio, or `None` before the first dump. An empty graph would look like
 /// every app stopped playing, so the meeting source keeps the captures it has
 /// until PipeWire has answered once.

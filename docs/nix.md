@@ -13,7 +13,7 @@ not covered by this contract.
 
 ## Run Or Install
 
-On macOS, install the [DMG or Homebrew cask](../README.md#downloads) instead;
+On macOS, build the app as the [README](../README.md#install) describes instead;
 the flake has no `aarch64-darwin` package.
 
 From a checkout, with Nix flakes enabled:

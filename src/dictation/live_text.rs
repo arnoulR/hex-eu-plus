@@ -171,6 +171,38 @@ impl Drop for Publisher {
     }
 }
 
+impl super::Recording {
+    /// Opens the encoder of a capture without a live stream. When the HUD
+    /// shows live words it also previews them, for display only: nothing that
+    /// acts on a stream's partials (Stop phrase, Live typing) sees a preview.
+    pub(super) fn begin_pause_chunks(
+        &mut self,
+        engine: &crate::transcription::engine::TranscriptionEngine,
+    ) {
+        let wanted = crate::app_settings::indicator_live_text() || board_demanded();
+        self.pause_chunks = engine.begin_pause_chunks().map(|chunks| {
+            Box::new(if wanted {
+                chunks.with_previews()
+            } else {
+                chunks
+            })
+        });
+    }
+
+    /// Shows the capture's preview when it changed.
+    pub(super) fn show_preview(&mut self) {
+        let partial = self
+            .pause_chunks
+            .as_mut()
+            .and_then(|chunks| chunks.take_preview());
+        if let Some(partial) = partial {
+            self.live_text
+                .get_or_insert_with(Publisher::new)
+                .show(&partial);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

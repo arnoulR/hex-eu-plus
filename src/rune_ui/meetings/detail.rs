@@ -156,7 +156,7 @@ pub(super) fn detail(ui: &Ui, p: Paint, meeting: &Meeting, layer: &mut Vec<El>) 
     // The title leads the document and scrolls with it; the bar stays.
     let mut body = col().key("detail-body").gap(24.0).pt(4.0).pb(16.0).child(
         match super::tags::block(ui, p, meeting) {
-            // Labs › Meeting tags: the tags sit right under the title.
+            // Meeting tags: the tags sit right under the title.
             Some(tags) => col().key("heading").gap(10.0).child(title).child(tags),
             None => title,
         },

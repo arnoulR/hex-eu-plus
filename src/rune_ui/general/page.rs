@@ -16,12 +16,20 @@ pub(in crate::rune_ui) fn pane(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     if !ui.records_shortcuts() {
         content = content.child(s::desktop_commands(ui, p));
     }
-    content = content
-        .child(basics(ui, p, layer))
-        .child(crate::rune_ui::agent_card::section(ui, p));
+    content = content.child(basics(ui, p, layer));
+    content = content.child(crate::rune_ui::agent_card::section(ui, p));
+    let shortcuts = more_shortcuts(ui, p, layer);
+    if !shortcuts.is_empty() {
+        content = content.child(section(p, "more-shortcuts", tr("Shortcuts"), shortcuts));
+    }
     for (key, title, rows) in [
         ("audio", tr("Audio"), audio(ui, p, layer)),
         ("more-dictation", tr("Dictation"), dictation(ui, p, layer)),
+        (
+            "recording-indicator",
+            tr("Indicator"),
+            indicator(ui, p, layer),
+        ),
         ("output", tr("Pasting"), pasting(ui, p)),
     ] {
         if !rows.is_empty() {
@@ -41,8 +49,8 @@ pub(in crate::rune_ui) fn shows_keep_audio() -> bool {
     feature.audience().reaches(crate::dev_build::is_dev_build()) && feature.managed().is_none()
 }
 
-/// History's settings: how long dictations are kept, Labs › Keep recordings
-/// where that lab shows, and Clear all, which asks before it clears.
+/// History's settings: how long dictations are kept and what is kept with
+/// them, then Clear all, which asks before it clears.
 fn history_section(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     section(p, "history", tr("History"), history_rows(ui, p, layer))
 }
@@ -89,12 +97,11 @@ pub(super) fn history_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRo
         let on = ui.settings.labs.keep_recordings;
         rows.push(
             controls::pressable_row(
-                controls::icon_row_tagged(
+                controls::icon_row(
                     p,
                     "history-keep-audio",
                     &crate::rune_ui::icons::SPEAKER,
                     tr("Keep recordings"),
-                    Some(crate::rune_ui::lists::lab_tag(p)),
                     Some(v2_copy(
                         v2,
                         tr("Saves the audio so you can transcribe a dictation again"),
@@ -110,6 +117,7 @@ pub(super) fn history_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRo
             .into(),
         );
     }
+    rows.extend(moved::rows(ui, p, moved::HISTORY, layer));
     let (title, confirm) = history::clear_labels(ui);
     let title = if v2 && !ui.history.clear_armed {
         tr("Delete all history")
@@ -163,7 +171,7 @@ pub(super) fn history_rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRo
     rows
 }
 
-/// A cancel shortcut. In Toggle it discards the recording; Labs › Cancel in
+/// A cancel shortcut. In Toggle it discards the recording; Cancel in
 /// any mode makes it do the same in Hold and double-tap. A shortcuts portal
 /// would hold its key from every app for as long as Hex runs, so on Wayland
 /// it says to bind `hex dictation cancel` in the desktop instead. Its

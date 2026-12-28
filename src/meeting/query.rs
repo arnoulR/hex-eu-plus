@@ -913,7 +913,7 @@ pub struct ListQuery {
     pub query: Option<String>,
     pub limit: usize,
     pub include_in_progress: bool,
-    /// Only meetings carrying this tag, ignoring case (Labs › Meeting tags).
+    /// Only meetings carrying this tag, ignoring case (Meeting tags).
     pub tag: Option<String>,
 }
 

@@ -1,14 +1,8 @@
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) mod apple_cleanup;
-#[allow(dead_code)]
-pub(crate) mod attachment;
 #[cfg(target_os = "macos")]
 pub(crate) mod audio;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod browser_page;
 pub(crate) mod cancel_confirm;
-pub(crate) mod caret_prompt;
-pub(crate) mod caret_text;
 pub(crate) mod cleanup;
 pub(crate) mod clipboard_phrase;
 #[cfg(target_os = "macos")]
@@ -34,26 +28,19 @@ pub(crate) mod listener_wake;
 pub(crate) mod live_text;
 #[cfg_attr(target_os = "macos", allow(dead_code))]
 pub(crate) mod modes;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) mod neutral_voice;
 mod numbers;
-pub(crate) mod ocr;
-pub(crate) mod ocr_capture;
 mod opening_head;
 pub(crate) mod paste_last;
 #[cfg_attr(not(any(target_os = "windows", test)), allow(dead_code))]
 pub(crate) mod paste_target;
 #[cfg_attr(any(target_os = "linux", target_os = "windows"), allow(dead_code))]
 pub(crate) mod processor;
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) mod prompt_rewrite;
 mod release_tail;
 pub(crate) mod repeats;
 #[cfg_attr(not(any(target_os = "macos", test)), allow(dead_code))]
 pub(crate) mod screen_vocabulary;
 pub(crate) mod service;
 pub(crate) mod short_terms;
-pub(crate) mod signature;
 pub(crate) mod sound_alike;
 pub(crate) mod spoken_formatting;
 pub(crate) mod spoken_symbols;
@@ -62,9 +49,9 @@ mod streaming_resampler;
 pub(crate) mod style;
 pub(crate) mod tech_words;
 pub(crate) mod text_replacements;
+pub(crate) mod trigger_phrase;
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) mod vocabulary;
-pub(crate) mod voice_prompt;
 pub(crate) mod yolo_mode;
 
 use std::collections::VecDeque;
@@ -123,7 +110,7 @@ pub enum DictationFlavour {
     /// Labs › Terminal paste shortcut: processed like a normal dictation,
     /// but pasted with Ctrl+Shift+V whatever Terminal paste says.
     TerminalPaste,
-    /// Labs › Second dictation shortcut: another key that dictates exactly
+    /// Second dictation shortcut: another key that dictates exactly
     /// like the dictation shortcut. It is its own owner, so neither
     /// shortcut finishes or double-taps the other's capture.
     Second,
@@ -746,11 +733,6 @@ struct Recording {
     suppression_reports: Option<mpsc::Receiver<CaptureInstant>>,
     #[cfg(target_os = "macos")]
     capture: Option<crate::audio::recording_environment::CaptureMarker>,
-    /// Keeps Apple's on-device model loaded for Labs › Clean up with Apple
-    /// Intelligence from the moment this recording is intentional (at start,
-    /// or when it passes the hold threshold) until it is dropped.
-    #[cfg(target_os = "macos")]
-    apple_warmth: Option<crate::dictation::apple_cleanup::warmth::Warmth>,
     /// Filters Hex Microphone from the hold threshold until the recording
     /// ends (macOS follows its recording environment instead).
     #[cfg(target_os = "linux")]
@@ -812,8 +794,6 @@ impl Recording {
             suppression_reports: None,
             #[cfg(target_os = "macos")]
             capture: None,
-            #[cfg(target_os = "macos")]
-            apple_warmth: None,
             #[cfg(target_os = "linux")]
             voice_filter: None,
         })
@@ -898,27 +878,12 @@ impl Recording {
         }
         self.intentional = true;
         #[cfg(target_os = "macos")]
-        {
-            self.begin_apple_warmth();
-            self.environment.activate(&mut self.suppression_reports);
-        }
+        self.environment.activate(&mut self.suppression_reports);
         #[cfg(target_os = "linux")]
         {
             self.voice_filter = Some(crate::audio::hex_microphone::Dictation::begin());
         }
         true
-    }
-
-    /// Starts keeping Apple's on-device model loaded for this recording, once
-    /// it is intentional. Only the app's own capture has a recording
-    /// environment, so tests and resamplers never prewarm the model.
-    #[cfg(target_os = "macos")]
-    fn begin_apple_warmth(&mut self) {
-        if self.apple_warmth.is_none()
-            && !matches!(self.environment, RecordingEnvironmentState::Disabled)
-        {
-            self.apple_warmth = crate::dictation::apple_cleanup::warmth::Warmth::begin();
-        }
     }
 
     /// Raises the head for the moment output suppression actually took
@@ -1175,11 +1140,6 @@ impl DictationCapture {
                 .recording_environment
                 .is_some()
                 .then(crate::audio::recording_environment::CaptureMarker::new);
-            // Like the environment, the prewarm waits for intent: a tap or
-            // chord that never holds loads no model.
-            if intentional {
-                recording.begin_apple_warmth();
-            }
         }
         recording.pre_press = crate::audio::duration_for_frames(pre_roll, self.sample_rate);
         let skip = self.ring.len() - pre_roll;
@@ -1349,6 +1309,9 @@ impl DictationCapture {
     /// input method, a `/dictations` client, or Stop phrase's matching, without
     /// showing the plate.
     pub fn report_live_text(&mut self) -> Option<Partial> {
+        if let Some(recording) = &mut self.recording {
+            recording.show_preview();
+        }
         let partial = self.take_partial()?;
         let recording = self.recording.as_mut()?;
         tracing::debug!(
@@ -1392,12 +1355,7 @@ impl DictationCapture {
             recording.prewarm_sent = Some(now);
             engine.prewarm();
         }
-        // A local OCR capture decodes the whole clip with its OCR prompt;
-        // background pause chunks would decode without it.
-        let local_ocr_prompt =
-            crate::labs::local_ocr() && crate::dictation::vocabulary::uses_ocr_prompt();
         if recording.pause_chunks.is_some()
-            || local_ocr_prompt
             || recording.stream.as_ref().is_some_and(|stream| {
                 recording.feed_limit.is_some() || !stream.needs_screen_terms()
             })
@@ -1418,11 +1376,11 @@ impl DictationCapture {
                 reason = engine
                     .stream_refusal()
                     .unwrap_or("no live stream is available"),
-                "no live stream has opened yet; provisional words show only if one opens later"
+                "no live stream has opened yet; live words come from previews"
             );
         }
         if recording.stream.is_none() {
-            recording.pause_chunks = engine.begin_pause_chunks().map(Box::new);
+            recording.begin_pause_chunks(engine);
         }
         recording.show_live_text = recording.stream.is_some()
             && (crate::app_settings::indicator_live_text()
@@ -1498,6 +1456,9 @@ impl DictationCapture {
             + ended_at.duration_since(recording.started_at)
             + tail.min(release_tail::MIN_RELEASE_TAIL);
         recording.feed_limit = Some(samples_for(through, PARAKEET_SAMPLE_RATE));
+        if let Some(chunks) = &mut recording.pause_chunks {
+            chunks.end_previews();
+        }
     }
 
     /// Finishes at the exact `ended_at` event, keeping audio through

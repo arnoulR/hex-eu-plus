@@ -461,7 +461,7 @@ impl DictationAudio {
     }
 
     /// [`Self::cancel`], handing back the 16 kHz audio said from the press
-    /// through `at` (Labs › Keep cancelled words).
+    /// through `at` (Keep cancelled words).
     #[cfg(target_os = "macos")]
     pub fn cancel_spoken(&self, at: CaptureInstant) -> Result<Vec<f32>> {
         self.call(|reply| Command::CancelSpoken { at, reply })

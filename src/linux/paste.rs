@@ -593,27 +593,18 @@ impl LinuxPaster {
 
     /// Pastes a dictation, joined onto the one before it when the person
     /// did nothing in between, as macOS and Windows join them. Only where
-    /// [`activity`] reports their input; elsewhere it pastes as is. A
-    /// `standalone` paste neither joins the previous one nor leaves a
-    /// continuation for the next (Labs › Signature).
-    pub(crate) fn paste_dictation(
-        &mut self,
-        text: &str,
-        shift: bool,
-        standalone: bool,
-    ) -> Result<()> {
+    /// [`activity`] reports their input; elsewhere it pastes as is.
+    pub(crate) fn paste_dictation(&mut self, text: &str, shift: bool) -> Result<()> {
         let Some(revision) = activity::revision() else {
             return self.paste(text, shift);
         };
-        let joinable = !standalone;
         let text = self
             .continuation
-            .join(revision, joinable, text)
+            .join(revision, text)
             .unwrap_or_else(|| text.to_string());
         self.paste(&text, shift)?;
-        // Only a paste that reached the app is continued by the next one, and
-        // a standalone paste ends the continuation instead.
-        self.continuation.record(revision, joinable, text);
+        // Only a paste that reached the app is continued by the next one.
+        self.continuation.record(revision, text);
         Ok(())
     }
 
@@ -631,7 +622,7 @@ impl LinuxPaster {
     /// clipboard a typed-text job saved before it copied the selection.
     /// `shift` asks for Ctrl+Shift+V whatever the saved Terminal paste
     /// setting says. `keep` leaves the paste on the clipboard instead of
-    /// restoring it (Labs › Keep dictation on clipboard).
+    /// restoring it (Keep dictation on clipboard).
     fn paste_as(
         &mut self,
         bytes: &[u8],
@@ -1096,7 +1087,7 @@ mod tests {
         );
     }
 
-    /// Labs › Keep dictation on clipboard: a kept paste cancels the restore
+    /// Keep dictation on clipboard: a kept paste cancels the restore
     /// an earlier paste left pending and keeps nothing to put back, so a
     /// later restoring paste cannot bring an older clipboard back.
     #[test]
@@ -1438,7 +1429,7 @@ mod tests {
             "the transcript stayed on a clipboard that was empty"
         );
 
-        // Labs › Keep dictation on clipboard: the dictation stays, and the
+        // Keep dictation on clipboard: the dictation stays, and the
         // clipboard it replaced never comes back.
         Selection::Wayland
             .restore(Snapshot::Wayland(original.clone()))

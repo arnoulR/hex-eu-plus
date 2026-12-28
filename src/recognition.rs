@@ -102,7 +102,7 @@ pub enum RecognitionControl {
     /// What is recording, for `hex status`.
     CaptureStatus { reply: SyncSender<CaptureSnapshot> },
     /// Transitions an actively held hold-to-talk dictation into hands-free
-    /// locked mode (Labs › Liquid Glass HUD, macOS).
+    /// locked mode (Liquid Glass HUD, macOS).
     LockActive,
     /// `/dictations`, which a local API client owns.
     Dictation(DictationControl),
@@ -219,7 +219,7 @@ pub fn listen(
         history,
         wake.clone(),
     );
-    // Labs › Keep cancelled words follows its switch on every pass, so
+    // Keep cancelled words follows its switch on every pass, so
     // turning it on or off applies without a restart.
     #[cfg(target_os = "macos")]
     let mut cancelled = cancelled_words::Keeper::new(kept_history, dictation_worker.engine());
@@ -835,7 +835,6 @@ pub fn listen(
                     && dictation_worker.started_by_shortcut()
                     && let Some(writer) = cancelled.writer()
                 {
-                    dictation_worker.cancel_hotkey();
                     writer.cancel(&input, capture_at)?;
                     context.cancel();
                     feedback::retract_start();
@@ -853,7 +852,7 @@ pub fn listen(
                     raw,
                     print,
                     match shortcut {
-                        // Labs › Each shortcut picks a mode (macOS: the extra
+                        // Each shortcut picks a mode (macOS: the extra
                         // shortcuts' own Lab).
                         #[cfg(target_os = "macos")]
                         Shortcut::Extra(index) if action == HotkeyAction::Start => {
@@ -1275,7 +1274,7 @@ mod tests {
     use crate::recognition::guards::release_for_press;
     use crate::suppression::InputEvent;
 
-    /// Labs › Second dictation shortcut (issue 627): each shortcut follows
+    /// Second dictation shortcut (issue 627): each shortcut follows
     /// the same double-tap lock, the one that started a capture finishes
     /// it, and the other stands down while it records.
     #[test]
@@ -1380,7 +1379,7 @@ mod tests {
         })
     }
 
-    /// Labs › More dictation shortcuts: each extra row triggers its own way
+    /// More dictation shortcuts: each extra row triggers its own way
     /// while the dictation shortcut keeps its global mode.
     #[test]
     fn each_extra_shortcut_keeps_its_own_mode() {

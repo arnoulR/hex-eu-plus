@@ -111,7 +111,7 @@ pub enum ControlCommand {
         /// The exact id `hex meetings list --json` prints.
         id: String,
     },
-    /// Labs › Transcribe meetings again: transcribe finished or failed
+    /// Transcribe meetings again: transcribe finished or failed
     /// meeting `id` again from its saved audio, in `language` or
     /// dictation's. Answers once it is under way.
     MeetingRetranscribe {
@@ -914,14 +914,13 @@ pub fn model_selection(
 ) -> Result<crate::transcription::models::TranscriptionSelection, ControlError> {
     let labs = ModelLabs {
         k_quants: crate::labs::k_quant_models(),
-        parakeet_ultra: crate::labs::parakeet_ultra(),
     };
     model_selection_where(settings, model, language, labs)
 }
 
 /// The selection `hex model use` or `install` asks for, as
 /// [`model_selection`], and with a comma list for `language` (`en,es`) Auto
-/// plus the languages Labs › Only my languages limits it to, for the host to
+/// plus the languages Only my languages limits it to, for the host to
 /// save as `labs.auto_languages`. Each listed language must be one the
 /// model's Auto can be limited to.
 pub fn model_request(
@@ -946,7 +945,7 @@ pub fn model_request(
     {
         return Err(ControlError::new(
             "disabled",
-            "a list of languages needs Labs › Only my languages: hex labs on only-my-languages",
+            "a list of languages needs Only my languages: hex labs on only-my-languages",
         ));
     }
     let selection = model_selection(settings, model, Some(AUTO_LANGUAGE))?;
@@ -990,7 +989,6 @@ pub fn model_selection_in(
     let labs = ModelLabs {
         k_quants: Feature::KQuantModels.enabled_under(settings, policy)
             && crate::labs::k_quants_run_on(settings.transcription_device),
-        parakeet_ultra: Feature::ParakeetUltra.enabled_under(settings, policy),
     };
     model_selection_where(settings, model, language, labs)
 }
@@ -1010,8 +1008,6 @@ fn k_quant_requirement() -> &'static str {
 struct ModelLabs {
     /// Labs › Smaller model files.
     k_quants: bool,
-    /// Labs › Parakeet Ultra.
-    parakeet_ultra: bool,
 }
 
 /// [`model_selection`] against `labs` rather than this process's Labs
@@ -1066,14 +1062,6 @@ fn model_selection_where(
             ));
         }
     }
-    if parsed == Some(TranscriptionModelId::ParakeetUltra) && !labs.parakeet_ultra {
-        return Err(ControlError::new(
-            "model-unavailable",
-            format!(
-                "`{model}` can't be used: turn on Labs › Parakeet Ultra: hex labs on parakeet-ultra"
-            ),
-        ));
-    }
     // An import whose weights use the K quants runs only with its Labs
     // toggle on, and on Linux and Windows only on the CPU.
     if let Some(TranscriptionModelId::Custom(id)) = parsed
@@ -1088,7 +1076,7 @@ fn model_selection_where(
     let id = parsed
         .filter(|id| {
             let definition = crate::transcription::models::definition(*id);
-            definition.available_where(k_quants, labs.parakeet_ultra)
+            definition.available_where(k_quants)
         })
         .ok_or_else(|| {
             ControlError::new(
@@ -1103,8 +1091,7 @@ fn model_selection_where(
         selection.language = language.into();
     }
     let definition = crate::transcription::models::definition(id);
-    let ultra = labs.parakeet_ultra;
-    crate::transcription::models::validate_where(&selection, k_quants, ultra).map_err(|error| {
+    crate::transcription::models::validate_where(&selection, k_quants).map_err(|error| {
         let supported = if definition.languages.contains(&"*") {
             "any language code Hex EU+ knows (en, de, fr, ja, …)".to_owned()
         } else {
@@ -1223,7 +1210,7 @@ mod tests {
     use super::*;
 
     /// `hex model use whisper --language en,es` selects Auto and the list
-    /// Labs › Only my languages limits it to; one language is as before.
+    /// Only my languages limits it to; one language is as before.
     #[test]
     fn a_language_list_selects_auto_limited_to_it() {
         use crate::transcription::models::TranscriptionModelId;
@@ -1351,10 +1338,7 @@ mod tests {
         let k_quant = import(&write("k.gguf", 14, 256), TensorTypes::WITH_K_QUANTS);
         let plain = import(&write("plain.gguf", 8, 64), TensorTypes::STANDARD);
         let settings = crate::app_settings::AppSettings::default();
-        let labs = |k_quants| ModelLabs {
-            k_quants,
-            parakeet_ultra: false,
-        };
+        let labs = |k_quants| ModelLabs { k_quants };
         let error = model_selection_where(&settings, k_quant.as_str(), Some("en"), labs(false))
             .unwrap_err();
         assert_eq!(error.code, "model-unavailable");

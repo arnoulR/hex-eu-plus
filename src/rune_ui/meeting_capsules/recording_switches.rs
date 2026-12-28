@@ -1,6 +1,6 @@
 //! The open recording pill's switch rows, between Stop and the copies: Pause
-//! or Resume (Labs › Pause meeting recordings, #4161), Mute or Unmute the
-//! microphone (Labs › Mute the microphone while recording). Each row shows
+//! or Resume (Pause meeting recordings, #4161), Mute or Unmute the
+//! microphone (Mute the microphone while recording). Each row shows
 //! only while its lab is on.
 //! Hex EU+ adds its consent rows to every recording ([`crate::meeting::consent`]):
 //! Everyone agreed and Copy notice for the chat until someone confirms, then

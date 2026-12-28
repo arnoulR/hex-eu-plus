@@ -1,4 +1,4 @@
-//! Labs › Copy dictation audio: one kept History recording on the clipboard
+//! Copy dictation audio: one kept History recording on the clipboard
 //! as a file. The clipboard write runs on a worker like Transcribe again,
 //! since another app can hold it for a while, and its answer lands back
 //! through the window's waker.
@@ -67,7 +67,7 @@ impl HistoryPane {
     }
 }
 
-/// Labs › Copy dictation audio: entry `id`'s kept WAV goes on the clipboard
+/// Copy dictation audio: entry `id`'s kept WAV goes on the clipboard
 /// as a file, on a worker, since another app can hold the clipboard for a
 /// while. A missing file or a refused clipboard says so under the row, as a
 /// failed Play does; nothing is copied without a recording.

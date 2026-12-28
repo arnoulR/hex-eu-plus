@@ -1,4 +1,4 @@
-//! Labs › Only my languages under General › Language: while Language is
+//! Your languages, under General › Language: while Language is
 //! Auto on a model whose Auto can be limited, the languages it picks among.
 //! The list is shared by every model; each model's menu offers the languages
 //! it knows, and a saved language it doesn't know stays saved for the next.
@@ -22,7 +22,7 @@ const MENU: Menu = Menu::Pick(KEY);
 /// How the selected model's Auto can be limited, while the row shows.
 fn kind(ui: &Ui) -> Option<AutoLanguages> {
     let selection = &ui.settings.transcription;
-    if !Feature::OnlyMyLanguages.on(&ui.settings) || selection.language != AUTO_LANGUAGE {
+    if Feature::OnlyMyLanguages.managed().is_some() || selection.language != AUTO_LANGUAGE {
         return None;
     }
     Some(transcription_models::definition(selection.model).auto_languages())
@@ -52,7 +52,12 @@ pub(super) fn rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
         return Vec::new();
     };
     let model = transcription_models::definition(ui.settings.transcription.model);
-    let saved = &ui.settings.labs.auto_languages;
+    // A list saved while the feature is off limits nothing.
+    let saved: &[String] = if Feature::OnlyMyLanguages.on(&ui.settings) {
+        &ui.settings.labs.auto_languages
+    } else {
+        &[]
+    };
     let offered = menu_order(&model.auto_language_choices());
     let chosen: Vec<&str> = saved
         .iter()
@@ -66,6 +71,10 @@ pub(super) fn rows(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<CardRow> {
             selected: chosen.contains(&code),
             choose: Box::new(move |ui: &mut Ui| {
                 ui.update(|settings| {
+                    if !Feature::OnlyMyLanguages.on(settings) {
+                        settings.labs.auto_languages.clear();
+                        Feature::OnlyMyLanguages.set(settings, true);
+                    }
                     let list = &mut settings.labs.auto_languages;
                     match list.iter().position(|saved| saved == code) {
                         Some(index) => {

@@ -362,13 +362,10 @@ pub(super) fn validate(
         ShortcutValidationError::Policy(refusal) => match refusal {
             ShortcutRefusal::BarePrimaryClick
             | ShortcutRefusal::BareErase
-            | ShortcutRefusal::NeedsSectionKeyLab
             | ShortcutRefusal::NeedsNavigationKeyLab { .. }
             | ShortcutRefusal::NeedsSpecialKeysLab { alone: true, .. }
             | ShortcutRefusal::NeedsModifierForKey { .. } => tr("Add a modifier"),
-            ShortcutRefusal::NeedsMouseShortcutsLab
-            | ShortcutRefusal::NeedsMicrophoneKeyLab
-            | ShortcutRefusal::NeedsSpecialKeysLab { alone: false, .. } => tr("Unsupported key"),
+            ShortcutRefusal::NeedsSpecialKeysLab { alone: false, .. } => tr("Unsupported key"),
             ShortcutRefusal::InUse => tr("Already in use"),
         },
     })
@@ -988,7 +985,7 @@ const RECORDER_CAP_INSET: f32 = 3.0;
 const HELD_FADE: f32 = 8.0;
 const HELD_SHADOW_ROOM: f32 = (RECORDER_HEIGHT - KeySize::Small.height()) / 2.0;
 
-/// The recorders' keys for Labs › More dictation shortcuts' rows (macOS):
+/// The recorders' keys for More dictation shortcuts' rows (macOS):
 /// one static key per row, in the rows' order.
 #[cfg(target_os = "macos")]
 const EXTRA_HOTKEY_KEYS: [&str; crate::app_settings::MAX_EXTRA_DICTATION_SHORTCUTS] = [
@@ -1262,80 +1259,6 @@ mod special_keys_tests {
         }
     }
 }
-
-/// Issue 1050: the ISO section key alone needs Labs › § key alone on
-/// Linux and macOS; with a modifier it records as before. Linux's recorder
-/// checks the lab itself; macOS's recorder records the chord and `validate`
-/// refuses it here, before saving.
-#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
-mod section_key_tests {
-    use super::*;
-    use crate::app_settings::ISO_SECTION_KEY_CODE;
-
-    #[test]
-    fn section_alone_needs_its_labs_toggle() {
-        let section = HotkeyBinding {
-            modifiers: HotkeyModifiers::default(),
-            key: Some(HotkeyKey::named("§")),
-        };
-        let with_control = HotkeyBinding {
-            modifiers: HotkeyModifiers::control_option(),
-            key: Some(HotkeyKey::named("§")),
-        };
-        let mut settings = AppSettings::default();
-        assert_eq!(
-            validate(&settings, ShortcutTarget::Dictation, &section),
-            Err(tr("Add a modifier"))
-        );
-        assert_eq!(
-            validate(&settings, ShortcutTarget::Dictation, &with_control),
-            Ok(())
-        );
-        settings.labs.section_key_alone = true;
-        assert_eq!(
-            validate(&settings, ShortcutTarget::Dictation, &section),
-            Ok(())
-        );
-        assert_eq!(section.keycaps(), ["§"]);
-    }
-
-    /// macOS labels the section key by what it types on a dead-key layout,
-    /// `{code: 10, label: "^"}`; validation still knows it is the section
-    /// key.
-    #[test]
-    fn a_dead_key_section_binding_needs_its_labs_toggle_on_macos() {
-        if !cfg!(target_os = "macos") {
-            return;
-        }
-        let dead_key = HotkeyBinding {
-            modifiers: HotkeyModifiers::default(),
-            key: Some(HotkeyKey {
-                code: ISO_SECTION_KEY_CODE,
-                label: "^".into(),
-            }),
-        };
-        assert!(dead_key.is_lone_section_key());
-        let mut settings = AppSettings::default();
-        assert_eq!(
-            validate(&settings, ShortcutTarget::Dictation, &dead_key),
-            Err(tr("Add a modifier"))
-        );
-        settings.labs.section_key_alone = true;
-        assert_eq!(
-            validate(&settings, ShortcutTarget::Dictation, &dead_key),
-            Ok(())
-        );
-    }
-}
-
-/// Issue 181: any shortcut on the microphone (dictation) key needs Labs ›
-/// Microphone key alone on macOS, with or without a modifier. macOS's
-/// recorder records the chord and `validate` refuses it here, before saving,
-/// with the same "Unsupported key" the key gave before. Dictation, Cancel,
-/// and Screenshots all go through this check.
-#[cfg(all(test, target_os = "macos"))]
-#[path = "settings_microphone_key_tests.rs"]
-mod microphone_key_tests;
 
 /// Plain ⌫ while recording turns an optional shortcut off; a required one
 /// ignores it, and ⌫ with a modifier records like any key.

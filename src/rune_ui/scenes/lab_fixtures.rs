@@ -97,7 +97,7 @@ pub(super) fn labs_with_some_on(ui: &mut Ui) {
     ui.labs_open = true;
 }
 
-/// General with Labs › Only my languages on, `model` on Auto, and English
+/// General with Only my languages on, `model` on Auto, and English
 /// and Spanish chosen.
 pub(super) fn auto_languages(ui: &mut Ui, model: TranscriptionModelId) {
     *ui = portal_fixture();

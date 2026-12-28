@@ -285,7 +285,6 @@ export type ModelId =
   | "cohere_transcribe"
   | "underdog_bark_3_pro"
   | "underdog_bark_3_clean"
-  | "parakeet_ultra"
   | "nemotron_3_5_asr"
   | "gigaam_v3"
   | "nb_whisper_medium"

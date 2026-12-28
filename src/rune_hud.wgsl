@@ -128,8 +128,10 @@ struct DotUniforms {
     // The Liquid Glass capsule's rim, top glint, a spare, and shadow, 0–1
     // (Labs › Liquid Glass HUD).
     glass: vec4f,
-    // Hover Lock -> Submit's widened pill: the dots' own plate middle from the
-    // pill's (pt) and its half width; zero when not widened.
+    // A pill widened by the recording's time or hover Lock -> Submit: the dots' own plate middle from the
+    // pill's (pt) and its half width; zero when not widened. Then the live
+    // words' panel: how far the pill reaches past the dots' row, pt, down when
+    // positive and up when negative.
     wing: vec4f,
 }
 
@@ -269,8 +271,8 @@ fn ears(window_point: vec2f, island_shape: f32) -> vec4f {
 // `var<immediate> u: DotUniforms;` on a device with immediates
 // (`Painter::new`).
 @group(0) @binding(0) var<uniform> u: DotUniforms;
-// `MAX_DOTS` (1024) dots, two u16 halves to a u32, four u32 to a vec4.
-@group(0) @binding(1) var<uniform> dots: array<vec4u, 256>;
+// `MAX_DOTS` (2048) dots, two u16 halves to a u32, four u32 to a vec4.
+@group(0) @binding(1) var<uniform> dots: array<vec4u, 512>;
 
 fn dot_value(index: i32) -> vec2f {
     let word = dots[index / 4][index % 4];
@@ -289,7 +291,11 @@ fn dot_scope_fragment(in: Varyings) -> @location(0) vec4f {
     let aa = pixel * 0.75 + softness * 0.72;
     let half_size = vec2f(u.width, u.height) * 0.5;
     let radius = clamp(u.field.x, 0.0, u.height * 0.5);
-    let distance = rounded_box(point, half_size, radius);
+    // The capsule's own body, which the live words' panel makes taller than
+    // the dots' row.
+    let body = point - vec2f(0.0, u.wing.z * 0.5);
+    let body_half = half_size + vec2f(0.0, abs(u.wing.z) * 0.5);
+    let distance = rounded_box(body, body_half, radius);
     let dark = u.dark > 0.5;
     var result = vec4f(0.0);
     let in_island = u.plate_layout.w > 0.5;
@@ -309,7 +315,7 @@ fn dot_scope_fragment(in: Varyings) -> @location(0) vec4f {
     let shape = coverage(distance, edge_aa) * island_shape;
     if (!dots_only) {
         if (!glass_hud) {
-            let shadow_distance = rounded_box(point - vec2f(0.0, 3.0), half_size, radius);
+            let shadow_distance = rounded_box(body - vec2f(0.0, 3.0), body_half, radius);
             composite(&result, u.shadow.rgb, u.shadow.a * (0.5 - 0.5 * tanh(shadow_distance / 6.5)));
             composite(&result, u.plate.rgb, u.plate.a * shape);
             composite(&result, u.rim.rgb, u.rim.a * coverage(abs(distance) - 0.3, aa));
@@ -323,13 +329,13 @@ fn dot_scope_fragment(in: Varyings) -> @location(0) vec4f {
             let rim_k = 2.0 * clamp(u.glass.x, 0.0, 1.0);
             let glint_k = 2.0 * clamp(u.glass.y, 0.0, 1.0);
             let shadow_k = 2.0 * clamp(u.glass.w, 0.0, 1.0);
-            let n = rounded_box_normal(point, half_size, radius);
+            let n = rounded_box_normal(body, body_half, radius);
             let top = clamp(-n.y, 0.0, 1.0);
             let bottom = clamp(n.y, 0.0, 1.0);
 
             // A tight contact shadow over a short ambient one.
-            let contact_d = rounded_box(point - vec2f(0.0, 0.9), half_size, radius);
-            let ambient_d = rounded_box(point - vec2f(0.0, 2.4), half_size, radius);
+            let contact_d = rounded_box(body - vec2f(0.0, 0.9), body_half, radius);
+            let ambient_d = rounded_box(body - vec2f(0.0, 2.4), body_half, radius);
             let thrown = 0.34 * falloff(contact_d, 1.3) + 0.10 * falloff(ambient_d, 3.6);
             composite(&result, u.shadow.rgb, shadow_k * thrown * (1.0 - shape));
 
@@ -346,7 +352,8 @@ fn dot_scope_fragment(in: Varyings) -> @location(0) vec4f {
         }
     }
 
-    // The dots keep their own plate while hover Lock -> Submit widens the pill.
+    // The dots keep their own plate while the recording's time or hover
+    // Lock -> Submit widens the pill.
     let dot_plate = vec2f(u.wing.x, 0.0);
     let dot_half_size = vec2f(select(half_size.x, u.wing.y, u.wing.y > 0.5), half_size.y);
 

@@ -1,4 +1,4 @@
-//! Labs › Return to app: a dictation pastes into the app its capture started
+//! Return to app: a dictation pastes into the app its capture started
 //! in. Another app can come to the front while the person is still talking (a
 //! window pops up, a notification opens); this brings the starting app back
 //! before the paste. When that can't be confirmed in time, nothing is pasted
@@ -31,7 +31,7 @@ pub(crate) enum Decision {
 }
 
 /// The app in front when a capture starts, which its paste returns to.
-/// `None` unless Labs › Return to app is on, and never Hex itself.
+/// `None` unless Return to app is on, and never Hex itself.
 pub(crate) fn capture_start() -> Option<i32> {
     if !crate::labs::return_to_app() {
         return None;

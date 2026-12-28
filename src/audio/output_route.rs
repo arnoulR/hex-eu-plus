@@ -1,7 +1,7 @@
 //! What an output is, and which outputs exist: whether the default plays
 //! through speakers or headphones for Labs › Only on speakers (anything Hex
 //! can't classify counts as speakers, so "While dictating" applies as
-//! before), and on macOS the output devices Labs › Choose meeting audio
+//! before), and on macOS the output devices Choose meeting audio
 //! offers, with the Core Audio UID a meeting's tap names.
 
 /// What the default output is, as far as "While dictating" cares.
@@ -273,7 +273,7 @@ fn default_first(
     devices
 }
 
-/// The output devices Labs › Choose meeting audio offers, the default first,
+/// The output devices Choose meeting audio offers, the default first,
 /// as the Core Audio UID a meeting's tap names and the device's own name. A
 /// read that cannot answer lists nothing, which keeps the Meetings pane
 /// usable; capturing a choice that isn't listed records silence.
@@ -552,7 +552,7 @@ pub(crate) fn meeting_sinks() -> Option<Vec<String>> {
     (!chosen.is_empty()).then_some(chosen)
 }
 
-/// The outputs Labs › Choose meeting audio offers: every sink a meeting can
+/// The outputs Choose meeting audio offers: every sink a meeting can
 /// capture, default first, each with the sound server's description. `None`
 /// when the sound server cannot be read.
 #[cfg(target_os = "linux")]

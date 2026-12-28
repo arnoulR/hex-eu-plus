@@ -79,7 +79,7 @@ fn unsupported(key: &Key, env: &Environment<'_>) -> Option<ControlError> {
     } else if key.dev_build && !env.dev_build {
         "is only offered in dev builds".to_owned()
     } else if env.os != Os::Macos && name == "extra_dictation_hotkeys" {
-        "belongs to Labs › More dictation shortcuts, which only macOS has".to_owned()
+        "belongs to More dictation shortcuts, which only macOS has".to_owned()
     } else {
         let capability = needs(name).filter(|name| !(env.capability)(name))?;
         format!("does nothing on this OS: it needs {capability}, which Hex EU+ has only elsewhere")

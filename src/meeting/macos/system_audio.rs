@@ -1,6 +1,6 @@
 //! A meeting's system track through a private Core Audio process tap: every
 //! output minus Hex's own sounds (the default), one app's processes, or one
-//! output device (Labs › Choose meeting audio).
+//! output device (Choose meeting audio).
 //!
 //! Route and device changes are driven by native Core Audio property
 //! listeners (`listeners.rs`) feeding a 150 ms debounced in-place tap swap,
@@ -33,7 +33,7 @@ use crate::meeting::capture::{
     LiveSource, POLL_INTERVAL, PacketSink, RefreshOutcome, To16k, output_changed,
 };
 
-/// Fallback cadence for checking Labs › Choose meeting audio changes and
+/// Fallback cadence for checking Choose meeting audio changes and
 /// chosen-app process sets (which have no Core Audio device listener).
 const ROUTE_CHECK: Duration = Duration::from_secs(2);
 /// How often the supervisor drains the lock-free SPSC ring while streaming
@@ -43,7 +43,7 @@ const STREAM_DRAIN_INTERVAL: Duration = Duration::from_millis(25);
 /// are absent (bypassed immediately when a `PlaybackState` listener fires).
 const PLAYBACK_CHECK_INTERVAL: Duration = Duration::from_secs(1);
 
-/// The scope a meeting's system track records, read from Labs › Choose
+/// The scope a meeting's system track records, read from Choose
 /// meeting audio as the source opens.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(super) enum Scope {

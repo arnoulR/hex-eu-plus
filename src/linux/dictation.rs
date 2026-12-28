@@ -75,7 +75,7 @@ struct Job {
     audio_ms: u64,
     /// The language the model was asked for at submission.
     language: String,
-    /// The clip, kept for History while Labs › Keep recordings is on.
+    /// The clip, kept for History while Keep recordings is on.
     recording: Option<crate::history::Recording>,
     /// `hex dictation stop --print`: the text goes here, never pasted.
     print: Option<PrintReply>,
@@ -145,7 +145,7 @@ pub(crate) enum ListenerUpdate {
 
 /// Runs hotkey dictation until `shutdown`. A prepared transcriber skips the
 /// model load; otherwise the supplied transcription selection is loaded here,
-/// or parked until the first dictation with Labs › Free memory when idle.
+/// or parked until the first dictation with Free memory when idle.
 /// `updates` change settings, the model, and shortcut registration in place.
 /// `dictations` records a local API client's dictation beside the shortcut:
 /// one capture at a time, and neither ends the other.
@@ -163,7 +163,7 @@ pub(crate) fn run(
     updates: mpsc::Receiver<ListenerUpdate>,
 ) -> Result<()> {
     let mut settings = settings.clone();
-    // Labs › Free memory when idle: a launch with no model Settings prepared
+    // Free memory when idle: a launch with no model Settings prepared
     // for this listener starts parked, as after an idle unload, until the
     // first dictation. A prepared model starts loaded; the idle timer unloads
     // it.
@@ -297,7 +297,6 @@ pub(crate) fn run(
                     audio_ms = job.audio_ms,
                     "transcribed Linux dictation"
                 );
-                let ocr_prompt = transcribed.ocr_prompt;
                 use crate::dictation::modes::output::{
                     EMPTY_TRANSCRIPT_ERROR, InsertPlan, InsertResult, OutputTarget,
                     PreparedTranscript, prepare_transcript,
@@ -345,12 +344,8 @@ pub(crate) fn run(
                                 copied: true,
                             })
                         }
-                        InsertPlan::Paste { send, standalone } => {
-                            paster.paste_dictation(
-                                text,
-                                job.flavour.terminal_paste(),
-                                standalone,
-                            )?;
+                        InsertPlan::Paste { send } => {
+                            paster.paste_dictation(text, job.flavour.terminal_paste())?;
                             if send {
                                 paster.press_return()?;
                             }
@@ -366,7 +361,6 @@ pub(crate) fn run(
                 context.heard_language = transcribed.language;
                 output_settings.deliver(
                     text,
-                    ocr_prompt,
                     target,
                     &job.language,
                     (!target.is_print()).then_some(&mut insert as output::Insert<'_>),
@@ -452,7 +446,6 @@ pub(crate) fn run(
     // without processing, or Labs › Terminal paste).
     let mut recording_flavour = crate::dictation::DictationFlavour::Normal;
     let mut recording_by_shortcut = false;
-    let mut recording_ocr: Option<crate::dictation::ocr_capture::OcrCapture> = None;
     // Labs › Stop phrase: this capture's detector, fresh for every capture.
     let mut stop_phrase = crate::dictation::stop_phrase::Detector::new();
     let mut pending = 0_usize;
@@ -623,7 +616,6 @@ pub(crate) fn run(
             let Finishing {
                 release,
                 context,
-                ocr,
                 print,
                 flavour,
                 by_shortcut,
@@ -643,7 +635,6 @@ pub(crate) fn run(
                 by_shortcut,
                 &mut active_typing,
                 context,
-                ocr,
                 stop_phrase,
             )?;
             if silent
@@ -775,8 +766,6 @@ pub(crate) fn run(
                     crate::dictation::cleanup::prepare();
                     recording_flavour = flavour;
                     recording_by_shortcut = !command;
-                    recording_ocr =
-                        Some(crate::dictation::ocr_capture::OcrCapture::start_for_capture());
                     // Labs › Stop phrase: a new capture listens for the phrase
                     // from its own words.
                     stop_phrase = crate::dictation::stop_phrase::Detector::new();
@@ -837,7 +826,6 @@ pub(crate) fn run(
                     }
                     start_pending = false;
                     pending_pressed = None;
-                    recording_ocr = None;
                     typing::cancel(&mut active_typing);
                     if let Some(print) = print.take() {
                         print.send(PrintedTranscript::NoSpeech);
@@ -856,7 +844,7 @@ pub(crate) fn run(
                 }
                 HotkeyEvent::Finish if capture.is_recording() => {
                     let released_at = clock.at(Instant::now()).unwrap_or(CaptureInstant::ZERO);
-                    let mut finished = enter_finishing(
+                    finishing = Some(enter_finishing(
                         &mut capture,
                         &settings,
                         &suppressor,
@@ -865,9 +853,7 @@ pub(crate) fn run(
                         recording_by_shortcut,
                         print.take(),
                         finish_phrase,
-                    );
-                    finished.ocr = recording_ocr.take().unwrap_or_default();
-                    finishing = Some(finished);
+                    ));
                 }
                 HotkeyEvent::PasteLast if !capture.is_recording() => {
                     match jobs.try_send(OutputJob::PasteLast) {
@@ -905,7 +891,6 @@ pub(crate) fn run(
                     crate::meeting::toggle_from_shortcut();
                 }
                 HotkeyEvent::Cancel if capture.is_recording() => {
-                    recording_ocr = None;
                     capture.cancel();
                     typing::cancel(&mut active_typing);
                     feedback::retract_start();
@@ -955,13 +940,6 @@ pub(crate) fn run(
                 Ok(text) if text.is_empty() && stop_phrase_only => {
                     indicator.discarded();
                     events.dictation(DictationPhase::Discarded, "")?;
-                }
-                // A voice prompt that asked nothing ends as a discard: no
-                // done tone and no empty pasted transcript. The HUD closes
-                // the submitted job as cancelled in `update` below.
-                Ok(text) if text.is_empty() => {
-                    indicator.discarded();
-                    events.discarded_voice_prompt()?;
                 }
                 Ok(text) => {
                     indicator.finished(None);
@@ -1049,7 +1027,6 @@ pub(crate) fn run(
                         suppressor.restore();
                         service.lost(MICROPHONE_LOST);
                     } else if capture.is_recording() && finishing.is_none() {
-                        recording_ocr = None;
                         capture.cancel();
                         typing::cancel(&mut active_typing);
                         feedback::retract_start();
@@ -1154,7 +1131,7 @@ pub(crate) fn run(
                         }
                     });
                     if let Some(rel) = pending_release.take() {
-                        let mut finished = enter_finishing(
+                        finishing = Some(enter_finishing(
                             &mut capture,
                             &settings,
                             &suppressor,
@@ -1163,9 +1140,7 @@ pub(crate) fn run(
                             recording_by_shortcut,
                             rel.print,
                             rel.stop_phrase,
-                        );
-                        finished.ocr = recording_ocr.take().unwrap_or_default();
-                        finishing = Some(finished);
+                        ));
                     }
                 }
                 last_captured_through = Some(captured_through);
@@ -1230,7 +1205,6 @@ pub(crate) fn run(
                 if discard_pending {
                     start_pending = false;
                     pending_pressed = None;
-                    recording_ocr = None;
                     if let Some(rel) = pending_release.take()
                         && let Some(print) = rel.print
                     {
@@ -1267,9 +1241,7 @@ pub(crate) fn run(
                         // dictation, and copied instead of pasted. Only a
                         // capture with nothing worth keeping fails.
                         let reads_page =
-                            crate::dictation::modes::uses_page(&settings.dictation_processing)
-                                || settings.labs.voice_prompt;
-                        recording_ocr = None;
+                            crate::dictation::modes::uses_page(&settings.dictation_processing);
                         let salvaged = match captured_through {
                             Some(through) => salvage_capture(
                                 &mut capture,
@@ -1946,7 +1918,7 @@ mod tests {
         use crate::dictation::modes::output::{InsertPlan, InsertResult, OutputTarget};
         let text = "the dictation whose paste failed";
         let output = DictationOutput::from_settings(&AppSettings::default(), None);
-        let mut last_dictation = Some(LastDictation::new("an older dictation".to_string(), false));
+        let mut last_dictation = Some(LastDictation::new("an older dictation".to_string()));
         let mut paste = |_: &str, _: InsertPlan| -> Result<InsertResult> {
             Err(eyre!("clipboard changed while Hex EU+ was preserving it"))
         };

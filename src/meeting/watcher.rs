@@ -57,7 +57,7 @@ pub(crate) enum ControllerCommand {
     Stop,
     /// Stop only the recording of meeting `id` (`hex meetings stop --id`).
     StopMeeting(String),
-    /// Labs › Meeting shortcut: start a manual meeting when idle, or stop the
+    /// Meeting shortcut: start a manual meeting when idle, or stop the
     /// active recording.
     Toggle,
     /// Discard from the recording capsule's ✕: stop capture, skip the final
@@ -73,10 +73,10 @@ pub(crate) enum ControllerCommand {
         entries: Vec<meeting::TranscriptEntryKey>,
     },
     /// Leave Hex's microphone out of the recording under way, or put it
-    /// back (Labs › Mute the microphone while recording, macOS).
+    /// back (Mute the microphone while recording, macOS).
     SetMicrophoneMuted(bool),
     /// Pause the recording under way, leaving both tracks out until Resume,
-    /// or resume it (Labs › Pause meeting recordings, macOS).
+    /// or resume it (Pause meeting recordings, macOS).
     SetRecordingPaused(bool),
     /// Hex EU+: the person recording confirmed that everyone agreed, or that
     /// someone objected ([`meeting::consent`]).
@@ -143,7 +143,7 @@ pub(crate) enum ControllerEvent {
     Transcribing,
     /// `stops_at` when the recording stops on its own then, after
     /// [`crate::meeting::detection::AUTO_STOP_GRACE`] (Stop when the
-    /// call ends or Labs › Stop every call recording when the call ends).
+    /// call ends or Stop every call recording when the call ends).
     CallEnded {
         app: String,
         /// The native call app's bundle ID (macOS) or executable name for
@@ -336,7 +336,7 @@ pub(crate) fn controller_loop(
 
     while !shutdown.load(Ordering::Relaxed) {
         let enabled = crate::app_settings::meetings_enabled();
-        // Labs › Mute the microphone while recording off: clear the switch on
+        // Mute the microphone while recording off: clear the switch on
         // the first pass that sees it, so turning the lab back on in the same
         // recording does not silently mute it again. The sink reads the same
         // gate with each packet, so audio is already back by then.
@@ -683,7 +683,7 @@ fn handle_command(
                 }
             }
         }
-        // Labs › Mute the microphone while recording: it acts on the recording
+        // Mute the microphone while recording: it acts on the recording
         // under way, and only while the lab is on.
         ControllerCommand::SetMicrophoneMuted(muted) => {
             if crate::meeting::capture::request_microphone_mute(
@@ -738,7 +738,7 @@ struct Start {
     /// so the page still naming it never ends this one.
     switched_from: Option<String>,
     /// The call app a recording started by hand watches, with its label
-    /// (Labs › Stop every call recording when the call ends). Its own title,
+    /// (Stop every call recording when the call ends). Its own title,
     /// app, and capture stay the recording's.
     watched: Option<(String, String)>,
 }
@@ -1117,7 +1117,7 @@ fn poll_recording(
         let active = recording
             .take()
             .ok_or_else(|| eyre!("recording disappeared"))?;
-        // Labs › Mute the microphone while recording ends with its recording.
+        // Mute the microphone while recording ends with its recording.
         crate::meeting::capture::set_microphone_muted(false);
         crate::meeting::pause::set_recording_paused(false);
         crate::meeting::consent::reset();
@@ -1540,7 +1540,7 @@ mod tests {
         assert!(stops_when_call_ends(Automatic, true, false));
         // Manual, offered, and calendar recordings never stop on their own...
         assert!(!stops_when_call_ends(OnRequest, true, false));
-        // ...until Labs › Stop every call recording when the call ends, which
+        // ...until Stop every call recording when the call ends, which
         // leaves Always record to its own setting.
         assert!(stops_when_call_ends(OnRequest, true, true));
         assert!(stops_when_call_ends(OnRequest, false, true));

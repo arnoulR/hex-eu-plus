@@ -1,4 +1,4 @@
-//! End-to-end proof of Labs › Only my languages on the macOS dictation path:
+//! End-to-end proof of Only my languages on the macOS dictation path:
 //! the engine thread's dictation finish, the warm transcriber's activation,
 //! and its whole-clip run, exactly as `Parakeet::submit` hands them a
 //! released capture. Each clip runs with the lab off, then on with

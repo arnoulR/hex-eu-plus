@@ -3,7 +3,7 @@
 //! recorder, `hex settings set`, and load-time repair) enforces.
 
 use super::hotkeys::hotkey_conflicts;
-use super::{AppSettings, HotkeyBinding, HotkeyKey, RuntimeHotkeys};
+use super::{AppSettings, HotkeyBinding, RuntimeHotkeys};
 
 /// A shortcut Settings and `hex settings` record.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -15,13 +15,13 @@ pub enum HotkeySlot {
     TypedText,
     /// Labs › Translate's hold shortcut (macOS).
     Translate,
-    /// Labs › Second dictation shortcut.
+    /// Second dictation shortcut.
     SecondDictation,
     /// Labs › Model switch shortcut.
     ModelSwitch,
-    /// Labs › Meeting shortcut.
+    /// Meeting shortcut.
     Meeting,
-    /// Labs › More dictation shortcuts (macOS): row `index`'s binding.
+    /// More dictation shortcuts (macOS): row `index`'s binding.
     ExtraDictation(usize),
     /// Labs › Terminal paste shortcut (Windows, Linux).
     TerminalPaste,
@@ -287,7 +287,7 @@ impl AppSettings {
     }
 
     /// Whether `binding` overlaps a shortcut `slot` must not share: every
-    /// other slot reserved against `slot` (each active Labs › More dictation
+    /// other slot reserved against `slot` (each active More dictation
     /// shortcuts row included).
     pub fn hotkey_in_use(&self, slot: HotkeySlot, binding: &HotkeyBinding) -> bool {
         let others = HotkeySlot::all_in(self)
@@ -333,9 +333,6 @@ impl AppSettings {
 pub enum ShortcutRefusal {
     BarePrimaryClick,
     BareErase,
-    NeedsMouseShortcutsLab,
-    NeedsSectionKeyLab,
-    NeedsMicrophoneKeyLab,
     NeedsNavigationKeyLab { key_name: String },
     NeedsSpecialKeysLab { key_name: String, alone: bool },
     NeedsModifierForKey { key_name: String },
@@ -365,28 +362,6 @@ pub fn check_shortcut_policy(
     // Windows' cancel key may be any key alone, as it always could.
     if binding.is_bare_erase() && !(cfg!(target_os = "windows") && slot == HotkeySlot::Cancel) {
         return Err(ShortcutRefusal::BareErase);
-    }
-    // Mouse buttons need Labs › Mouse shortcuts on macOS.
-    if cfg!(target_os = "macos")
-        && !settings.labs.mouse_shortcuts
-        && binding.key.as_ref().is_some_and(HotkeyKey::is_mouse)
-    {
-        return Err(ShortcutRefusal::NeedsMouseShortcutsLab);
-    }
-    // The ISO section key alone needs Labs › § key alone (Linux, macOS).
-    if cfg!(any(target_os = "linux", target_os = "macos"))
-        && binding.is_lone_section_key()
-        && !settings.section_key_allowed()
-    {
-        return Err(ShortcutRefusal::NeedsSectionKeyLab);
-    }
-    // Any shortcut on the microphone key needs Labs › Microphone key alone
-    // (macOS); a modifier doesn't excuse it.
-    if cfg!(target_os = "macos")
-        && binding.uses_microphone_key()
-        && !settings.microphone_key_allowed()
-    {
-        return Err(ShortcutRefusal::NeedsMicrophoneKeyLab);
     }
     // Windows: a navigation key alone needs Labs › Special keys alone.
     if cfg!(target_os = "windows")

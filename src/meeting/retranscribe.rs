@@ -1,4 +1,4 @@
-//! Labs › Transcribe meetings again: a finished meeting's saved WAV tracks
+//! Transcribe meetings again: a finished meeting's saved WAV tracks
 //! run through the final pass once more, in a language the person picks,
 //! and the transcript it replaces is kept in one Previous slot they can
 //! restore (#1153, #1593).
@@ -45,7 +45,7 @@ const STATE: &str = "state.json";
 /// Why a run or a restore did not start.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Refusal {
-    /// Labs › Transcribe meetings again is off, or Meetings is.
+    /// Transcribe meetings again is off, or Meetings is.
     Off,
     Unknown,
     /// A meeting is recording; the live call keeps the model.
@@ -88,7 +88,7 @@ impl Refusal {
     /// What the person reads in the Meetings pane and the CLI.
     pub fn message(self) -> &'static str {
         match self {
-            Self::Off => "Turn on Labs › Transcribe meetings again first",
+            Self::Off => "Turn on Transcribe meetings again in Meetings › Settings first",
             Self::Unknown => "No meeting has that id",
             Self::Recording => "Stop the recording before transcribing a meeting again",
             Self::Running => "Another meeting is being transcribed again",

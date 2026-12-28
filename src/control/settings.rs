@@ -71,7 +71,7 @@ fn keys() -> impl Iterator<Item = &'static Key> {
 
 /// Settings `hex settings` never shows: Hex's own bookkeeping.
 #[cfg(test)]
-const INTERNAL: &[&str] = &["migrations", "mouse_shortcut_notice", "labs.groups"];
+const INTERNAL: &[&str] = &["migrations", "labs.groups"];
 
 /// Settings another `hex` command edits instead (`hex vocabulary`).
 #[cfg(test)]
@@ -228,6 +228,12 @@ fn unknown(name: &str) -> ControlError {
             "Annotate, Screenshots, and Screen recording were removed from Hex EU+.",
         );
     }
+    if let Some(retired) = crate::labs::retired::RETIRED
+        .iter()
+        .find(|retired| name.starts_with(retired.settings_key))
+    {
+        return ControlError::new("unknown-setting", format!("{}.", retired.note));
+    }
     if name == "labs.live_text" {
         return ControlError::new(
             "unknown-setting",
@@ -380,7 +386,7 @@ pub fn apply(
                     && !candidate.double_tap_modifiers_allowed())
             {
                 let modifier_only = if cfg!(target_os = "macos") {
-                    ", or with Labs › Double-tap Option, Command, or Globe on, a shortcut without a key"
+                    ", or on macOS a shortcut without a key"
                 } else {
                     ""
                 };
@@ -424,8 +430,7 @@ pub fn apply(
                     )?;
                 }
             }
-            // A row can't be double-tap only without a key, or with Labs ›
-            // Double-tap Option, Command, or Globe, without a key but modifiers.
+            // A row can't be double-tap only without a key, or with Double-tap Option, Command, or Globe, without a key but modifiers.
             let modifiers_allowed = candidate.double_tap_modifiers_allowed();
             for row in &mut candidate.extra_dictation_hotkeys {
                 row.mode = row
@@ -459,11 +464,6 @@ pub fn apply(
                     return Err(invalid(name, "every mode needs a unique, non-empty name"));
                 }
                 validate_mode_speech(name, mode)?;
-            }
-        }
-        "labs.parakeet_ultra" if !candidate.labs.parakeet_ultra => {
-            if let Some(why) = crate::labs::Feature::ParakeetUltra.off_refusal(settings) {
-                return Err(invalid(name, why));
             }
         }
         "show_dock_icon" => effects.push(Effect::DockIcon),
@@ -511,7 +511,7 @@ pub fn apply_all(
             }
         }
         // Chosen first, and again after the rest if a lab it needs turns on
-        // in this payload (Parakeet Ultra, Smaller model files).
+        // in this payload (Smaller model files).
         pending.push((MODEL_SELECTION, String::new()));
     }
     for (name, value) in values {
@@ -1040,41 +1040,6 @@ mod tests {
     }
 
     #[test]
-    fn a_voice_prompt_phrase_needs_two_words_and_six_letters() {
-        let change = apply(&AppSettings::default(), "labs.voice_prompt", "on", &rules()).unwrap();
-        assert!(change.settings.labs.voice_prompt);
-        assert_eq!(
-            change.settings.labs.voice_prompt_phrase,
-            crate::dictation::voice_prompt::DEFAULT_PHRASE
-        );
-        let change = apply(
-            &change.settings,
-            "labs.voice_prompt_phrase",
-            "  say it better ",
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(
-            change.settings.labs.voice_prompt_phrase, "say it better",
-            "a saved phrase is trimmed"
-        );
-        for (raw, reason) in [
-            ("rewrite", "two words"),
-            ("a b c", "six letters"),
-            ("", "two words"),
-        ] {
-            let error =
-                apply(&change.settings, "labs.voice_prompt_phrase", raw, &rules()).unwrap_err();
-            assert_eq!(error.code, "invalid-value", "{raw}");
-            assert!(error.message.contains(reason), "{raw}: {}", error.message);
-        }
-        assert_eq!(
-            change.settings.labs.voice_prompt_phrase, "say it better",
-            "a refused draft leaves the saved phrase"
-        );
-    }
-
-    #[test]
     fn a_clipboard_phrase_needs_two_words_and_six_letters() {
         let change = apply(
             &AppSettings::default(),
@@ -1156,49 +1121,6 @@ mod tests {
         assert_eq!(
             get(&change.settings, "labs.stop_phrase_text").unwrap()[0].value,
             Value::String("that's all".into())
-        );
-    }
-
-    #[test]
-    fn a_signature_is_trimmed_and_must_be_one_line() {
-        let change = apply(&AppSettings::default(), "labs.signature", "on", &rules()).unwrap();
-        assert!(change.settings.labs.signature);
-        assert_eq!(
-            change.settings.labs.signature_text,
-            crate::dictation::signature::DEFAULT_TEXT
-        );
-        let change = apply(
-            &change.settings,
-            "labs.signature_text",
-            "  Dax, from Hex EU+ ",
-            &rules(),
-        )
-        .unwrap();
-        assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex EU+",
-            "a saved signature is trimmed"
-        );
-        let error = apply(
-            &change.settings,
-            "labs.signature_text",
-            "two\nlines",
-            &rules(),
-        )
-        .unwrap_err();
-        assert_eq!(error.code, "invalid-value");
-        assert!(error.message.contains("one line"), "{}", error.message);
-        assert_eq!(
-            change.settings.labs.signature_text, "Dax, from Hex EU+",
-            "a refused draft leaves the saved signature"
-        );
-        let change = apply(&change.settings, "labs.signature_text", "", &rules()).unwrap();
-        assert!(
-            change.settings.labs.signature_text.is_empty(),
-            "empty is allowed and appends nothing"
-        );
-        assert_eq!(
-            get(&change.settings, "labs.signature_text").unwrap()[0].value,
-            Value::String(String::new())
         );
     }
 
@@ -1616,64 +1538,6 @@ mod tests {
         }
     }
 
-    /// Issue 1050: § alone is a Linux shortcut only with Labs › Section key
-    /// alone on, and turning the toggle off puts it back to the default.
-    #[test]
-    fn section_alone_needs_its_labs_toggle() {
-        let settings = AppSettings::default();
-        let without_toggle = apply(&settings, "dictation_hotkey", "§", &rules());
-        assert_eq!(without_toggle.unwrap_err().code, "invalid-value");
-        if !cfg!(any(target_os = "linux", target_os = "macos")) {
-            return;
-        }
-        let on = apply(&settings, "labs.section_key_alone", "on", &rules())
-            .unwrap()
-            .settings;
-        let change = apply(&on, "dictation_hotkey", "§", &rules()).unwrap();
-        assert!(change.settings.dictation_hotkey.is_lone_section_key());
-        assert_eq!(format_hotkey(&change.settings.dictation_hotkey), "§");
-        let off = apply(&change.settings, "labs.section_key_alone", "off", &rules()).unwrap();
-        assert_eq!(off.settings.dictation_hotkey, HotkeyBinding::default());
-    }
-
-    /// Issue 181: any shortcut on the microphone (dictation) key needs Labs ›
-    /// Microphone key alone on macOS, with or without a modifier. Off, both
-    /// are refused pointing at the lab, and turning the toggle off puts a
-    /// saved one back to its default.
-    #[test]
-    fn the_microphone_key_needs_its_labs_toggle() {
-        let settings = AppSettings::default();
-        let without_toggle = apply(&settings, "dictation_hotkey", "microphone", &rules());
-        assert_eq!(without_toggle.unwrap_err().code, "invalid-value");
-        if !cfg!(target_os = "macos") {
-            return;
-        }
-        let with_modifier = apply(&settings, "dictation_hotkey", "option+microphone", &rules());
-        let error = with_modifier.unwrap_err();
-        assert_eq!(error.code, "invalid-value");
-        assert!(error.message.contains("mic key"), "{}", error.message);
-        assert!(
-            error.message.contains("microphone-key"),
-            "{}",
-            error.message
-        );
-        let error = apply(&settings, "cancel_hotkey", "microphone", &rules()).unwrap_err();
-        assert_eq!(error.code, "invalid-value");
-        assert!(error.message.contains("mic key"), "{}", error.message);
-        let on = apply(&settings, "labs.microphone_key", "on", &rules())
-            .unwrap()
-            .settings;
-        assert!(on.labs.microphone_key);
-        let change = apply(&on, "dictation_hotkey", "option+microphone", &rules()).unwrap();
-        assert!(change.settings.dictation_hotkey.uses_microphone_key());
-        assert_eq!(
-            format_hotkey(&change.settings.dictation_hotkey),
-            "option+mic"
-        );
-        let off = apply(&change.settings, "labs.microphone_key", "off", &rules()).unwrap();
-        assert_eq!(off.settings.dictation_hotkey, HotkeyBinding::default());
-    }
-
     #[test]
     fn interface_language_offers_every_translation() {
         let key = keys().find(|key| key.key == "ui_language").unwrap();
@@ -1848,7 +1712,7 @@ mod tests {
             ExtraDictationMode::Tap
         );
 
-        // A row without a key can't be double-tap only.
+        // A row takes its mode before it has a binding.
         let change = apply(
             &AppSettings::default(),
             "extra_dictation_hotkeys",
@@ -1858,7 +1722,11 @@ mod tests {
         .unwrap();
         assert_eq!(
             change.settings.extra_dictation_hotkeys[0].mode,
-            ExtraDictationMode::HoldOrDoubleTap
+            if change.settings.double_tap_modifiers_allowed() {
+                ExtraDictationMode::DoubleTap
+            } else {
+                ExtraDictationMode::HoldOrDoubleTap
+            }
         );
 
         // More than four rows are refused.
@@ -1987,21 +1855,15 @@ mod tests {
     }
 
     #[test]
-    fn double_tap_only_needs_a_key_chord() {
-        let settings = AppSettings::default();
-        let without_key = AppSettings {
-            dictation_hotkey: parse_hotkey("option", rules().key_named).unwrap(),
-            ..settings.clone()
-        };
-        assert_eq!(
-            apply(&without_key, "double_tap_only", "on", &rules())
-                .unwrap_err()
-                .code,
-            "invalid-value"
-        );
-        let with_key = apply(&without_key, "dictation_hotkey", "option+space", &rules())
-            .unwrap()
-            .settings;
+    fn turning_double_tap_off_turns_double_tap_only_off() {
+        let with_key = apply(
+            &AppSettings::default(),
+            "dictation_hotkey",
+            "option+space",
+            &rules(),
+        )
+        .unwrap()
+        .settings;
         let change = apply(&with_key, "double_tap_only", "on", &rules()).unwrap();
         assert!(change.settings.double_tap_only);
         let change = apply(&change.settings, "double_tap_lock", "off", &rules()).unwrap();
@@ -2009,35 +1871,17 @@ mod tests {
     }
 
     #[test]
-    fn double_tap_only_takes_a_lone_modifier_with_the_lab() {
+    fn double_tap_only_takes_a_lone_modifier_where_the_keyboard_tap_can_tell() {
         let settings = AppSettings {
             dictation_hotkey: parse_hotkey("option", rules().key_named).unwrap(),
             ..AppSettings::default()
         };
-        let refused = apply(&settings, "double_tap_only", "on", &rules()).unwrap_err();
-        assert_eq!(refused.code, "invalid-value");
-        // Only macOS has the lab, so only there does the refusal name it.
-        assert_eq!(
-            refused
-                .message
-                .contains("Labs › Double-tap Option, Command, or Globe"),
-            cfg!(target_os = "macos"),
-            "{}",
-            refused.message
-        );
-        let mut with_lab = settings.clone();
-        with_lab.labs.double_tap_modifiers = true;
-        if with_lab.double_tap_modifiers_allowed() {
-            let change = apply(&with_lab, "double_tap_only", "on", &rules()).unwrap();
-            assert!(change.settings.double_tap_only);
+        let change = apply(&settings, "double_tap_only", "on", &rules());
+        if settings.double_tap_modifiers_allowed() {
+            assert!(change.unwrap().settings.double_tap_only);
         } else {
-            assert!(apply(&with_lab, "double_tap_only", "on", &rules()).is_err());
+            assert_eq!(change.unwrap_err().code, "invalid-value");
         }
-        // Turning the lab off clears a modifier-only double-tap-only start.
-        with_lab.double_tap_only = true;
-        let change = apply(&with_lab, "labs.double_tap_modifiers", "off", &rules()).unwrap();
-        assert!(!change.settings.double_tap_only);
-        assert!(change.settings.double_tap_lock);
     }
 
     #[test]
@@ -2075,7 +1919,7 @@ mod tests {
             assert!(apply_all(&settings, &values(refused), &rules()).is_err());
         }
 
-        // Hex EU+ never offers Parakeet Ultra, even with its lab on.
+        // Parakeet Ultra was removed.
         let ultra = r#"{"transcription.model": "parakeet_ultra"}"#;
         assert!(apply_all(&settings, &values(ultra), &rules()).is_err());
         let change = apply_all(

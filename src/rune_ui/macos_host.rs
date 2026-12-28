@@ -192,7 +192,7 @@ struct ChordWatch {
     results: Receiver<Chord>,
     sender: Sender<Chord>,
     /// The same recorder the monitor feeds, for presses the listener's session
-    /// tap took instead (Labs › Microphone key alone).
+    /// tap took instead (Microphone key alone).
     capture: Rc<RefCell<ChordCapture>>,
     /// This watch's registration with the session tap's recorder feed.
     watching: u64,
@@ -234,12 +234,12 @@ impl ChordWatch {
                     )
                 }
                 NSEventType::FlagsChanged => events.borrow_mut().flags_changed(flags),
-                // Mouse buttons record only with Labs › Mouse shortcuts on;
-                // otherwise the click reaches the window as usual.
+                // A plain left click reaches the window as usual, so its
+                // buttons still work while a shortcut records.
                 NSEventType::LeftMouseDown
                 | NSEventType::RightMouseDown
                 | NSEventType::OtherMouseDown
-                    if crate::labs::mouse_shortcuts() =>
+                    if event_ref.buttonNumber() != 0 || !modifiers_from_flags(flags).is_empty() =>
                 {
                     events
                         .borrow_mut()
@@ -296,7 +296,7 @@ impl Drop for ChordWatch {
 }
 
 /// The chord a press the listener's session tap took records, through the same
-/// capture the window's own key events use (Labs › Microphone key alone: macOS
+/// capture the window's own key events use (Microphone key alone: macOS
 /// never dispatches that key to the window).
 fn recorded_microphone_key(
     capture: &mut ChordCapture,
@@ -381,7 +381,7 @@ impl ChordCapture {
         // alone too: `settings::validate` refuses it while Labs › Section key
         // alone is off, as Linux's recorder does. The microphone key has no
         // character either, and the recorder likewise takes it alone: `validate`
-        // refuses it while Labs › Microphone key alone is off. Plain ⌫ turns an
+        // refuses it while Microphone key alone is off. Plain ⌫ turns an
         // optional shortcut off, and `settings::validate` refuses it as a
         // binding.
         let stands_alone = HotkeyKey::is_function_name(&key.label)
@@ -1695,7 +1695,7 @@ mod tests {
     }
 
     /// The recorder takes the microphone (dictation) key alone, as it takes
-    /// the section key; Labs › Microphone key alone is enforced by
+    /// the section key; Microphone key alone is enforced by
     /// `settings::validate` before saving, not by the recorder.
     #[test]
     fn the_microphone_key_records_alone() {
@@ -1732,8 +1732,7 @@ mod tests {
         assert_eq!(hotkey_key_named("mic").unwrap().code, MICROPHONE_KEY_CODE);
     }
 
-    /// The recorder takes the ISO section key alone, as Linux's does; Labs ›
-    /// § key alone is enforced by `settings::validate` before saving,
+    /// The recorder takes the ISO section key alone, as Linux's does; § key alone is enforced by `settings::validate` before saving,
     /// not by the recorder.
     #[test]
     fn the_section_key_records_alone() {

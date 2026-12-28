@@ -6,7 +6,7 @@
 //! its own, so a dictation only ever waits for an answer until its deadline:
 //! a load or a run that takes longer finishes behind it, the dictation
 //! pastes as heard, and the model is ready for the next one. Turning the lab
-//! off ends the thread, which frees the model, and Labs › Free memory when
+//! off ends the thread, which frees the model, and Free memory when
 //! idle frees it after the same quiet time as the speech model.
 //!
 //! On macOS the model is Core ML's, restricted to the CPU

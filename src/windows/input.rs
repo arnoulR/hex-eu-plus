@@ -215,7 +215,7 @@ pub enum HotkeyAction {
     /// Labs › Model switch shortcut: swap the dictation model with the saved
     /// other one. It starts no capture.
     ModelSwitch,
-    /// Labs › Meeting shortcut: start or stop recording a meeting.
+    /// Meeting shortcut: start or stop recording a meeting.
     Meeting,
 }
 
@@ -269,7 +269,7 @@ struct CallbackState {
     terminal_paste: Option<WindowsHotkey>,
     terminal_paste_trigger_vk: Option<u32>,
     terminal_paste_trigger_down: bool,
-    /// Labs › Second dictation shortcut, while the lab is on and it is bound.
+    /// Second dictation shortcut, while the lab is on and it is bound.
     second: Option<WindowsHotkey>,
     second_trigger_vk: Option<u32>,
     second_trigger_down: bool,
@@ -278,7 +278,7 @@ struct CallbackState {
     model_switch_vk: Option<u32>,
     /// The model switch key went down while Hex held it; its release is ours.
     model_switch_down: bool,
-    /// Labs › Meeting shortcut, while Meetings and the lab are on and bound.
+    /// Meeting shortcut, while Meetings and the lab are on and bound.
     meeting: Option<WindowsHotkey>,
     meeting_vk: Option<u32>,
     meeting_down: bool,
@@ -892,7 +892,7 @@ fn process_button(
                     crate::rune_hud::prepare_gpu,
                 );
             }
-            // Toggle's cancel key discards the recording, and Labs › Cancel
+            // Toggle's cancel key discards the recording, and Cancel
             // in any mode takes it in every trigger mode. Hex takes it only
             // while a capture records, and keeps its repeats and release, so
             // the app in front never acts on it. A held capture matches it by
@@ -2330,7 +2330,7 @@ mod tests {
         assert!(!state.is_locked());
     }
 
-    /// Labs › Second dictation shortcut is its own owner too: the dictation,
+    /// Second dictation shortcut is its own owner too: the dictation,
     /// raw, and terminal-paste shortcuts neither claim its capture nor count
     /// a tap around it toward its double tap.
     #[test]
