@@ -1213,7 +1213,6 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Copy puts the selected dictations on the clipboard, oldest first, with a blank line between each", "A másolás a kijelölt diktálásokat a vágólapra teszi, a legrégebbivel kezdve, üres sorral elválasztva"),
     ("Delete {} dictations", "{} diktálás törlése"),
     ("This desktop doesn't offer the input method Live typing needs (GNOME doesn't), so dictations paste normally", "Ez az asztali környezet nem kínálja az élő gépeléshez szükséges beviteli módot (a GNOME nem), ezért a diktálások a szokásos módon illesztődnek be"),
-    ("Live words need the GPU, and Speech engine is set to CPU", "Az élő szavakhoz GPU kell, a Beszédmotor pedig CPU-ra van állítva"),
     ("This speech model doesn't show live words. Pick {first} or {second}.", "Ez a beszédmodell nem mutat élő szavakat. Válassza ezt: {first} vagy {second}."),
     ("This speech model doesn't show live words. Pick {}.", "Ez a beszédmodell nem mutat élő szavakat. Válassza ezt: {}."),
     ("The selected speech model doesn't show live words", "A kiválasztott beszédmodell nem mutat élő szavakat"),

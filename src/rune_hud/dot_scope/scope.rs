@@ -4,7 +4,7 @@
 
 use std::f32::consts::{PI, TAU};
 
-use super::{AutoLevel, Processing, Tuning, fixed_level};
+use super::{AutoLevel, MAX_DOTS, Processing, Tuning, fixed_level};
 use crate::rune_hud::spring::{REDUCED_FADE, Spec, Spring};
 
 const STEP: f32 = 1.0 / 240.0;
@@ -414,6 +414,9 @@ pub struct Scope {
     hold: Hold,
     /// [`Pose::shift`].
     shift: f32,
+    /// While the field reaches past its own width: how far toward filling a
+    /// room, 0 to 1, and that room, pt ([`Scope::fill`]).
+    fill: Option<[f32; 2]>,
     head: [Vec<f32>; 2],
     tail: [Vec<f32>; 2],
     dots: Vec<[f32; 2]>,
@@ -459,6 +462,7 @@ impl Scope {
             rows: 0,
             hold: Hold::Middle,
             shift: 0.0,
+            fill: None,
             head: [Vec::new(), Vec::new()],
             tail: [Vec::new(), Vec::new()],
             dots: Vec::new(),
@@ -535,6 +539,44 @@ impl Scope {
         self.beam(0.0);
     }
 
+    /// Spreads the field `open` of the way from its own width to `room` pt,
+    /// from its left end: the dots there keep their places and the wave its
+    /// length, and more of both follow to the right. The field's own width
+    /// goes on changing with the stage underneath, so closing again meets it
+    /// wherever it is. Not for a field that [`Scope::span`] sizes.
+    pub fn fill(&mut self, open: f32, room: f32) {
+        if open > 0.0 {
+            self.fill = Some([open.min(1.0), room]);
+        } else if self.fill.take().is_some() {
+            self.hold = Hold::Left;
+            self.resize();
+            self.hold = Hold::Middle;
+            self.shift = 0.0;
+        }
+    }
+
+    /// The field's width now, [`Scope::fill`] included.
+    fn reach(&self) -> f32 {
+        let own = self.width.x.max(self.tuning.height);
+        self.fill
+            .map_or(own, |[open, room]| own + (room - own).max(0.0) * open)
+    }
+
+    /// The columns that fill the field's width, and where they sit.
+    fn fill_columns(&mut self) {
+        if self.fill.is_none() {
+            return;
+        }
+        let (own, width) = (self.width.x.max(self.tuning.height), self.reach());
+        let pitch = self.tuning.spacing;
+        let base = self.tuning.columns as usize;
+        let more = ((width - own) / pitch).ceil().max(0.0) as usize;
+        let columns = (base + more).min(MAX_DOTS / self.rows.max(1)).max(base);
+        self.hold = Hold::Left;
+        self.resize_to(columns);
+        self.shift = (own - width + (columns - base) as f32 * pitch) / 2.0;
+    }
+
     pub fn tuning(&self) -> Tuning {
         self.tuning
     }
@@ -551,7 +593,10 @@ impl Scope {
     }
 
     fn resize(&mut self) {
-        let columns = self.tuning.columns as usize;
+        self.resize_to(self.tuning.columns as usize);
+    }
+
+    fn resize_to(&mut self, columns: usize) {
         let rows = self.tuning.rows as usize;
         if columns == self.columns && rows == self.rows {
             return;
@@ -608,7 +653,7 @@ impl Scope {
 
     pub fn pose(&self) -> Pose {
         Pose {
-            width: self.width.x.max(self.tuning.height),
+            width: self.reach(),
             height: self.tuning.height,
             opacity: self.opacity.x.clamp(0.0, 1.0),
             scale: self.scale.x.max(0.01),
@@ -642,7 +687,7 @@ impl Scope {
                 self.arm_done();
             }
             if frame.stage == Stage::Processing {
-                self.flow_offset = -self.width.x / 2.0 - 4.0;
+                self.flow_offset = -self.reach() / 2.0 - 4.0;
             }
             self.stage = frame.stage;
             self.elapsed = 0.0;
@@ -898,11 +943,14 @@ impl Scope {
 
     /// Draws both traces into the dot field and decays the phosphor.
     fn beam(&mut self, hb: f32) {
+        self.fill_columns();
         let (columns, rows) = (self.columns, self.rows);
         let sub = SAMPLES_PER_COLUMN;
         let samples = (columns - 1) * sub + 1;
         let pitch = self.tuning.spacing;
-        let width = self.width.x.max(self.tuning.height);
+        let width = self.reach();
+        // A filled field shows more waves, not longer ones.
+        let waves = width / self.width.x.max(self.tuning.height);
         let scan = self.scan(width);
         self.grid = scan.grid;
         let mid = (rows as f32 - 1.0) / 2.0;
@@ -928,7 +976,7 @@ impl Scope {
                 }
                 let (amplitude, bright, swell) = scan.at(x);
                 let own = x.abs();
-                let xn = (x + half_width) / width;
+                let xn = (x + half_width) / width * waves;
                 let ends = smoothstep(-half_width + 3.0, -half_width + 17.0, x).min(smoothstep(
                     -half_width + 3.0,
                     -half_width + 17.0,

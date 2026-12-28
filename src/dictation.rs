@@ -1349,6 +1349,9 @@ impl DictationCapture {
     /// input method, a `/dictations` client, or Stop phrase's matching, without
     /// showing the plate.
     pub fn report_live_text(&mut self) -> Option<Partial> {
+        if let Some(recording) = &mut self.recording {
+            recording.show_preview();
+        }
         let partial = self.take_partial()?;
         let recording = self.recording.as_mut()?;
         tracing::debug!(
@@ -1418,11 +1421,11 @@ impl DictationCapture {
                 reason = engine
                     .stream_refusal()
                     .unwrap_or("no live stream is available"),
-                "no live stream has opened yet; provisional words show only if one opens later"
+                "no live stream has opened yet; live words come from previews"
             );
         }
         if recording.stream.is_none() {
-            recording.pause_chunks = engine.begin_pause_chunks().map(Box::new);
+            recording.begin_pause_chunks(engine);
         }
         recording.show_live_text = recording.stream.is_some()
             && (crate::app_settings::indicator_live_text()
@@ -1498,6 +1501,9 @@ impl DictationCapture {
             + ended_at.duration_since(recording.started_at)
             + tail.min(release_tail::MIN_RELEASE_TAIL);
         recording.feed_limit = Some(samples_for(through, PARAKEET_SAMPLE_RATE));
+        if let Some(chunks) = &mut recording.pause_chunks {
+            chunks.end_previews();
+        }
     }
 
     /// Finishes at the exact `ended_at` event, keeping audio through

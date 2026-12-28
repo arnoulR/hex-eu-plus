@@ -1212,7 +1212,6 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Copy puts the selected dictations on the clipboard, oldest first, with a blank line between each", "Copiar coloca os ditados selecionados na área de transferência, do mais antigo para o mais novo, com uma linha em branco entre eles"),
     ("Delete {} dictations", "Excluir {} ditados"),
     ("This desktop doesn't offer the input method Live typing needs (GNOME doesn't), so dictations paste normally", "Esta área de trabalho não oferece o método de entrada de que a Digitação ao vivo precisa (o GNOME não oferece), então os ditados são colados normalmente"),
-    ("Live words need the GPU, and Speech engine is set to CPU", "Palavras ao vivo precisam da GPU, e o Mecanismo de voz está definido como CPU"),
     ("This speech model doesn't show live words. Pick {first} or {second}.", "Este modelo de fala não mostra palavras ao vivo. Escolha {first} ou {second}."),
     ("This speech model doesn't show live words. Pick {}.", "Este modelo de fala não mostra palavras ao vivo. Escolha {}."),
     ("The selected speech model doesn't show live words", "O modelo de fala selecionado não mostra palavras ao vivo"),

@@ -926,7 +926,7 @@ fn a_recording_asks_again_only_when_its_frames_stop() {
 /// A HUD as `install` builds it, without its overlay: the state `handle`
 /// touches, and no GPU or Rune. `shown` is what `Hud::reveal` records once Rune
 /// took the show; a HUD with no overlay can't ask it.
-fn hud(shown: bool) -> Hud {
+pub(super) fn hud(shown: bool) -> Hud {
     let presence = if shown {
         HudPresence::Shown {
             #[cfg(target_os = "macos")]
@@ -951,6 +951,7 @@ fn hud(shown: bool) -> Hud {
         #[cfg(target_os = "macos")]
         shown: Arc::new(AtomicBool::new(shown)),
         hover: hover_lock::HoverState::default(),
+        clock: clock::Clock::default(),
         reduce: false,
         animating: Arc::new(AtomicBool::new(false)),
         #[cfg(not(target_os = "macos"))]
@@ -1221,7 +1222,7 @@ fn default_off_uniforms_wake_and_hover_gate_match_stock_hud() {
 
     let target = Target::whole((640, 256), 2.0);
     let stock = DotUniforms::new(&frame, Layout::default(), target);
-    let off = DotUniforms::new_with_hud(&frame, Layout::default(), target, false, 0.0);
+    let off = DotUniforms::new_with_hud(&frame, Layout::default(), target, false, [0.0; 2]);
     assert_eq!(bytes(&stock), bytes(&off));
     assert_eq!(off.field[3], 0.0);
     assert_eq!(off.glass, [0.0; 4]);
@@ -1339,7 +1340,7 @@ fn liquid_glass_starts_crisp_and_keeps_processing_and_island_stock() {
         Layout::default(),
         target,
         true,
-        hover_lock::SINGLE_WING,
+        [hover_lock::SINGLE_WING, 0.0],
     );
     assert_eq!(glass.field[3], 1.0);
     assert_eq!(glass.glass, [0.5, 0.5, 0.0, 0.5]);
@@ -1357,7 +1358,8 @@ fn liquid_glass_starts_crisp_and_keeps_processing_and_island_stock() {
         },
     )
     .layout;
-    let island_glass = DotUniforms::new_with_hud(&f_crisp, island_layout, target, true, 28.0);
+    let island_glass =
+        DotUniforms::new_with_hud(&f_crisp, island_layout, target, true, [28.0, 0.0]);
     assert_eq!(island_glass.plate[3], 0.0, "island plate stays transparent");
 }
 
@@ -1392,6 +1394,7 @@ fn macos_hover_lock_transitions_to_submit_and_guards_double_click() {
     let geom = hover_lock::WingGeom::compute(
         hud.drawn.as_ref().unwrap(),
         hud.layout,
+        0.0,
         true,
         hud.hover.progress(),
         hud.hover.hovered,
@@ -1471,6 +1474,7 @@ fn macos_overlay_hover_lifecycle_rearms_across_leave_and_rapid_restart_during_re
     let geom = hover_lock::WingGeom::compute(
         hud.drawn.as_ref().unwrap(),
         hud.layout,
+        0.0,
         true,
         hud.hover.progress(),
         hud.hover.hovered,

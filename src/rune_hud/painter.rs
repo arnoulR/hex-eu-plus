@@ -171,7 +171,7 @@ impl Painter {
         target: Target,
         write: impl FnMut(&wgpu::Buffer, &[u8]),
     ) -> DotUniforms {
-        self.write_with_hud(frame, layout, target, false, 0.0, write)
+        self.write_with_hud(frame, layout, target, false, [0.0; 2], write)
     }
 
     pub(crate) fn write_with_hud(
@@ -180,10 +180,10 @@ impl Painter {
         layout: Layout,
         target: Target,
         glass_hud: bool,
-        right_ext: f32,
+        grow: [f32; 2],
         mut write: impl FnMut(&wgpu::Buffer, &[u8]),
     ) -> DotUniforms {
-        let uniforms = DotUniforms::new_with_hud(frame, layout, target, glass_hud, right_ext);
+        let uniforms = DotUniforms::new_with_hud(frame, layout, target, glass_hud, grow);
         if let Some(buffer) = &self.dot_uniforms {
             write(buffer, bytes(&uniforms));
         }

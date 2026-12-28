@@ -1213,7 +1213,6 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Copy puts the selected dictations on the clipboard, oldest first, with a blank line between each", "Kopyala, seçili dikteleri en eskiden başlayarak aralarında boş bir satırla panoya koyar"),
     ("Delete {} dictations", "{} dikteyi sil"),
     ("This desktop doesn't offer the input method Live typing needs (GNOME doesn't), so dictations paste normally", "Bu masaüstü, Canlı yazma için gereken giriş yöntemini sunmuyor (GNOME sunmaz), bu yüzden dikteler normal şekilde yapıştırılır"),
-    ("Live words need the GPU, and Speech engine is set to CPU", "Canlı kelimeler GPU gerektirir, ancak Konuşma motoru CPU olarak ayarlı"),
     ("This speech model doesn't show live words. Pick {first} or {second}.", "Bu konuşma modeli canlı kelimeleri göstermez. {first} veya {second} seçin."),
     ("This speech model doesn't show live words. Pick {}.", "Bu konuşma modeli canlı kelimeleri göstermez. Şunu seçin: {}."),
     ("The selected speech model doesn't show live words", "Seçili konuşma modeli canlı kelimeleri göstermez"),

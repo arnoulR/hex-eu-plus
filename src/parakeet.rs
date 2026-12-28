@@ -1229,7 +1229,7 @@ impl Parakeet {
         Self::load_from(model_path, false, None)
     }
 
-    fn load_from(
+    pub(crate) fn load_from(
         model_path: &std::path::Path,
         diagnostics: bool,
         selection: Option<&TranscriptionSelection>,

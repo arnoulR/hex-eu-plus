@@ -15,6 +15,7 @@ mod ocr;
 pub(crate) mod pause_casing;
 mod pause_chunks;
 mod pause_seams;
+mod preview;
 mod slot;
 mod streaming;
 mod yielding;
@@ -143,6 +144,8 @@ pub(crate) enum Command {
         stream: u64,
     },
     PreEncodeChunk(pause_chunks::PreEncodeChunk),
+    /// Live words of a capture without a stream, for display only.
+    Preview(preview::PreviewTail),
     CancelChunks {
         session: u64,
     },
@@ -204,6 +207,7 @@ pub(crate) enum Command {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Partial {
     /// The prefix the model has committed; it only grows within one stream.
+    /// A preview's (`preview`) is what two passes agreed on, and may change.
     pub stable: String,
     /// The model's volatile hypothesis after `stable`.
     pub tentative: String,
@@ -500,6 +504,7 @@ impl TranscriptionEngine {
             held: held.clone(),
             dictating: dictating.clone(),
             chunk_cache: None,
+            preview: None,
         };
         let thread = thread::Builder::new()
             .name("transcription-engine".into())
@@ -1092,6 +1097,7 @@ struct Worker {
     held: Held,
     dictating: Arc<AtomicBool>,
     chunk_cache: Option<pause_chunks::ChunkCache>,
+    preview: Option<preview::Shown>,
 }
 
 /// How a live stream ended inside the worker.
@@ -1165,6 +1171,11 @@ impl Worker {
                     crate::dictation::vocabulary::for_dictation(|| {
                         self.pre_encode_chunk(chunk);
                     });
+                    self.dictating.store(false, Ordering::Release);
+                }
+                Command::Preview(tail) => {
+                    self.dictating.store(true, Ordering::Release);
+                    crate::dictation::vocabulary::for_dictation(|| self.preview(tail));
                     self.dictating.store(false, Ordering::Release);
                 }
                 Command::CancelChunks { session } => {

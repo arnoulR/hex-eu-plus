@@ -21,7 +21,7 @@ use objc2_app_kit::{
 use objc2_foundation::{NSNumber, NSRect, NSString};
 use rune::{DisplayTarget, NativeDisplayId, OverlayHandle, OverlayPlacement};
 
-use super::{Hud, HudEvent, HudSender, LIVE_TEXT_GAP, WINDOW, rehome, set_live_text};
+use super::{Hud, HudEvent, HudSender, LIVE_TEXT_GAP, PLATE_ROOM, WINDOW, rehome, set_live_text};
 use crate::app_settings::IndicatorPosition;
 use crate::rune_hud::hud_placement;
 use crate::rune_ui::live_text::Spot;
@@ -103,7 +103,10 @@ fn content(island_spread: f32) -> hud_placement::Content {
     let (width, height) = WINDOW;
     hud_placement::Content {
         window: (f64::from(width), f64::from(height)),
-        plate: (f64::from(width) - 24.0, f64::from(super::plate_height())),
+        plate: (
+            f64::from(PLATE_ROOM.0) - 24.0,
+            f64::from(super::plate_height()),
+        ),
         island_spread: f64::from(island_spread),
     }
 }
@@ -490,8 +493,14 @@ impl Hud {
         // Labs › Indicator follows mouse takes any shown position, the notch
         // included; Hidden never reaches here. The pump places a shown HUD on
         // every frame, so it follows the pointer while it moves.
-        let follow = crate::labs::indicator_follows_mouse()
-            .then(|| hud_placement::near_pointer(&metrics, content, pointer));
+        let follow = crate::labs::indicator_follows_mouse().then(|| {
+            let mut content = content;
+            if crate::app_settings::indicator_live_text() {
+                // The words' panel keeps on the screen too.
+                content.plate.0 = content.plate.0.max(f64::from(super::words::PANEL_WIDTH));
+            }
+            hud_placement::near_pointer(&metrics, content, pointer)
+        });
         let bottom = self.position == IndicatorPosition::Bottom;
         let gap = crate::labs::hud_bottom_gap();
         // Beside the pointer it isn't on an edge; on one, the overlay dock

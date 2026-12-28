@@ -1212,7 +1212,6 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Copy puts the selected dictations on the clipboard, oldest first, with a blank line between each", "Копирование помещает выбранные диктовки в буфер обмена, начиная с самой старой, с пустой строкой между ними"),
     ("Delete {} dictations", "Удалить диктовки: {}"),
     ("This desktop doesn't offer the input method Live typing needs (GNOME doesn't), so dictations paste normally", "Этот рабочий стол не предоставляет метод ввода, нужный «Вводу в реальном времени» (в GNOME его нет), поэтому диктовки вставляются как обычно"),
-    ("Live words need the GPU, and Speech engine is set to CPU", "Слова в реальном времени требуют GPU, а Движок речи выбран CPU"),
     ("This speech model doesn't show live words. Pick {first} or {second}.", "Эта речевая модель не показывает слова в реальном времени. Выберите {first} или {second}."),
     ("This speech model doesn't show live words. Pick {}.", "Эта речевая модель не показывает слова в реальном времени. Выберите {}."),
     ("The selected speech model doesn't show live words", "Выбранная речевая модель не показывает слова в реальном времени"),

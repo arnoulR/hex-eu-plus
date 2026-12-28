@@ -1,9 +1,10 @@
 //! The recording widget's plate: a click-through plate beside the recording
-//! HUD, on every OS, with how long the recording has run (General › Show
-//! recording time) and the last few lines of what the dictation has said so
+//! HUD, on every OS, with the last few lines of what the dictation has said so
 //! far (General › Show live transcript); newer lines push older ones off its
-//! top. It shows while a recording runs with either on and hides when the
-//! recording ends ([`crate::dictation::live_text`]); `rune_hud` says where
+//! top. Those, and how long the recording has run (General › Show recording
+//! time), sit in the HUD's own capsule, and here only where that has no room
+//! for them ([`crate::rune_hud::words`], [`crate::rune_hud::clock`]). The plate shows while a recording gives it
+//! either and hides when the recording ends ([`crate::dictation::live_text`]); `rune_hud` says where
 //! the HUD is, so the plate hangs just past it, on the HUD's screen. A failed dictation
 //! reuses the same plate for one line saying why, for a few seconds or until
 //! the next capture, and a long dictation's first cancel press for the line
@@ -148,7 +149,7 @@ pub(crate) enum Spot {
 
 impl Spot {
     /// Whether the plate hangs down from this spot rather than rising from it.
-    fn below(self) -> bool {
+    pub(crate) fn below(self) -> bool {
         match self {
             Self::Edge(edge, _) => edge == ScreenEdge::Top,
             Self::Global { below, .. } => below,
@@ -254,6 +255,10 @@ pub(crate) fn install<S: 'static>(app: &mut rune::App<S>, place: Place) {
     let _ = LIVE.set(overlay.clone());
     let _ = PLACE.set(place);
     crate::dictation::live_text::watch(move |partial| {
+        if partial.is_some() && crate::rune_hud::words::in_capsule() {
+            // The HUD's own capsule shows them.
+            return;
+        }
         let partial = partial.filter(|partial| !is_blank(partial));
         let Some(Partial { stable, tentative }) = partial.cloned() else {
             // Nothing was published since the last end and no notice is up:
@@ -323,10 +328,11 @@ fn show_for(message: &str, visible: Duration) {
 
 /// Hides a failure notice at once when a new capture starts; live words
 /// already on the plate stay. With General › Show recording time on, the
-/// plate shows the recording's time from now until [`capture_ended`].
+/// plate shows the recording's time from now until [`capture_ended`], unless
+/// the HUD's capsule shows it.
 pub(crate) fn capture_started() {
     dismiss_notice();
-    if !crate::app_settings::indicator_timer() {
+    if !crate::app_settings::indicator_timer() || crate::rune_hud::clock::in_capsule() {
         return;
     }
     let (Some(overlay), Some(place)) = (LIVE.get(), PLACE.get().copied()) else {
@@ -388,7 +394,7 @@ fn tick(overlay: &OverlayHandle<Plate>, started: Instant, generation: u64) {
 }
 
 /// `00:12`, or `1:02:03` from an hour on, as the meeting capsules count.
-fn elapsed(duration: Duration) -> String {
+pub(crate) fn elapsed(duration: Duration) -> String {
     let total = duration.as_secs();
     let (hours, minutes, seconds) = (total / 3_600, (total / 60) % 60, total % 60);
     if hours > 0 {
@@ -508,32 +514,55 @@ fn plate(p: &Paint, content: El) -> El {
         .child(content)
 }
 
-/// The recording's time beside a red dot.
+/// The recording's time.
 fn clock(p: &Paint, started: Instant) -> El {
     row()
         .key("clock")
-        .gap(6.0)
         .center_y()
         .h(18.0)
-        .child(
-            rune::el()
-                .key("dot")
-                .w(6.0)
-                .h(6.0)
-                .radius(3.0)
-                .fill(p.danger()),
-        )
-        .child(
-            text(elapsed(started.elapsed()))
-                .key("time")
-                .font(p.tabular(p.k.ty.ui))
-                .color(p.text()),
-        )
+        .child(time(p, &elapsed(started.elapsed())))
+}
+
+fn time(p: &Paint, label: &str) -> El {
+    text(label.to_owned())
+        .key("time")
+        .font(p.clock())
+        .color(p.text())
+}
+
+/// The recording's time as the HUD's capsule, always a dark surface, shows it.
+pub(crate) fn clock_text(label: &str) -> El {
+    time(&Paint::new(true, 2.0), label)
+}
+
+/// The lines of live words the HUD's capsule has room for.
+pub(crate) const CAPSULE_LINES: usize = LINES;
+
+/// The live words as the HUD's capsule, always a dark surface, shows them:
+/// every line, so a new word never moves an older line's breaks.
+pub(crate) fn capsule_words(said: &Partial) -> Option<El> {
+    said_so_far(&Paint::new(true, 2.0), &said.stable, &said.tentative)
+}
+
+/// The live words' type.
+pub(crate) fn words_style() -> rune::TextStyle {
+    Paint::new(true, 2.0).k.ty.ui
+}
+
+/// Whether a notice shows on the plate.
+pub(crate) fn notice_up() -> bool {
+    notice().message.is_some()
 }
 
 /// The words so far, the tentative ones fainter, as up to [`LINES`] lines
 /// that keep the newest words: the start gives way with "…".
 fn words(p: &Paint, stable: &str, tentative: &str) -> Option<El> {
+    let words = said_so_far(p, stable, tentative)?;
+    Some(words.max_lines(LINES).elide_head())
+}
+
+/// The words so far, wrapped.
+fn said_so_far(p: &Paint, stable: &str, tentative: &str) -> Option<El> {
     let stable = stable.trim();
     let tentative = if stable.is_empty() {
         tentative.trim()
@@ -555,8 +584,6 @@ fn words(p: &Paint, stable: &str, tentative: &str) -> Option<El> {
             .color(p.text())
             .spans(spans)
             .wrap()
-            .max_lines(LINES)
-            .elide_head()
             .shrink()
             .min_w(0.0),
     )

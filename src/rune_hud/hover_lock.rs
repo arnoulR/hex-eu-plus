@@ -230,7 +230,8 @@ impl HoverState {
 /// right wing extension, Lock/Submit button, and hover sensor.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct WingGeom {
-    /// Extra pill width added to the right of the dot field (unscaled plate pt).
+    /// Extra pill width added to the right of the dot field (unscaled plate
+    /// pt): the recording's time, then the hover button.
     pub(super) right_ext: f32,
     /// Main pill bounding rect `[x, y, w, h]` in window points.
     #[cfg(test)]
@@ -245,13 +246,15 @@ impl WingGeom {
     pub(super) fn compute(
         frame: &DotFrame,
         layout: Layout,
+        clock_ext: f32,
         enabled: bool,
         progress: f32,
         hovered: bool,
     ) -> Self {
         let pose = &frame.pose;
         let t = if enabled { progress.max(0.0) } else { 0.0 };
-        let right_ext = if enabled { SINGLE_WING * t } else { 0.0 };
+        let hover_ext = if enabled { SINGLE_WING * t } else { 0.0 };
+        let right_ext = clock_ext + hover_ext;
 
         let fit = layout.fit.max(0.01);
         let scale = pose.scale.max(0.001) * fit;
@@ -285,7 +288,7 @@ impl WingGeom {
         // the full target right-wing extent so moving toward Lock / Submit
         // mid-animation never drops hover.
         let target_right_ext = if enabled && hovered { SINGLE_WING } else { 0.0 };
-        let extra_right = (target_right_ext - right_ext).max(0.0) * scale;
+        let extra_right = (target_right_ext - hover_ext).max(0.0) * scale;
         let min_x = (pill_x - HOVER_HALO).max(0.0);
         let max_x = (pill_x + pill_w + extra_right + HOVER_HALO).min(WINDOW.0);
         let min_y = (pill_y - HOVER_HALO).max(0.0);
@@ -348,7 +351,8 @@ pub(super) fn view(hud: &Hud, _cx: &mut Cx<Hud>) -> El {
 
     let geom = WingGeom::compute(
         frame,
-        hud.layout,
+        hud.clock.layout(hud.layout, pose),
+        hud.clock.grow()[0],
         true,
         hud.hover.progress(),
         hud.hover.hovered,
@@ -589,7 +593,7 @@ mod tests {
     #[test]
     fn disabled_never_widens_or_shows_controls() {
         let frame = sample_frame();
-        let geom = WingGeom::compute(&frame, Layout::default(), false, 1.0, true);
+        let geom = WingGeom::compute(&frame, Layout::default(), 0.0, false, 1.0, true);
         assert_eq!(geom.right_ext, 0.0);
         assert!(geom.action_btn.is_none());
         assert!((geom.pill_rect[2] - 112.0).abs() < 1e-4);
@@ -598,7 +602,7 @@ mod tests {
     #[test]
     fn enabled_widens_right_wing_for_lock_or_submit_button() {
         let frame = sample_frame();
-        let geom = WingGeom::compute(&frame, Layout::default(), true, 1.0, true);
+        let geom = WingGeom::compute(&frame, Layout::default(), 0.0, true, 1.0, true);
         assert_eq!(geom.right_ext, SINGLE_WING);
         let btn = geom.action_btn.expect("action button");
         assert!(btn[0] > WINDOW.0 * 0.5);
@@ -608,7 +612,7 @@ mod tests {
     #[test]
     fn unhovered_hover_sensor_is_pill_plus_8pt_halo() {
         let frame = sample_frame();
-        let geom = WingGeom::compute(&frame, Layout::default(), true, 0.0, false);
+        let geom = WingGeom::compute(&frame, Layout::default(), 0.0, true, 0.0, false);
         assert!((geom.hover_sensor[0] - (geom.pill_rect[0] - HOVER_HALO)).abs() < 1e-4);
         assert!((geom.hover_sensor[1] - (geom.pill_rect[1] - HOVER_HALO)).abs() < 1e-4);
         assert!((geom.hover_sensor[2] - (geom.pill_rect[2] + 2.0 * HOVER_HALO)).abs() < 1e-4);

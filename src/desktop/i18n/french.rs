@@ -1212,7 +1212,6 @@ const TRANSLATIONS: &[(&str, &str)] = &[
     ("Copy puts the selected dictations on the clipboard, oldest first, with a blank line between each", "Copier place les dictées sélectionnées dans le presse-papiers, de la plus ancienne à la plus récente, avec une ligne vide entre chacune"),
     ("Delete {} dictations", "Supprimer {} dictées"),
     ("This desktop doesn't offer the input method Live typing needs (GNOME doesn't), so dictations paste normally", "Ce bureau n'offre pas la méthode de saisie dont la Saisie en direct a besoin (GNOME non plus), donc les dictées sont collées normalement"),
-    ("Live words need the GPU, and Speech engine is set to CPU", "Les mots en direct nécessitent le GPU, et le Moteur vocal est réglé sur CPU"),
     ("This speech model doesn't show live words. Pick {first} or {second}.", "Ce modèle vocal n'affiche pas de mots en direct. Choisissez {first} ou {second}."),
     ("This speech model doesn't show live words. Pick {}.", "Ce modèle vocal n'affiche pas de mots en direct. Choisissez {}."),
     ("The selected speech model doesn't show live words", "Le modèle vocal sélectionné n'affiche pas de mots en direct"),

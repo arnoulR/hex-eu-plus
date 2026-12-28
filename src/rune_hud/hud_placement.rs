@@ -10,6 +10,8 @@ use crate::rune_hud::dot_scope::Placement;
 /// The plate's gap under the menu bar: as close as it sits and still
 /// reads as its own thing.
 pub const TOP_OFFSET: f64 = 6.0;
+/// The window's most room above the middle of a plate under the menu bar.
+const HEADROOM: f64 = 64.0;
 /// The plate's gap above the Dock or the screen's bottom edge while Labs ›
 /// HUD height is off: the fixed gap Hex always had.
 pub const BOTTOM_OFFSET: f64 = crate::app_settings::HUD_BOTTOM_GAP_DEFAULT as f64;
@@ -250,7 +252,14 @@ pub fn place(
             // Under the notch where a fullscreen space hides the menu bar
             // and `visibleFrame` reaches the top of a notched screen.
             let plate_top = screen.visible.top().min(screen_top - screen.safe_top) - TOP_OFFSET;
-            centred(screen.frame.mid_x(), plate_top - plate_height / 2.0)
+            let mut placed = centred(screen.frame.mid_x(), plate_top - plate_height / 2.0);
+            // A window taller than the plate's own room (the live words'
+            // panel) hangs down from it instead of reaching further up, over
+            // the menu bar and onto a display above.
+            let spare = (window_height / 2.0 - HEADROOM).max(0.0);
+            placed.top_left.1 -= spare;
+            placed.layout.center[1] = -spare as f32;
+            placed
         }
         Placement::MenuBar => {
             let bar = screen.bar_height();

@@ -1505,7 +1505,7 @@ fn window_focused(ui: &mut Ui, focused: bool, tx: &mut Tx) {
 mod tests;
 
 #[cfg(test)]
-mod offscreen;
+pub(crate) mod offscreen;
 
 #[cfg(test)]
 mod accessibility_tests;
