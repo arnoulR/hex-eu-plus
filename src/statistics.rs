@@ -336,7 +336,7 @@ impl Summary {
 }
 
 fn change_percent(current: f64, previous: f64) -> Option<f64> {
-    (previous > 0.).then(|| (current - previous) / previous * 100.)
+    (previous > 0.).then_some((current - previous) / previous * 100.)
 }
 
 #[cfg(test)]

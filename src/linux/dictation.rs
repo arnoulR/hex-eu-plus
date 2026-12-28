@@ -1515,7 +1515,6 @@ mod tests {
             false,
             &mut None,
             Default::default(),
-            Default::default(),
             None,
         )
         .unwrap();
@@ -1668,7 +1667,6 @@ mod tests {
             false,
             &mut None,
             Default::default(),
-            Default::default(),
             None,
         )
         .unwrap();
@@ -1788,7 +1786,6 @@ mod tests {
             false,
             &mut None,
             Default::default(),
-            Default::default(),
             None,
         )
         .unwrap();
@@ -1826,7 +1823,6 @@ mod tests {
             crate::dictation::DictationFlavour::Normal,
             false,
             &mut None,
-            Default::default(),
             Default::default(),
             None,
         )
@@ -1925,7 +1921,6 @@ mod tests {
 
         let result = output.deliver(
             text.to_string(),
-            None,
             OutputTarget::Paste,
             "en",
             Some(&mut paste),

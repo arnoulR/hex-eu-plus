@@ -233,8 +233,12 @@ fn is_traditional_chinese(tag: &str) -> bool {
 }
 
 /// The person's first preferred OS UI language tag in full (such as
-/// `zh-Hant-TW` or `en-US`), or empty when the OS reports none.
+/// `zh-Hant-TW` or `en-US`), or empty when the OS reports none. Tests always
+/// see English, so they pass whatever language the computer is set to.
 fn preferred_locale() -> String {
+    if cfg!(test) {
+        return "en-US".into();
+    }
     rune::system_languages()
         .into_iter()
         .next()

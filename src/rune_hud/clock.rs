@@ -161,7 +161,8 @@ impl Clock {
     }
 
     /// Whether frames need the wider capsule and its text: while it runs, closes,
-    /// or is still in the last view.
+    /// or is still in the last view. Only macOS has a plain frame path to skip to.
+    #[cfg(any(test, target_os = "macos"))]
     pub(super) fn active(&self) -> bool {
         self.started.is_some() || self.visible() || self.built()
     }
