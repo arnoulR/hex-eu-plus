@@ -39,43 +39,41 @@ fn leaving_a_recorder_releases_the_keyboard() {
 
 #[test]
 fn search_has_a_visible_anchor_even_during_setup() {
-    for scene in ["meetings-off"] {
-        let mut rt = runtime(scene, true, (860.0, 560.0));
-        assert!(rt.find("pane-header").is_none());
-        let initial = rt.state.settings.clone();
-        key(&mut rt, Key::Tab, Mods::default());
-        let pane = focused(&rt);
-        key(&mut rt, Key::Command('k'), Mods::default());
-        settle(&mut rt);
-        let field = element(&rt, "find-field").rect;
-        assert!(
-            field[0] >= 0.0
-                && field[1] > 0.0
-                && field[0] + field[2] < 860.0
-                && field[1] + field[3] < 560.0,
-            "{scene}: {field:?}"
-        );
-        assert!(focused(&rt).contains("find-field"));
-        key(&mut rt, Key::Escape, Mods::default());
-        settle(&mut rt);
-        assert_eq!(focused(&rt), pane);
-        tap(&mut rt, "find-settings");
-        key(
-            &mut rt,
-            Key::Text("History retention".into()),
-            Mods::default(),
-        );
-        key(&mut rt, Key::Enter, Mods::default());
-        settle(&mut rt);
-        assert_eq!(rt.state.pane, Pane::General);
-        assert!(focused(&rt).contains("history-retention-row"));
-        let control = element(&rt, "history-retention-row").rect;
-        assert!(
-            control[1] > METRICS.header_h && control[1] + control[3] <= 560.0 - SCROLL_FADE.1,
-            "{scene}: {control:?}"
-        );
-        assert!(initial == rt.state.settings);
-    }
+    let mut rt = runtime("meetings-off", true, (860.0, 560.0));
+    assert!(rt.find("pane-header").is_none());
+    let initial = rt.state.settings.clone();
+    key(&mut rt, Key::Tab, Mods::default());
+    let pane = focused(&rt);
+    key(&mut rt, Key::Command('k'), Mods::default());
+    settle(&mut rt);
+    let field = element(&rt, "find-field").rect;
+    assert!(
+        field[0] >= 0.0
+            && field[1] > 0.0
+            && field[0] + field[2] < 860.0
+            && field[1] + field[3] < 560.0,
+        "{field:?}"
+    );
+    assert!(focused(&rt).contains("find-field"));
+    key(&mut rt, Key::Escape, Mods::default());
+    settle(&mut rt);
+    assert_eq!(focused(&rt), pane);
+    tap(&mut rt, "find-settings");
+    key(
+        &mut rt,
+        Key::Text("History retention".into()),
+        Mods::default(),
+    );
+    key(&mut rt, Key::Enter, Mods::default());
+    settle(&mut rt);
+    assert_eq!(rt.state.pane, Pane::General);
+    assert!(focused(&rt).contains("history-retention-row"));
+    let control = element(&rt, "history-retention-row").rect;
+    assert!(
+        control[1] > METRICS.header_h && control[1] + control[3] <= 560.0 - SCROLL_FADE.1,
+        "{control:?}"
+    );
+    assert!(initial == rt.state.settings);
 }
 
 /// A missing groove is too small to trip the whole-window pixel threshold.
