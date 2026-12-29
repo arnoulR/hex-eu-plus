@@ -61,10 +61,10 @@ if [[ "${1:-}" == --inside ]]; then
     "$HEX_WAYLAND_APP_BINARY" app >>"$HEX_WAYLAND_APP_LOG" 2>&1
     for ((attempt = 0; attempt < 200; attempt++)); do
       kill -0 "$service"
-      if swaymsg -t get_tree -r | grep '"name": "Hex"' >/dev/null; then break; fi
+      if swaymsg -t get_tree -r | grep '"name": "Hex EU+"' >/dev/null; then break; fi
       sleep 0.05
     done
-    swaymsg -t get_tree -r | grep '"name": "Hex"' >/dev/null
+    swaymsg -t get_tree -r | grep '"name": "Hex EU+"' >/dev/null
     swaymsg -t get_tree -r | grep "\"pid\": $service," >/dev/null
     swaymsg -t get_tree -r | grep '"app_id": "anomaly.hex"' >/dev/null
   }
@@ -95,10 +95,10 @@ if [[ "${1:-}" == --inside ]]; then
   # Closing the window keeps Hex; a later launch opens it again.
   swaymsg '[app_id="anomaly.hex"] kill' >/dev/null
   for ((attempt = 0; attempt < 100; attempt++)); do
-    if ! swaymsg -t get_tree -r | grep '"name": "Hex"' >/dev/null; then break; fi
+    if ! swaymsg -t get_tree -r | grep '"name": "Hex EU+"' >/dev/null; then break; fi
     sleep 0.05
   done
-  if swaymsg -t get_tree -r | grep '"name": "Hex"' >/dev/null; then
+  if swaymsg -t get_tree -r | grep '"name": "Hex EU+"' >/dev/null; then
     echo "The Hex window did not close." >&2
     exit 1
   fi

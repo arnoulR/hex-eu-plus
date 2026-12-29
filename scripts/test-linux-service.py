@@ -151,7 +151,7 @@ with tempfile.TemporaryDirectory(prefix="hex-instance-", dir=os.environ.get("TMP
         # Control commands ride the same socket.
         assert run("settings", "set", "sound_effects", "off").returncode == 0
         assert run("settings", "get", "sound_effects").stdout.strip() == "false"
-        refused = run("screenshot")
+        refused = run("dictation", "start", "--print")
         assert refused.returncode == 1 and "macOS only" in refused.stderr, refused.stderr
 
         # Keybinding commands need a listening Hex; they fail fast without one,

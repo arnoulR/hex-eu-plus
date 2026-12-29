@@ -184,11 +184,15 @@ fn the_local_build_footer_keeps_its_commit_in_the_description() {
     assert!(rt.find("update-check").is_none());
     assert!(rt.find("build-badge").is_none());
     if host::QUIT_IN_WINDOW {
-        let [x, y, w, _] = rt.presented("version").unwrap().0;
-        let [qx, qy, qw, _] = rt.presented("quit").unwrap().0;
+        let [x, y, w, h] = rt.presented("version").unwrap().0;
+        let [qx, qy, qw, qh] = rt.presented("quit").unwrap().0;
         let [sx, _, sw, _] = rt.presented("sidebar").unwrap().0;
-        assert_eq!(y, qy, "the English version and Quit fit on one line");
-        assert!(sx <= x && x + w <= qx && qx + qw <= sx + sw);
+        // "Quit Hex EU+" is too long to share a line with a local build.
+        assert!(
+            (y == qy && x + w <= qx) || y + h <= qy || qy + qh <= y,
+            "the version and Quit don't overlap"
+        );
+        assert!(sx <= x && x + w <= sx + sw && sx <= qx && qx + qw <= sx + sw);
     }
 }
 

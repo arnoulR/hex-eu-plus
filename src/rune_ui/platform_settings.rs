@@ -681,7 +681,7 @@ pub(super) fn meetings_settings(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> Vec<E
     sections
 }
 
-/// How long finished meetings are kept before they move to the Trash.
+/// How long finished meetings are kept before they are deleted for good.
 fn retention_row(ui: &Ui, p: Paint, layer: &mut Vec<El>) -> El {
     let chosen = ui.settings.meetings.retention;
     let retention = chosen.unwrap_or(MeetingRetention::DEFAULT).offered();
