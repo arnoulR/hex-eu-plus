@@ -165,7 +165,10 @@ fn draw(gpu: &Gpu, hud: Hud, scale: f32) -> Vec<u8> {
     rgba
 }
 
+/// The window size and text smoothing differ per OS, and only macOS ships, so
+/// the images are macOS renders.
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "HUD goldens are checked on macOS")]
 fn the_time_in_the_capsule_matches_its_golden() {
     let Ok(gpu) = Gpu::try_new(Gpu::instance(), None) else {
         eprintln!("skipping: no GPU adapter");
@@ -345,7 +348,10 @@ fn a_blank_first_update_opens_nothing() {
     assert!(!hud.clock.words.active());
 }
 
+/// The window size and text smoothing differ per OS, and only macOS ships, so
+/// the images are macOS renders.
 #[test]
+#[cfg_attr(not(target_os = "macos"), ignore = "HUD goldens are checked on macOS")]
 fn the_words_in_the_capsule_match_their_goldens() {
     let Ok(gpu) = Gpu::try_new(Gpu::instance(), None) else {
         eprintln!("skipping: no GPU adapter");
