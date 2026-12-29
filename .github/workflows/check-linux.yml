@@ -72,6 +72,7 @@ jobs:
           path: ${{ runner.temp }}/hex-model-test/models
           key: linux-dictation-model-${{ hashFiles('src/transcription_models.rs') }}
       - name: Exercise capture, inference, and paste through a virtual microphone
+        if: ${{ !cancelled() }}
         env:
           HEX_APPLICATION_SUPPORT_DIR: ${{ runner.temp }}/hex-model-test
         run: |
@@ -86,11 +87,15 @@ jobs:
             "$HEX_APPLICATION_SUPPORT_DIR/models/parakeet-unified-en-0.6b-Q8_0.gguf" \
             "$RUNNER_TEMP/jfk.wav"
       - name: Exercise signed installer and tamper rejection
+        if: ${{ !cancelled() }}
         run: scripts/test-install-linux-release.sh
       - name: Exercise service IPC and client-independent lifecycle
+        if: ${{ !cancelled() }}
         run: python3 scripts/test-linux-service.py target/debug/hex
       - run: cargo clippy --locked --bin hex --tests -- -D warnings
+        if: ${{ !cancelled() }}
       - run: cargo clippy --locked -p scrawl-router --all-targets -- -D warnings
+        if: ${{ !cancelled() }}
 
   nix:
     runs-on: ubuntu-24.04
