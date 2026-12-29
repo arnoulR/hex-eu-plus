@@ -388,6 +388,7 @@ mod tests {
             return;
         };
         let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/golden");
+        let mut misses = Vec::new();
         for dark in [false, true] {
             let theme = if dark { "dark" } else { "light" };
             let name = format!("rune-update-meeting-{theme}");
@@ -395,7 +396,7 @@ mod tests {
                 system_dark: dark,
                 scale: 2.0,
             };
-            let size = (METRICS.sidebar_w, 84.0);
+            let size = (METRICS.sidebar_w, 100.0);
             let mut rt = offscreen::runtime(
                 scenes::staged_update(Some(MeetingHold::Recording)),
                 |ui, cx| {
@@ -415,8 +416,17 @@ mod tests {
             rt.set_font_smoothing(rune::FontSmoothing::Windfoil);
             let (w, h) = ((size.0 * 2.0) as u32, (size.1 * 2.0) as u32);
             let pixels = offscreen::draw(&gpu, &mut rt, w, h);
-            offscreen::compare_golden(&name, &folder.join(format!("{name}.png")), w, h, &pixels)
-                .unwrap();
+            misses.extend(
+                offscreen::compare_golden(
+                    &name,
+                    &folder.join(format!("{name}.png")),
+                    w,
+                    h,
+                    &pixels,
+                )
+                .err(),
+            );
         }
+        assert!(misses.is_empty(), "{misses:?}");
     }
 }

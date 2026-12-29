@@ -146,13 +146,18 @@ fn tap_option(rt: &mut Runtime<Ui>, index: usize) {
     for _ in 0..400 {
         let option = element(rt, &key).rect;
         let list = listbox(rt).rect;
-        let middle = option[1] + option[3] / 2.0;
-        if middle > list[1] && middle < list[1] + list[3] {
-            break;
+        if option[1] >= list[1] && option[1] + option[3] <= list[1] + list[3] {
+            // The wheel's glide has to end before the press, or the row
+            // moves out from under it.
+            settle(rt);
+            if element(rt, &key).rect == option {
+                break;
+            }
+            continue;
         }
         // A positive delta moves the content down, so bringing a row below
         // the list into view needs a negative one.
-        let dy = if middle > list[1] + list[3] {
+        let dy = if option[1] + option[3] > list[1] + list[3] {
             -20.0
         } else {
             20.0
@@ -276,6 +281,7 @@ fn an_unconfirmed_portal_shortcut_is_not_called_refused() {
 
 /// #1120: a check the person asked for says how it went; the hourly check
 /// alone leaves the footer at the version and its refresh button.
+#[cfg(feature = "updater")]
 #[test]
 fn an_asked_update_check_says_how_it_went() {
     fn status(rt: &mut Runtime<Ui>, status: DesktopUpdateStatus) {
@@ -487,6 +493,7 @@ fn the_new_layout_turns_a_shortcut_off_from_its_recorder_key() {
     assert!(rt.find("erase").is_none());
 }
 
+#[cfg(feature = "updater")]
 #[test]
 fn choosing_an_update_channel_saves_it_and_checks_now() {
     let mut rt = runtime("portal", true, GOLDEN_SIZE);
@@ -510,6 +517,7 @@ fn choosing_an_update_channel_saves_it_and_checks_now() {
 
 /// The channel this build does not follow, and its option's index: the
 /// build's own channel depends on its version (a local build follows dev).
+#[cfg(feature = "updater")]
 fn other_update_channel() -> (crate::app_settings::UpdateChannel, usize) {
     let build = crate::updater::build_channel();
     let index = crate::app_settings::UpdateChannel::ALL
@@ -519,6 +527,7 @@ fn other_update_channel() -> (crate::app_settings::UpdateChannel, usize) {
     (crate::app_settings::UpdateChannel::ALL[index], index)
 }
 
+#[cfg(feature = "updater")]
 #[test]
 fn choosing_the_channel_in_effect_keeps_following_the_build() {
     let mut rt = runtime("portal", true, GOLDEN_SIZE);
@@ -535,6 +544,7 @@ fn choosing_the_channel_in_effect_keeps_following_the_build() {
     assert!(sent(&rt).is_empty());
 }
 
+#[cfg(feature = "updater")]
 #[test]
 fn installs_that_never_update_hide_the_update_channel() {
     let mut rt = runtime("portal", true, GOLDEN_SIZE);
@@ -562,12 +572,14 @@ fn the_interface_language_menu_is_system_first_then_alphabetical() {
         .iter()
         .position(|(code, _)| *code == Some("de"))
         .unwrap();
+    scroll_into_view(&mut rt, "interface-language", "general-scroll");
     pick(&mut rt, "interface-language", deutsch);
     assert_eq!(
         rt.state.settings.ui_language.as_deref(),
         Some("de"),
         "the chosen row is the language it shows, not the catalog's index"
     );
+    scroll_into_view(&mut rt, "interface-language", "general-scroll");
     pick(&mut rt, "interface-language", 0);
     assert_eq!(rt.state.settings.ui_language, None);
 }
@@ -1288,7 +1300,9 @@ fn a_settings_row_shows_no_hover_or_press_of_its_own() {
 #[test]
 fn hover_leaves_at_once() {
     let mut rt = runtime("mac-settings", true, PANE_SIZE);
-    for key in ["update-check", "dictation-hotkey", "microphone-control"] {
+    for key in ["dictation-hotkey", "microphone-control"] {
+        scroll_into_view(&mut rt, key, "general-scroll");
+        settle(&mut rt);
         let (x, y) = rt.find(key).unwrap_or_else(|| panic!("no element {key}"));
         rt.pointer_move(x, y);
         rt.frame(1.0 / 120.0);
@@ -2747,16 +2761,20 @@ fn mode_applications_refuse_one_another_modes_use() {
 fn the_transcription_picker_asks_the_service_for_a_model() {
     let mut rt = runtime("picker", true, PANE_SIZE);
     tap(&mut rt, "model2/action/cell/slot/choose-model");
-    assert!(matches!(
-        sent(&rt),
-        [Request::ChooseModel {
-            model: TranscriptionModelId::WhisperLargeV3Turbo,
-            ..
-        }]
-    ));
+    assert!(
+        matches!(
+            sent(&rt),
+            [Request::ChooseModel {
+                model: TranscriptionModelId::Qwen3Asr06B,
+                ..
+            }]
+        ),
+        "{:?}",
+        sent(&rt)
+    );
     assert_eq!(
         rt.state.picker.fallback, None,
-        "Whisper keeps the saved English"
+        "Qwen3-ASR keeps the saved English"
     );
     tap(&mut rt, "close-picker");
     assert!(!rt.state.is_modal(Modal::Picker));
@@ -2886,7 +2904,7 @@ fn language_always_sits_above_speech_model_and_switches_or_opens_the_picker() {
         .unwrap();
 
     // No Mandarin model installed: picking Mandarin opens the Mandarin picker
-    // with Qwen3-ASR 0.6B and Qwen3-ASR 1.7B ready to download.
+    // with Qwen3-ASR 0.6B ready to download.
     pick(&mut rt, "transcription-language", mandarin);
     assert!(rt.state.is_modal(Modal::Picker));
     assert_eq!(
@@ -2894,12 +2912,10 @@ fn language_always_sits_above_speech_model_and_switches_or_opens_the_picker() {
         Some("Mandarin Chinese")
     );
     let shown = texts(&rt);
-    for expected in ["Qwen3-ASR 0.6B", "Qwen3-ASR 1.7B"] {
-        assert!(
-            shown.iter().any(|text| text == expected),
-            "missing {expected} in {shown:?}"
-        );
-    }
+    assert!(
+        shown.iter().any(|text| text == "Qwen3-ASR 0.6B"),
+        "missing Qwen3-ASR 0.6B in {shown:?}"
+    );
     tap(&mut rt, "model0/action/cell/slot/choose-model");
     assert_eq!(
         sent(&rt),
@@ -2956,7 +2972,6 @@ fn the_picker_header_switches_languages_in_place() {
     );
     let shown = texts(&rt);
     assert!(shown.iter().any(|text| text == "Qwen3-ASR 0.6B"));
-    assert!(shown.iter().any(|text| text == "Qwen3-ASR 1.7B"));
 }
 
 #[test]
@@ -2975,29 +2990,25 @@ fn browsing_the_picker_never_changes_the_language() {
 #[test]
 fn changing_only_the_language_prepares_the_same_model_again() {
     let mut rt = runtime("portal", true, GOLDEN_SIZE);
-    rt.state.settings.transcription.model = TranscriptionModelId::WhisperLargeV3Turbo;
+    rt.state.settings.transcription.model = TranscriptionModelId::Qwen3Asr06B;
     rt.state.picker.fallback = Some(picker::LanguageFallback {
-        model: TranscriptionModelId::WhisperLargeV3Turbo,
+        model: TranscriptionModelId::Qwen3Asr06B,
         from: "xx".into(),
     });
     rt.invalidate();
     settle(&mut rt);
     tap(&mut rt, "transcription-language-control-trigger");
     assert_eq!(rt.state.open, Some(Menu::Pick("transcription-language")));
-    // Whisper lists every language by name, Auto first.
-    let japanese = crate::transcription::models::menu_order(
-        &crate::transcription::models::definition(TranscriptionModelId::WhisperLargeV3Turbo)
-            .language_choices(),
-    )
-    .iter()
-    .position(|code| *code == "ja")
-    .unwrap();
+    let japanese = picker::language_choices(&rt.state)
+        .iter()
+        .position(|code| *code == "ja")
+        .unwrap();
     tap_option(&mut rt, japanese);
     assert_eq!(rt.state.open, None);
     assert_eq!(
         sent(&rt),
         [Request::ChooseModel {
-            model: TranscriptionModelId::WhisperLargeV3Turbo,
+            model: TranscriptionModelId::Qwen3Asr06B,
             language: "ja".into(),
         }]
     );
@@ -3260,6 +3271,7 @@ fn the_sound_sets_sheet_plays_and_chooses_sets() {
     assert_eq!(rt.state.settings.sound_theme, SoundSet::Classic);
     open_advanced(&mut rt, Pane::General);
     assert!(texts(&rt).iter().any(|text| text == "Off"));
+    scroll_into_view(&mut rt, "sound-set-control", "general-scroll");
     tap(&mut rt, "sound-set-control");
     assert!(rt.state.is_modal(Modal::SoundSets));
     let playing = |rt: &Runtime<Ui>| rt.state.sound_sets.playing();

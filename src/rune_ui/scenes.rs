@@ -204,7 +204,7 @@ pub(super) const SCENES: &[Scene] = &[
     }),
     ("picker-downloading", |ui| {
         *ui = portal_fixture();
-        picker::fixture(ui, Some(TranscriptionModelId::CohereTranscribe));
+        picker::fixture(ui, Some(TranscriptionModelId::CohereTranscribe2));
     }),
     // Every model, with the full list's Add model file….
     ("picker-custom-models", |ui| {

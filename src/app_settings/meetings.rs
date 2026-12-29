@@ -85,7 +85,7 @@ pub struct MeetingSettings {
     /// Reminders before calendar meetings (macOS). Off until the user
     /// connects a calendar.
     pub calendar: CalendarSettings,
-    /// How long finished meetings are kept before they move to the Trash.
+    /// How long finished meetings are kept before they are deleted for good.
     /// `None` until the user chooses: meetings recorded since the default
     /// began are kept 7 days, and older ones stay. Left out of the file
     /// while unchosen: a build from before it can't read `null` (#744).

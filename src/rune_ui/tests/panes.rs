@@ -43,7 +43,7 @@ fn each_os_lists_only_the_panes_it_can_run() {
         let shown = texts(&rt);
         assert!(
             shown.iter().any(|text| text
-                == "Transcripts stay on this computer for 7 days, then move to the Trash."),
+                == "Transcripts stay on this computer for 90 days, then are deleted for good."),
             "{scene} says on this computer: {shown:?}"
         );
         open_labs(&mut rt);
@@ -84,7 +84,6 @@ fn settings_rows_follow_each_os() {
     for key in [
         "launch-at-login",
         "dock-icon",
-        "update-check",
         "screen-vocabulary",
         "learn-from-corrections",
     ] {
@@ -105,6 +104,8 @@ fn settings_rows_follow_each_os() {
         "calls",
         "hex-mic-driver",
         "command-model-notice",
+        #[cfg(not(feature = "updater"))]
+        "update-check",
     ] {
         assert!(!present(&mac, key), "macOS General has no {key}");
     }
@@ -691,32 +692,16 @@ fn on_this_mac_without_apple_intelligence_stays_chosen_with_the_fix() {
     assert!(rt.find("meeting-summary-model").is_none());
 }
 
-/// Keep audio sits beside Keep meetings once Meetings is on and saves its
-/// window.
+/// Hex EU+ never keeps a meeting's audio, so nothing offers to.
 #[test]
-fn keep_audio_shows_with_meetings_and_saves_its_window() {
-    use crate::app_settings::MeetingRetention;
+fn meetings_settings_offer_no_audio_retention() {
     let mut rt = runtime("portal", true, TALL_SIZE);
     rt.state.pane = Pane::Meetings;
     rt.state.meetings.view = super::super::meetings::View::Settings;
-    refresh(&mut rt);
-    assert!(
-        rt.find("meeting-audio-retention").is_none(),
-        "hidden while Meetings is off"
-    );
-
     rt.state.settings.meetings.enabled = true;
     refresh(&mut rt);
-    assert!(rt.find("meeting-audio-retention").is_some());
-    assert_eq!(
-        a11y_value(&rt, "meeting-audio-retention-control-trigger").as_deref(),
-        Some("Same as meetings")
-    );
-    pick(&mut rt, "meeting-audio-retention", 2);
-    assert_eq!(
-        rt.state.settings.meetings.audio_retention,
-        Some(MeetingRetention::Week)
-    );
+    assert!(rt.find("meeting-retention").is_some());
+    assert!(rt.find("meeting-audio-retention").is_none());
 }
 
 /// Export's two switches and the Calls sheet's Stop when the call ends save
@@ -1597,6 +1582,7 @@ fn an_update_is_a_secondary_button_with_a_dot_and_its_own_label() {
     assert!(texts(&rt).iter().any(|text| text == "Download update"));
 }
 
+#[cfg(feature = "updater")]
 #[test]
 fn release_notes_link_shows_only_for_a_published_build() {
     let mut rt = runtime("portal", true, PANE_SIZE);
